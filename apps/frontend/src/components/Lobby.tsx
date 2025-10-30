@@ -99,35 +99,35 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
+    <div className="max-w-4xl mx-auto space-y-4 sm:space-y-6 px-4 sm:px-6">
       {/* Connection Status */}
       {!isConnected && (
-        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 text-yellow-800">
+        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 sm:p-4 text-yellow-800 text-sm sm:text-base">
           ⚠️ Connecting to server...
         </div>
       )}
 
       {/* Error Display */}
       {error && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-red-800">
+        <div className="bg-red-50 border border-red-200 rounded-lg p-3 sm:p-4 text-red-800 text-sm sm:text-base">
           {error}
         </div>
       )}
 
       {/* Create Game Section */}
-      <div className="bg-white rounded-2xl shadow-xl p-6">
-        <h2 className="text-2xl font-bold mb-6 text-gray-800">Create Game</h2>
+      <div className="bg-white rounded-xl sm:rounded-2xl shadow-lg sm:shadow-xl p-4 sm:p-6">
+        <h2 className="text-xl sm:text-2xl font-bold mb-4 sm:mb-6 text-gray-800">Create Game</h2>
 
-        <div className="space-y-4">
+        <div className="space-y-4 sm:space-y-5">
           {/* Rule Type Selection */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm sm:text-base font-medium text-gray-700 mb-2">
               Rule Variant
             </label>
             <select
               value={ruleType}
               onChange={(e) => setRuleType(e.target.value as RuleType)}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+              className="w-full px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white"
             >
               <option value={RuleType.AMERICAN}>American Checkers</option>
               <option value={RuleType.INTERNATIONAL}>International Draughts</option>
@@ -140,7 +140,7 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
 
           {/* Stake Amount */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm sm:text-base font-medium text-gray-700 mb-2">
               Stake Amount (USDC)
             </label>
             <input
@@ -149,22 +149,22 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
               onChange={(e) => setStake(e.target.value)}
               min="1"
               step="1"
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+              className="w-full px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
               placeholder="10"
             />
           </div>
 
           {/* Matchmaking Type */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm sm:text-base font-medium text-gray-700 mb-2">
               Matchmaking Type
             </label>
-            <div className="flex space-x-4">
+            <div className="grid grid-cols-2 gap-2 sm:gap-4">
               <button
                 onClick={() => setMatchmakingType("auto")}
-                className={`flex-1 py-2 px-4 rounded-lg font-medium transition-colors ${
+                className={`py-2.5 sm:py-3 px-3 sm:px-4 rounded-lg font-medium text-sm sm:text-base transition-colors ${
                   matchmakingType === "auto"
-                    ? "bg-primary-600 text-white"
+                    ? "bg-primary-600 text-white shadow-md"
                     : "bg-gray-200 text-gray-700 hover:bg-gray-300"
                 }`}
               >
@@ -172,9 +172,9 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
               </button>
               <button
                 onClick={() => setMatchmakingType("invite")}
-                className={`flex-1 py-2 px-4 rounded-lg font-medium transition-colors ${
+                className={`py-2.5 sm:py-3 px-3 sm:px-4 rounded-lg font-medium text-sm sm:text-base transition-colors ${
                   matchmakingType === "invite"
-                    ? "bg-primary-600 text-white"
+                    ? "bg-primary-600 text-white shadow-md"
                     : "bg-gray-200 text-gray-700 hover:bg-gray-300"
                 }`}
               >
@@ -186,7 +186,7 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
           <button
             onClick={handleCreateGame}
             disabled={!isConnected || isCreating}
-            className="w-full bg-primary-600 hover:bg-primary-700 text-white font-semibold py-3 px-6 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full bg-primary-600 hover:bg-primary-700 active:bg-primary-800 text-white font-semibold py-3 sm:py-4 px-6 text-sm sm:text-base rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-lg hover:shadow-xl"
           >
             {isCreating ? "Creating..." : `Create Game & Stake ${stake} USDC`}
           </button>
@@ -194,8 +194,8 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
       </div>
 
       {/* Join with Invite Code */}
-      <div className="bg-white rounded-2xl shadow-xl p-6">
-        <h2 className="text-2xl font-bold mb-6 text-gray-800">
+      <div className="bg-white rounded-xl sm:rounded-2xl shadow-lg sm:shadow-xl p-4 sm:p-6">
+        <h2 className="text-xl sm:text-2xl font-bold mb-4 sm:mb-6 text-gray-800">
           Join with Invite Code
         </h2>
 
@@ -206,13 +206,13 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
             onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
             placeholder="Enter 8-character code"
             maxLength={8}
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent uppercase"
+            className="w-full px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent uppercase text-center sm:text-left font-mono tracking-wider"
           />
 
           <button
             onClick={handleJoinWithCode}
             disabled={!isConnected || inviteCode.length !== 8 || isJoining}
-            className="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-6 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full bg-green-600 hover:bg-green-700 active:bg-green-800 text-white font-semibold py-3 sm:py-4 px-6 text-sm sm:text-base rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-lg hover:shadow-xl"
           >
             {isJoining ? "Joining..." : "Join Game"}
           </button>

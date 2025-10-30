@@ -132,54 +132,70 @@ export function GameRoom({ gameId, onBack }: GameRoomProps) {
   // Loading state
   if (!game || !boardState || !playerColor) {
     return (
-      <div className="max-w-6xl mx-auto bg-white rounded-2xl shadow-xl p-12 text-center">
+      <div className="max-w-6xl mx-auto bg-white rounded-xl sm:rounded-2xl shadow-xl p-6 sm:p-12 text-center">
         <div className="animate-pulse space-y-4">
           <div className="h-8 bg-gray-200 rounded w-1/3 mx-auto"></div>
           <div className="h-4 bg-gray-200 rounded w-1/2 mx-auto"></div>
         </div>
-        <p className="mt-4 text-gray-600">Loading game...</p>
+        <p className="mt-4 text-sm sm:text-base text-gray-600">Loading game...</p>
       </div>
     );
   }
 
   return (
-    <div className="max-w-6xl mx-auto">
+    <div className="max-w-6xl mx-auto px-2 sm:px-4">
       {/* Error Display */}
       {error && (
-        <div className="mb-4 bg-red-50 border border-red-200 rounded-lg p-4 text-red-800">
+        <div className="mb-3 sm:mb-4 bg-red-50 border border-red-200 rounded-lg p-3 sm:p-4 text-red-800 text-sm sm:text-base">
           {error}
         </div>
       )}
 
       {/* Connection Status */}
       {!isConnected && (
-        <div className="mb-4 bg-yellow-50 border border-yellow-200 rounded-lg p-4 text-yellow-800">
+        <div className="mb-3 sm:mb-4 bg-yellow-50 border border-yellow-200 rounded-lg p-3 sm:p-4 text-yellow-800 text-sm sm:text-base">
           ⚠️ Connection lost. Reconnecting...
         </div>
       )}
 
-      <div className="bg-white rounded-2xl shadow-xl overflow-hidden">
+      <div className="bg-white rounded-xl sm:rounded-2xl shadow-lg sm:shadow-xl overflow-hidden">
         {/* Game Info Header */}
-        <div className="bg-gradient-to-r from-primary-600 to-primary-700 p-6 text-white">
-          <div className="flex justify-between items-center">
-            <div>
-              <h2 className="text-2xl font-bold">Game in Progress</h2>
-              <p className="text-primary-100">Game ID: {gameId.slice(0, 8)}...</p>
+        <div className="bg-gradient-to-r from-primary-600 to-primary-700 p-4 sm:p-6 text-white">
+          <div className="flex justify-between items-center gap-2 sm:gap-4">
+            <div className="min-w-0 flex-1">
+              <h2 className="text-lg sm:text-2xl font-bold truncate">Game in Progress</h2>
+              <p className="text-xs sm:text-sm text-primary-100 truncate">Game ID: {gameId.slice(0, 8)}...</p>
             </div>
             <button
               onClick={onBack}
-              className="bg-white text-primary-600 px-4 py-2 rounded-lg font-medium hover:bg-primary-50 transition-colors"
+              className="bg-white text-primary-600 px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-sm sm:text-base font-medium hover:bg-primary-50 transition-colors whitespace-nowrap"
             >
-              Leave Game
+              Leave
             </button>
           </div>
         </div>
 
         {/* Game Board */}
-        <div className="p-6">
-          <div className="grid md:grid-cols-3 gap-6">
-            {/* Left Panel - Opponent Info */}
-            <div className="space-y-4">
+        <div className="p-3 sm:p-6">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+            {/* Mobile: Top Info Bar - Hidden on Desktop */}
+            <div className="lg:hidden grid grid-cols-2 gap-3">
+              <div className="bg-gray-100 rounded-lg p-3">
+                <p className="text-xs text-gray-600 mb-1">Stake</p>
+                <p className="text-sm sm:text-base font-semibold">
+                  {(Number(game.stake) / 1_000_000).toFixed(2)} USDC
+                </p>
+              </div>
+              <div className="bg-green-50 rounded-lg p-3">
+                <p className="text-xs text-gray-600 mb-1">Prize</p>
+                <p className="text-sm sm:text-base font-semibold text-green-700">
+                  {((Number(game.stake) * 2 * 0.995) / 1_000_000).toFixed(2)} USDC
+                </p>
+              </div>
+            </div>
+
+            {/* Desktop: Left Panel - Opponent Info */}
+            <div className="hidden lg:block space-y-4">
               <div className="bg-gray-100 rounded-lg p-4">
                 <h3 className="font-semibold text-gray-700 mb-2">Opponent</h3>
                 <div className="flex items-center space-x-2">
@@ -213,14 +229,14 @@ export function GameRoom({ gameId, onBack }: GameRoomProps) {
             </div>
 
             {/* Center - Board */}
-            <div className="space-y-4">
+            <div className="space-y-3 sm:space-y-4 lg:col-span-1">
               {/* Turn Indicator */}
-              <div className="bg-gray-100 rounded-lg p-4 text-center">
-                <p className="text-sm text-gray-600 mb-2">Current Turn</p>
+              <div className="bg-gray-100 rounded-lg p-3 sm:p-4 text-center">
+                <p className="text-xs sm:text-sm text-gray-600 mb-2">Current Turn</p>
                 <div
-                  className={`inline-flex items-center space-x-2 px-4 py-2 rounded-lg ${
+                  className={`inline-flex items-center space-x-2 px-3 sm:px-4 py-2 rounded-lg text-sm sm:text-base ${
                     isMyTurn
-                      ? "bg-green-100 text-green-800"
+                      ? "bg-green-100 text-green-800 font-semibold"
                       : "bg-gray-200 text-gray-600"
                   }`}
                 >
@@ -236,17 +252,19 @@ export function GameRoom({ gameId, onBack }: GameRoomProps) {
               </div>
 
               {/* Board */}
-              <CheckersBoard
-                boardState={boardState}
-                currentTurn={currentTurn}
-                playerColor={playerColor}
-                onMove={handleMove}
-                disabled={!isMyTurn || gameStatus !== GameStatus.PLAYING}
-              />
+              <div className="w-full">
+                <CheckersBoard
+                  boardState={boardState}
+                  currentTurn={currentTurn}
+                  playerColor={playerColor}
+                  onMove={handleMove}
+                  disabled={!isMyTurn || gameStatus !== GameStatus.PLAYING}
+                />
+              </div>
             </div>
 
-            {/* Right Panel - Your Info */}
-            <div className="space-y-4">
+            {/* Right Panel - Your Info (Hidden on Mobile, shown below board) */}
+            <div className="hidden lg:block space-y-4">
               <div className="bg-primary-50 rounded-lg p-4 border-2 border-primary-200">
                 <h3 className="font-semibold text-primary-800 mb-2">You</h3>
                 <div className="flex items-center space-x-2">

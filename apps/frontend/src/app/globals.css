@@ -26,11 +26,24 @@ body {
   }
 }
 
-/* Checkers board styles */
+/* Checkers board styles - Responsive & Touch-Optimized */
 .checkers-board {
   aspect-ratio: 1;
   display: grid;
   box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+  border-radius: 8px;
+  overflow: hidden;
+  max-width: 600px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+/* Mobile: Smaller max-width, better touch target size */
+@media (max-width: 640px) {
+  .checkers-board {
+    max-width: 100%;
+    box-shadow: 0 2px 4px -1px rgb(0 0 0 / 0.1);
+  }
 }
 
 .checkers-square {
@@ -40,7 +53,18 @@ body {
   justify-content: center;
   position: relative;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.15s ease;
+  -webkit-tap-highlight-color: transparent; /* Remove tap highlight on mobile */
+  user-select: none; /* Prevent text selection on touch */
+  touch-action: manipulation; /* Optimize for touch */
+}
+
+/* Better touch target size on mobile */
+@media (max-width: 640px) {
+  .checkers-square {
+    min-height: 40px;
+    min-width: 40px;
+  }
 }
 
 .checkers-square.light {
@@ -53,10 +77,28 @@ body {
 
 .checkers-square.selected {
   background-color: #7fc97f !important;
+  box-shadow: inset 0 0 0 3px rgba(0, 128, 0, 0.5);
 }
 
 .checkers-square.valid-move {
   background-color: #90ee90 !important;
+  position: relative;
+}
+
+/* Valid move indicator dot */
+.checkers-square.valid-move::after {
+  content: '';
+  position: absolute;
+  width: 25%;
+  height: 25%;
+  background-color: rgba(0, 128, 0, 0.6);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+/* Active state for touch devices */
+.checkers-square:active {
+  opacity: 0.8;
 }
 
 .checkers-piece {
@@ -69,7 +111,16 @@ body {
   align-items: center;
   justify-content: center;
   font-weight: bold;
-  transition: transform 0.2s ease;
+  transition: transform 0.15s ease;
+  position: relative;
+}
+
+/* Larger pieces on mobile for better visibility */
+@media (max-width: 640px) {
+  .checkers-piece {
+    width: 85%;
+    height: 85%;
+  }
 }
 
 .checkers-piece.red {
@@ -83,8 +134,23 @@ body {
 .checkers-piece.king {
   border-width: 3px;
   border-color: gold;
+  box-shadow: 0 0 8px rgba(255, 215, 0, 0.6);
 }
 
-.checkers-piece:hover {
-  transform: scale(1.1);
+/* Better hover effect for desktop */
+@media (hover: hover) {
+  .checkers-piece:hover {
+    transform: scale(1.1);
+  }
+
+  .checkers-square:hover:not(.disabled) {
+    filter: brightness(1.1);
+  }
+}
+
+/* Touch feedback for mobile */
+@media (hover: none) {
+  .checkers-piece:active {
+    transform: scale(1.05);
+  }
 }
