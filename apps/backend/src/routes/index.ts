@@ -1,10 +1,10 @@
-import { Router } from "express";
+import { Router, type Router as RouterType } from "express";
 import { db, users, games, leaderboard } from "../db";
 import { eq, desc } from "drizzle-orm";
 import { SignatureService } from "../services/SignatureService";
 import { AppError } from "../middleware/errorHandler";
 
-export const apiRouter = Router();
+export const apiRouter: RouterType = Router();
 
 const signatureService = new SignatureService();
 

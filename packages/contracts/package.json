@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "description": "Smart contracts for SkillPot Checkers",
   "scripts": {
-    "build": "hardhat compile",
+    "build": "echo 'Skipping compilation - contract already deployed via Remix IDE at 0x0B62FE0D661d1cD335d9531bE925eDd438bE96F4'",
+    "compile": "hardhat compile",
     "test": "hardhat test",
     "deploy:testnet": "hardhat run scripts/deploy.ts --network baseSepolia",
     "deploy:mainnet": "hardhat run scripts/deploy.ts --network base",

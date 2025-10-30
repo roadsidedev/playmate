@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { RuleType } from "@skillpot/shared-types";
+import { RuleType, MatchmakingType } from "@skillpot/shared-types";
 import { useExistingSocket } from "../lib/useSocket";
 
 interface LobbyProps {
@@ -13,7 +13,7 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
   const { socket, isConnected } = useExistingSocket();
   const [ruleType, setRuleType] = useState<RuleType>(RuleType.AMERICAN);
   const [stake, setStake] = useState("10");
-  const [matchmakingType, setMatchmakingType] = useState<"auto" | "invite">("auto");
+  const [matchmakingType, setMatchmakingType] = useState<MatchmakingType>(MatchmakingType.AUTO);
   const [inviteCode, setInviteCode] = useState("");
   const [isCreating, setIsCreating] = useState(false);
   const [isJoining, setIsJoining] = useState(false);
@@ -161,9 +161,9 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
             </label>
             <div className="grid grid-cols-2 gap-2 sm:gap-4">
               <button
-                onClick={() => setMatchmakingType("auto")}
+                onClick={() => setMatchmakingType(MatchmakingType.AUTO)}
                 className={`py-2.5 sm:py-3 px-3 sm:px-4 rounded-lg font-medium text-sm sm:text-base transition-colors ${
-                  matchmakingType === "auto"
+                  matchmakingType === MatchmakingType.AUTO
                     ? "bg-primary-600 text-white shadow-md"
                     : "bg-gray-200 text-gray-700 hover:bg-gray-300"
                 }`}
@@ -171,9 +171,9 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
                 Auto-Match
               </button>
               <button
-                onClick={() => setMatchmakingType("invite")}
+                onClick={() => setMatchmakingType(MatchmakingType.INVITE)}
                 className={`py-2.5 sm:py-3 px-3 sm:px-4 rounded-lg font-medium text-sm sm:text-base transition-colors ${
-                  matchmakingType === "invite"
+                  matchmakingType === MatchmakingType.INVITE
                     ? "bg-primary-600 text-white shadow-md"
                     : "bg-gray-200 text-gray-700 hover:bg-gray-300"
                 }`}

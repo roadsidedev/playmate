@@ -8,5 +8,5 @@ export const config = createConfig({
   chains: [chain],
   transports: {
     [chain.id]: http(process.env.NEXT_PUBLIC_RPC_URL),
-  },
+  } as Record<typeof chain.id, ReturnType<typeof http>>,
 });

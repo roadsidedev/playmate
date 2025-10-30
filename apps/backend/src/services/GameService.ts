@@ -24,6 +24,27 @@ interface MoveResult {
   winner?: string;
 }
 
+// Helper function to convert database game record to Game interface
+function dbGameToGame(dbGame: any): Game {
+  return {
+    ...dbGame,
+    stake: dbGame.stake.toString(),
+  };
+}
+
+// Helper function to convert database move record to MoveData interface
+function dbMoveToMoveData(dbMove: any): MoveData {
+  return {
+    id: dbMove.id,
+    game_id: dbMove.game_id,
+    move_sequence: dbMove.move_sequence,
+    player_color: dbMove.player_color,
+    move: dbMove.move_data, // Database has move_data, interface expects move
+    board_state_after: dbMove.board_state_after,
+    timestamp: dbMove.timestamp,
+  };
+}
+
 export class GameService {
   private gameEngines: Map<string, GameEngine> = new Map();
 
@@ -64,7 +85,7 @@ export class GameService {
 
       logger.info(`Game created: ${game.id}`);
 
-      return game as Game;
+      return dbGameToGame(game);
     } catch (error) {
       logger.error("Error creating game:", error);
       throw new AppError(500, "Failed to create game");
@@ -131,7 +152,7 @@ export class GameService {
 
       logger.info(`Player ${userId} joined game ${game.id}`);
 
-      return updatedGame as Game;
+      return dbGameToGame(updatedGame);
     } catch (error) {
       if (error instanceof AppError) throw error;
       logger.error("Error joining game:", error);
@@ -152,7 +173,7 @@ export class GameService {
       .where(eq(games.id, gameId))
       .returning();
 
-    return game as Game;
+    return dbGameToGame(game);
   }
 
   /**
@@ -257,19 +278,19 @@ export class GameService {
       if (gameResult.winner || gameResult.isDraw) {
         return {
           isValid: true,
-          moveData: savedMove as MoveData,
+          moveData: dbMoveToMoveData(savedMove),
           gameEnded: true,
           winner: gameResult.winner
             ? gameResult.winner === "red"
               ? game.player1_id
-              : game.player2_id
+              : game.player2_id ?? undefined
             : undefined,
         };
       }
 
       return {
         isValid: true,
-        moveData: savedMove as MoveData,
+        moveData: dbMoveToMoveData(savedMove),
         gameEnded: false,
       };
     } catch (error) {
@@ -304,7 +325,7 @@ export class GameService {
     // Clean up engine
     this.gameEngines.delete(gameId);
 
-    return game as Game;
+    return dbGameToGame(game);
   }
 
   /**
@@ -312,7 +333,7 @@ export class GameService {
    */
   async getGame(gameId: string): Promise<Game | null> {
     const [game] = await db.select().from(games).where(eq(games.id, gameId));
-    return game as Game | null;
+    return game ? dbGameToGame(game) : null;
   }
 
   /**
@@ -351,7 +372,7 @@ export class GameService {
 
     logger.info(`Game cancelled: ${gameId}`);
 
-    return game as Game;
+    return dbGameToGame(game);
   }
 
   /**

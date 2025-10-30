@@ -255,7 +255,7 @@ export function GameRoom({ gameId, onBack }: GameRoomProps) {
               <div className="w-full">
                 <CheckersBoard
                   boardState={boardState}
-                  currentTurn={currentTurn}
+                  currentTurn={currentTurn || PlayerColor.RED}
                   playerColor={playerColor}
                   onMove={handleMove}
                   disabled={!isMyTurn || gameStatus !== GameStatus.PLAYING}
