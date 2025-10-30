@@ -1,4 +1,4 @@
-import { RuleConfig, RuleType } from "@skillpot/shared-types";
+import { RuleConfig, RuleType } from "@onchain-checkers/shared-types";
 
 export const RULE_CONFIGS: Record<RuleType, RuleConfig> = {
   [RuleType.AMERICAN]: {

@@ -5,7 +5,7 @@ import {
   PlayerColor,
   PieceType,
   RuleConfig,
-} from "@skillpot/shared-types";
+} from "@onchain-checkers/shared-types";
 
 /**
  * Initialize a new board based on rule configuration

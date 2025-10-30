@@ -1,7 +1,7 @@
 {
-  "name": "@skillpot/shared-types",
+  "name": "@onchain-checkers/shared-types",
   "version": "1.0.0",
-  "description": "Shared TypeScript types for SkillPot Checkers",
+  "description": "Shared TypeScript types for Onchain Checkers",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "scripts": {

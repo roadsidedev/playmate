@@ -1,7 +1,7 @@
 {
-  "name": "@skillpot/contracts",
+  "name": "@onchain-checkers/contracts",
   "version": "1.0.0",
-  "description": "Smart contracts for SkillPot Checkers",
+  "description": "Smart contracts for Onchain Checkers",
   "scripts": {
     "build": "echo 'Skipping compilation - contract already deployed via Remix IDE at 0x0B62FE0D661d1cD335d9531bE925eDd438bE96F4'",
     "compile": "hardhat compile",

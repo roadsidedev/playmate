@@ -4,26 +4,34 @@ import { useState } from "react";
 import { Lobby } from "@/components/Lobby";
 import { GameRoom } from "@/components/GameRoom";
 import { Dashboard } from "@/components/Dashboard";
+import { ActiveGames } from "@/components/ActiveGames";
 import { useAccount } from "wagmi";
 import { ConnectWallet } from "@/components/ConnectWallet";
+import { useTheme } from "@/lib/ThemeContext";
 
-type View = "lobby" | "game" | "dashboard";
+type View = "play" | "active" | "stats" | "game";
 
 export default function Home() {
   const { address, isConnected } = useAccount();
-  const [currentView, setCurrentView] = useState<View>("lobby");
+  const { theme, toggleTheme } = useTheme();
+  const [currentView, setCurrentView] = useState<View>("play");
   const [currentGameId, setCurrentGameId] = useState<string | null>(null);
 
   if (!isConnected) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
-        <div className="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full">
-          <h1 className="text-4xl font-bold text-center mb-2 text-gray-800">
-            SkillPot Checkers
-          </h1>
-          <p className="text-center text-gray-600 mb-8">
-            Skill-based real-money checkers on Base
-          </p>
+      <div className="min-h-screen flex items-center justify-center p-4"
+        style={{ background: 'var(--bg-primary)' }}>
+        <div className="glass rounded-3xl p-10 max-w-md w-full">
+          <div className="text-center mb-8">
+            <h1 className="text-4xl font-display font-bold mb-2"
+              style={{ color: 'var(--text-primary)' }}>
+              Onchain Checkers
+            </h1>
+            <p className="text-lg"
+              style={{ color: 'var(--text-secondary)' }}>
+              Stake. Play. Win.
+            </p>
+          </div>
           <ConnectWallet />
         </div>
       </div>
@@ -42,45 +50,85 @@ export default function Home() {
 
   const handleBackToLobby = () => {
     setCurrentGameId(null);
-    setCurrentView("lobby");
+    setCurrentView("play");
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 pb-20 lg:pb-0">
+    <div className="min-h-screen" style={{ background: 'var(--bg-primary)' }}>
       {/* Header */}
-      <header className="bg-white shadow-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <header className="glass border-b" style={{ borderColor: 'var(--glass-border)' }}>
+        <div className="max-w-7xl mx-auto px-6 py-4">
           <div className="flex justify-between items-center">
-            <h1 className="text-xl sm:text-2xl font-bold text-gray-800">
-              SkillPot Checkers
-            </h1>
-            <div className="flex items-center space-x-2 sm:space-x-4">
-              {/* Desktop Navigation - Hidden on Mobile */}
+            {/* Logo */}
+            <div className="flex items-center gap-3">
+              <div>
+                <h1 className="text-xl font-display font-bold leading-tight"
+                  style={{ color: 'var(--text-primary)' }}>
+                  Onchain Checkers
+                </h1>
+                <p className="text-xs font-medium"
+                  style={{ color: 'var(--text-secondary)' }}>
+                  Stake. Play. Win.
+                </p>
+              </div>
+            </div>
+
+            {/* Navigation & Controls */}
+            <div className="flex items-center gap-3">
+              {/* Navigation Tabs */}
+              <div className="flex items-center gap-2 bg-white/5 rounded-lg p-1">
+                <button
+                  onClick={() => setCurrentView("play")}
+                  className={`px-5 py-2.5 rounded-lg font-medium transition-all ${
+                    currentView === "play"
+                      ? "bg-white/20 text-white shadow-lg"
+                      : "text-white/70 hover:text-white hover:bg-white/10"
+                  }`}
+                >
+                  Play
+                </button>
+                <button
+                  onClick={() => setCurrentView("active")}
+                  className={`px-5 py-2.5 rounded-lg font-medium transition-all ${
+                    currentView === "active"
+                      ? "bg-white/20 text-white shadow-lg"
+                      : "text-white/70 hover:text-white hover:bg-white/10"
+                  }`}
+                >
+                  Active Games
+                </button>
+                <button
+                  onClick={() => setCurrentView("stats")}
+                  className={`px-5 py-2.5 rounded-lg font-medium transition-all ${
+                    currentView === "stats"
+                      ? "bg-white/20 text-white shadow-lg"
+                      : "text-white/70 hover:text-white hover:bg-white/10"
+                  }`}
+                >
+                  Stats
+                </button>
+              </div>
+
+              {/* Theme Toggle */}
               <button
-                onClick={() => setCurrentView("lobby")}
-                className={`hidden lg:block px-4 py-2 rounded-lg ${
-                  currentView === "lobby"
-                    ? "bg-primary-500 text-white"
-                    : "bg-gray-200 text-gray-700"
-                }`}
+                onClick={toggleTheme}
+                className="p-3 rounded-lg bg-white/10 hover:bg-white/20 transition-all"
+                title={`Switch to ${theme === 'maple' ? 'Purple' : 'Maple'} theme`}
               >
-                Lobby
+                <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
+                </svg>
               </button>
-              <button
-                onClick={() => setCurrentView("dashboard")}
-                className={`hidden lg:block px-4 py-2 rounded-lg ${
-                  currentView === "dashboard"
-                    ? "bg-primary-500 text-white"
-                    : "bg-gray-200 text-gray-700"
-                }`}
-              >
-                Dashboard
-              </button>
-              {/* Wallet Address - Always Visible */}
-              <div className="bg-gray-100 px-2 sm:px-4 py-2 rounded-lg">
-                <span className="text-xs sm:text-sm text-gray-600">
-                  {address?.slice(0, 6)}...{address?.slice(-4)}
-                </span>
+
+              {/* Wallet Display */}
+              <div className="glass px-4 py-2.5 rounded-lg">
+                <div className="flex items-center gap-2">
+                  <div className="w-2 h-2 rounded-full bg-green-400"></div>
+                  <span className="text-sm font-mono font-medium"
+                    style={{ color: 'var(--text-primary)' }}>
+                    {address?.slice(0, 6)}...{address?.slice(-4)}
+                  </span>
+                </div>
               </div>
             </div>
           </div>
@@ -88,17 +136,20 @@ export default function Home() {
       </header>
 
       {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {currentView === "lobby" && (
+      <main className="max-w-7xl mx-auto px-6 py-8">
+        {currentView === "play" && (
           <Lobby
             onGameCreated={handleGameCreated}
             onGameJoined={handleGameJoined}
           />
         )}
+        {currentView === "active" && (
+          <ActiveGames onGameJoined={handleGameJoined} />
+        )}
+        {currentView === "stats" && <Dashboard />}
         {currentView === "game" && currentGameId && (
           <GameRoom gameId={currentGameId} onBack={handleBackToLobby} />
         )}
-        {currentView === "dashboard" && <Dashboard />}
       </main>
 
       {/* Mobile Bottom Navigation - Hidden on Desktop */}

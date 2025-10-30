@@ -3,7 +3,7 @@ import "./globals.css";
 import { Providers } from "./providers";
 
 export const metadata: Metadata = {
-  title: "SkillPot Checkers",
+  title: "Onchain Checkers",
   description: "Skill-based real-money checkers on Base",
 };
 

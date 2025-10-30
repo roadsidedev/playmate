@@ -4,7 +4,7 @@ import {
   RuleConfig,
   PlayerColor,
   PieceType,
-} from "@skillpot/shared-types";
+} from "@onchain-checkers/shared-types";
 import {
   initializeBoard,
   getPieceAt,

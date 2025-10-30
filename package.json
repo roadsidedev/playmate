@@ -1,8 +1,8 @@
 {
-  "name": "skillpot-checkers",
+  "name": "onchain-checkers",
   "version": "1.0.0",
   "private": true,
-  "description": "SkillPot Checkers - Farcaster Mini App for skill-based real-money checkers",
+  "description": "Onchain Checkers - Farcaster Mini App for skill-based real-money checkers",
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",

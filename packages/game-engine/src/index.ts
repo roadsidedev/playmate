@@ -28,8 +28,7 @@ export type {
   Position,
   Piece,
   RuleConfig,
-  PlayerColor,
   ValidMove,
-} from "@skillpot/shared-types";
+} from "@onchain-checkers/shared-types";
 
-export { RuleType, PlayerColor as Color, PieceType } from "@skillpot/shared-types";
+export { RuleType, PlayerColor, PlayerColor as Color, PieceType } from "@onchain-checkers/shared-types";

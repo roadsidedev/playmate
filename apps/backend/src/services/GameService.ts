@@ -1,6 +1,6 @@
 import { db, games, moves, users } from "../db";
 import { eq, and } from "drizzle-orm";
-import { GameEngine, getRuleConfig } from "@skillpot/game-engine";
+import { GameEngine, getRuleConfig } from "@onchain-checkers/game-engine";
 import type {
   Game,
   Move,
@@ -10,7 +10,7 @@ import type {
   PlayerColor,
   MoveData,
   RuleType,
-} from "@skillpot/shared-types";
+} from "@onchain-checkers/shared-types";
 import { createLogger } from "../utils/logger";
 import { AppError } from "../middleware/errorHandler";
 
@@ -49,6 +49,31 @@ export class GameService {
   private gameEngines: Map<string, GameEngine> = new Map();
 
   /**
+   * Convert database game record to Game interface
+   */
+  private toGame(dbGame: any): Game {
+    return {
+      ...dbGame,
+      stake: dbGame.stake.toString(),
+    };
+  }
+
+  /**
+   * Convert database move record to MoveData interface
+   */
+  private toMoveData(dbMove: any): MoveData {
+    return {
+      id: dbMove.id,
+      game_id: dbMove.game_id,
+      move_sequence: dbMove.move_sequence,
+      player_color: dbMove.player_color,
+      move: dbMove.move_data as Move,
+      board_state_after: dbMove.board_state_after as BoardState,
+      timestamp: dbMove.timestamp,
+    };
+  }
+
+  /**
    * Create a new game
    */
   async createGame(
@@ -85,7 +110,7 @@ export class GameService {
 
       logger.info(`Game created: ${game.id}`);
 
-      return dbGameToGame(game);
+      return this.toGame(game);
     } catch (error) {
       logger.error("Error creating game:", error);
       throw new AppError(500, "Failed to create game");
@@ -152,7 +177,7 @@ export class GameService {
 
       logger.info(`Player ${userId} joined game ${game.id}`);
 
-      return dbGameToGame(updatedGame);
+      return this.toGame(updatedGame);
     } catch (error) {
       if (error instanceof AppError) throw error;
       logger.error("Error joining game:", error);
@@ -173,7 +198,7 @@ export class GameService {
       .where(eq(games.id, gameId))
       .returning();
 
-    return dbGameToGame(game);
+    return this.toGame(game);
   }
 
   /**
@@ -278,19 +303,19 @@ export class GameService {
       if (gameResult.winner || gameResult.isDraw) {
         return {
           isValid: true,
-          moveData: dbMoveToMoveData(savedMove),
+          moveData: this.toMoveData(savedMove),
           gameEnded: true,
           winner: gameResult.winner
             ? gameResult.winner === "red"
               ? game.player1_id
-              : game.player2_id ?? undefined
+              : game.player2_id || undefined
             : undefined,
         };
       }
 
       return {
         isValid: true,
-        moveData: dbMoveToMoveData(savedMove),
+        moveData: this.toMoveData(savedMove),
         gameEnded: false,
       };
     } catch (error) {
@@ -325,7 +350,7 @@ export class GameService {
     // Clean up engine
     this.gameEngines.delete(gameId);
 
-    return dbGameToGame(game);
+    return this.toGame(game);
   }
 
   /**
@@ -333,7 +358,7 @@ export class GameService {
    */
   async getGame(gameId: string): Promise<Game | null> {
     const [game] = await db.select().from(games).where(eq(games.id, gameId));
-    return game ? dbGameToGame(game) : null;
+    return game ? this.toGame(game) : null;
   }
 
   /**
@@ -372,7 +397,7 @@ export class GameService {
 
     logger.info(`Game cancelled: ${gameId}`);
 
-    return dbGameToGame(game);
+    return this.toGame(game);
   }
 
   /**

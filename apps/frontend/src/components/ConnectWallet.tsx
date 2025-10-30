@@ -9,17 +9,23 @@ export function ConnectWallet() {
   const [error, setError] = useState<string | null>(null);
 
   const handleConnect = async () => {
-    try {
-      setError(null);
-      const connector = connectors[0]; // Use first available connector
-      if (connector) {
-        connect({ connector });
-      } else {
-        setError("No wallet connector available");
-      }
-    } catch (err: any) {
-      setError(err.message || "Failed to connect wallet");
-    }
+  try {
+  setError(null);
+  const connector = connectors[0]; // Use first available connector
+  if (connector) {
+  connect({ connector });
+  } else {
+    setError("No wallet connector available");
+  }
+  } catch (err: any) {
+  // Handle specific wallet extension conflicts
+  if (err.message?.includes('Cannot set property ethereum') ||
+  err.message?.includes('another Ethereum wallet')) {
+  setError("Multiple wallet extensions detected. Please disable other wallet extensions and try again.");
+  } else {
+    setError(err.message || "Failed to connect wallet");
+  }
+  }
   };
 
   return (

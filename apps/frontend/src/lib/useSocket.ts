@@ -12,7 +12,7 @@ import {
 import type {
   ServerToClientEvents,
   ClientToServerEvents,
-} from "@skillpot/shared-types";
+} from "@onchain-checkers/shared-types";
 
 type TypedSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 

@@ -1,0 +1,24 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pnpm build:*)",
+      "Bash(git add:*)",
+      "Bash(git reset:*)",
+      "Bash(git commit -m \"$(cat <<''EOF''\nRebrand to Onchain Checkers and modernize UI with vibrant game design\n\nMajor Updates:\n- Rebrand from \"Skillpot Checkers\" to \"Onchain Checkers\" across all packages\n- Fix automatch engine with ±10% stake range matching and periodic processing\n- Implement invite code system with shareable links and copy functionality\n- Complete UI overhaul with vibrant, playful design and glass morphism effects\n\nFrontend Improvements:\n- Add custom fonts (Chewy, Fredoka, Space Grotesk, Space Mono)\n- Implement animated gradients, floating elements, and smooth transitions\n- Redesign Lobby with visual rule cards, quick stake buttons, and emoji icons\n- Redesign GameRoom with 3-panel glass layout and animated turn indicators\n- Redesign Dashboard with gamified stats, achievement badges, and recent games timeline\n- Add InviteCodeDisplay component with copy-to-clipboard functionality\n- Create /join/[code] dynamic route for direct invite links\n\nBackend Improvements:\n- Rewrite MatchmakingService with stake-range-based queue system\n- Add periodic matchmaking processing (every 5 seconds)\n- Implement automatic cleanup of stale matchmaking entries\n- Fix TypeScript errors: bigint conversions, type annotations, null handling\n- Add helper methods for database-to-interface conversions\n\nBuild & Type Safety:\n- Fix game-engine exports for isolated modules compatibility\n- Update wagmi config to include both Base and Base Sepolia chains\n- Resolve all TypeScript compilation errors across frontend and backend\n- Successful builds for all packages\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\nCo-Authored-By: Claude <noreply@anthropic.com>\nEOF\n)\")",
+      "Bash(git push:*)",
+      "Bash(pnpm add:*)",
+      "Bash(git commit:*)",
+      "Bash(railway logs:*)",
+      "Bash(railway domain:*)",
+      "Bash(railway variables set:*)",
+      "Bash(railway variables --help:*)",
+      "Bash(railway variables:*)",
+      "Bash(curl:*)",
+      "Bash(pnpm --filter @onchain-checkers/backend build:*)",
+      "Bash(vercel --prod:*)",
+      "Bash(cat:*)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

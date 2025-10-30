@@ -46,6 +46,7 @@ export const users = pgTable("users", {
   total_games: integer("total_games").default(0).notNull(),
   total_wins: integer("total_wins").default(0).notNull(),
   total_earned: bigint("total_earned", { mode: "bigint" }).default(sql`0`).notNull(),
+  total_earned: bigint("total_earned", { mode: "bigint" }).$defaultFn(() => BigInt(0)).notNull(),
   created_at: timestamp("created_at").defaultNow().notNull(),
   updated_at: timestamp("updated_at").defaultNow().notNull(),
 });

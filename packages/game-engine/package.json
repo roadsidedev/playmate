@@ -1,5 +1,5 @@
 {
-  "name": "@skillpot/game-engine",
+  "name": "@onchain-checkers/game-engine",
   "version": "1.0.0",
   "description": "Checkers game engine with multiple rule variants",
   "main": "./dist/index.js",
@@ -11,7 +11,7 @@
     "test": "jest"
   },
   "dependencies": {
-    "@skillpot/shared-types": "workspace:*"
+    "@onchain-checkers/shared-types": "workspace:*"
   },
   "devDependencies": {
     "@types/jest": "^29.5.11",

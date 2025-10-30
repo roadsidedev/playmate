@@ -1,8 +1,8 @@
-# SkillPot Checkers - Project Summary
+# Onchain Checkers - Project Summary
 
 ## ✅ Implementation Complete
 
-SkillPot Checkers is a **fully-functional Farcaster Mini App** for skill-based, real-money multiplayer checkers built on Base network with USDC staking.
+Onchain Checkers is a **fully-functional Farcaster Mini App** for skill-based, real-money multiplayer checkers built on Base network with USDC staking.
 
 ## 🎯 What Was Built
 

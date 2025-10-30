@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Poppins:wght@400;500;600;700&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -7,43 +9,219 @@
   --foreground: #171717;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* Maple Wood Theme - Rich brown gradient background */
+[data-theme="maple"] {
+  /* Background - Beautiful brown gradient like in the image */
+  --bg-primary: linear-gradient(135deg, #5C4033 0%, #8B4513 25%, #A0522D 50%, #654321 100%);
+  --bg-overlay: rgba(92, 64, 51, 0.85);
+
+  /* Glass cards */
+  --glass-bg: rgba(255, 255, 255, 0.08);
+  --glass-border: rgba(255, 255, 255, 0.15);
+  --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+
+  /* Cards and surfaces */
+  --card-bg: rgba(255, 255, 255, 0.05);
+  --card-hover: rgba(255, 255, 255, 0.1);
+  --card-border: rgba(255, 255, 255, 0.1);
+
+  /* Board colors */
+  --board-light: #F5DEB3;
+  --board-dark: #8B4513;
+  --board-selected: #FFD700;
+  --board-valid: #90EE90;
+
+  /* Piece colors */
+  --piece-red: radial-gradient(circle at 30% 30%, #ff6b9d, #E91E63);
+  --piece-black: radial-gradient(circle at 30% 30%, #5c6bc0, #283593);
+  --piece-king: linear-gradient(135deg, #ffd700 0%, #ffed4e 100%);
+
+  /* Text colors */
+  --text-primary: #FFFFFF;
+  --text-secondary: rgba(255, 255, 255, 0.7);
+  --text-muted: rgba(255, 255, 255, 0.5);
+  --text-accent: #FFB74D;
+
+  /* Buttons */
+  --btn-primary-bg: linear-gradient(135deg, #FF9800 0%, #F57C00 100%);
+  --btn-primary-hover: linear-gradient(135deg, #FFB74D 0%, #FF9800 100%);
+  --btn-secondary-bg: rgba(255, 255, 255, 0.1);
+  --btn-secondary-hover: rgba(255, 255, 255, 0.15);
+
+  /* Status colors */
+  --success: #4CAF50;
+  --warning: #FFC107;
+  --error: #F44336;
+  --info: #2196F3;
+}
+
+/* Light Purple Theme - Clean purple gradient */
+[data-theme="purple"] {
+  /* Background - Beautiful purple gradient */
+  --bg-primary: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+  --bg-overlay: rgba(102, 126, 234, 0.85);
+
+  /* Glass cards */
+  --glass-bg: rgba(255, 255, 255, 0.1);
+  --glass-border: rgba(255, 255, 255, 0.2);
+  --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+
+  /* Cards and surfaces */
+  --card-bg: rgba(255, 255, 255, 0.08);
+  --card-hover: rgba(255, 255, 255, 0.12);
+  --card-border: rgba(255, 255, 255, 0.15);
+
+  /* Board colors */
+  --board-light: #E1BEE7;
+  --board-dark: #8E24AA;
+  --board-selected: #00BCD4;
+  --board-valid: #4CAF50;
+
+  /* Piece colors */
+  --piece-red: radial-gradient(circle at 30% 30%, #ff6b9d, #E91E63);
+  --piece-black: radial-gradient(circle at 30% 30%, #5c6bc0, #283593);
+  --piece-king: linear-gradient(135deg, #ffd700 0%, #ffed4e 100%);
+
+  /* Text colors */
+  --text-primary: #FFFFFF;
+  --text-secondary: rgba(255, 255, 255, 0.8);
+  --text-muted: rgba(255, 255, 255, 0.6);
+  --text-accent: #F8BBD0;
+
+  /* Buttons */
+  --btn-primary-bg: linear-gradient(135deg, #EC4899 0%, #8B5CF6 100%);
+  --btn-primary-hover: linear-gradient(135deg, #F472B6 0%, #A78BFA 100%);
+  --btn-secondary-bg: rgba(255, 255, 255, 0.15);
+  --btn-secondary-hover: rgba(255, 255, 255, 0.2);
+
+  /* Status colors */
+  --success: #4CAF50;
+  --warning: #FFC107;
+  --error: #F44336;
+  --info: #2196F3;
 }
 
 body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+  margin: 0;
+  padding: 0;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 @layer utilities {
   .text-balance {
     text-wrap: balance;
   }
+
+  /* Glass morphism utility */
+  .glass {
+    background: var(--glass-bg);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow);
+  }
+
+  /* Card styles */
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    transition: all 0.3s ease;
+  }
+
+  .card:hover {
+    background: var(--card-hover);
+    transform: translateY(-2px);
+  }
+
+  /* Button styles */
+  .btn-primary {
+    background: var(--btn-primary-bg);
+    color: var(--text-primary);
+    border: none;
+    padding: 12px 24px;
+    border-radius: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+  }
+
+  .btn-primary:hover {
+    background: var(--btn-primary-hover);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+  }
+
+  .btn-secondary {
+    background: var(--btn-secondary-bg);
+    color: var(--text-primary);
+    border: 1px solid var(--glass-border);
+    padding: 12px 24px;
+    border-radius: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s ease;
+  }
+
+  .btn-secondary:hover {
+    background: var(--btn-secondary-hover);
+  }
+
+  /* Select dropdown styling */
+  select {
+    background-image: none;
+  }
+
+  select option {
+    background-color: #1a1a2e !important;
+    background: #1a1a2e !important;
+    color: #FFFFFF !important;
+    padding: 12px !important;
+  }
+
+  select option:hover {
+    background-color: #2a2a3e !important;
+    background: #2a2a3e !important;
+  }
+
+  select option:checked {
+    background-color: #3a3a4e !important;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+  }
+
+  /* Firefox */
+  @-moz-document url-prefix() {
+    select option {
+      background-color: #1a1a2e !important;
+      color: #FFFFFF !important;
+    }
+  }
+
+  /* Webkit browsers (Chrome, Safari, Edge) */
+  select option {
+    background: #1a1a2e;
+  }
+
+  [data-theme="purple"] select option {
+    background-color: #2a1a4e !important;
+    background: #2a1a4e !important;
+  }
+
+  [data-theme="maple"] select option {
+    background-color: #3a2a1e !important;
+    background: #3a2a1e !important;
+  }
 }
 
-/* Checkers board styles - Responsive & Touch-Optimized */
+/* ===== Checkers Board Styles ===== */
 .checkers-board {
   aspect-ratio: 1;
   display: grid;
-  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+  box-shadow: 0 10px 40px rgba(168, 85, 247, 0.3);
   border-radius: 8px;
   overflow: hidden;
-  max-width: 600px;
-  margin: 0 auto;
-  width: 100%;
-}
-
-/* Mobile: Smaller max-width, better touch target size */
-@media (max-width: 640px) {
-  .checkers-board {
-    max-width: 100%;
-    box-shadow: 0 2px 4px -1px rgb(0 0 0 / 0.1);
-  }
 }
 
 .checkers-square {
@@ -53,104 +231,250 @@ body {
   justify-content: center;
   position: relative;
   cursor: pointer;
-  transition: all 0.15s ease;
-  -webkit-tap-highlight-color: transparent; /* Remove tap highlight on mobile */
-  user-select: none; /* Prevent text selection on touch */
-  touch-action: manipulation; /* Optimize for touch */
-}
-
-/* Better touch target size on mobile */
-@media (max-width: 640px) {
-  .checkers-square {
-    min-height: 40px;
-    min-width: 40px;
-  }
+  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .checkers-square.light {
-  background-color: #f0d9b5;
+  background: linear-gradient(135deg, #ffd6ff 0%, #e7c6ff 100%);
 }
 
 .checkers-square.dark {
-  background-color: #b58863;
+  background: linear-gradient(135deg, #c084fc 0%, #a855f7 100%);
+}
+
+.checkers-square:hover:not(.disabled) {
+  transform: scale(1.05);
+  filter: brightness(1.1);
+  z-index: 10;
 }
 
 .checkers-square.selected {
-  background-color: #7fc97f !important;
-  box-shadow: inset 0 0 0 3px rgba(0, 128, 0, 0.5);
+  background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%) !important;
+  animation: pulse-glow 1.5s ease-in-out infinite;
 }
 
 .checkers-square.valid-move {
-  background-color: #90ee90 !important;
-  position: relative;
+  background: linear-gradient(135deg, #34d399 0%, #10b981 100%) !important;
+  animation: valid-pulse 1.5s ease-in-out infinite;
 }
 
-/* Valid move indicator dot */
 .checkers-square.valid-move::after {
   content: '';
   position: absolute;
-  width: 25%;
-  height: 25%;
-  background-color: rgba(0, 128, 0, 0.6);
+  width: 30%;
+  height: 30%;
+  background: radial-gradient(circle, #10b981 0%, transparent 70%);
   border-radius: 50%;
-  pointer-events: none;
+  animation: dot-bounce 1s ease-in-out infinite;
 }
 
-/* Active state for touch devices */
-.checkers-square:active {
-  opacity: 0.8;
-}
-
+/* ===== Checker Pieces ===== */
 .checkers-piece {
   width: 80%;
   height: 80%;
   border-radius: 50%;
-  border: 2px solid rgba(0, 0, 0, 0.3);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  border: 3px solid rgba(255, 255, 255, 0.5);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: bold;
-  transition: transform 0.15s ease;
+  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
   position: relative;
 }
 
-/* Larger pieces on mobile for better visibility */
-@media (max-width: 640px) {
-  .checkers-piece {
-    width: 85%;
-    height: 85%;
-  }
-}
-
 .checkers-piece.red {
-  background: radial-gradient(circle at 30% 30%, #ff6b6b, #c92a2a);
+  background: radial-gradient(circle at 30% 30%, #ff6b9d, #ff1744);
 }
 
 .checkers-piece.black {
-  background: radial-gradient(circle at 30% 30%, #495057, #212529);
+  background: radial-gradient(circle at 30% 30%, #5c5c8a, #2d2d5f);
 }
 
 .checkers-piece.king {
-  border-width: 3px;
-  border-color: gold;
-  box-shadow: 0 0 8px rgba(255, 215, 0, 0.6);
+  border: 3px solid gold;
+  box-shadow: 0 0 20px rgba(255, 215, 0, 0.6), 0 4px 8px rgba(0, 0, 0, 0.3);
 }
 
-/* Better hover effect for desktop */
-@media (hover: hover) {
-  .checkers-piece:hover {
-    transform: scale(1.1);
-  }
+.checkers-piece:hover {
+  transform: scale(1.1);
+  filter: brightness(1.2);
+}
 
-  .checkers-square:hover:not(.disabled) {
-    filter: brightness(1.1);
+.checkers-piece.selected {
+  animation: pulse-glow 1.5s ease-in-out infinite;
+  transform: scale(1.15);
+}
+
+/* ===== Animations ===== */
+@keyframes pulse-glow {
+  0%, 100% {
+    box-shadow: 0 0 20px rgba(168, 85, 247, 0.6),
+                0 0 40px rgba(168, 85, 247, 0.3);
+  }
+  50% {
+    box-shadow: 0 0 30px rgba(168, 85, 247, 0.8),
+                0 0 60px rgba(168, 85, 247, 0.5);
   }
 }
 
-/* Touch feedback for mobile */
-@media (hover: none) {
-  .checkers-piece:active {
-    transform: scale(1.05);
+@keyframes valid-pulse {
+  0%, 100% {
+    box-shadow: inset 0 0 20px rgba(16, 185, 129, 0.5);
   }
+  50% {
+    box-shadow: inset 0 0 40px rgba(16, 185, 129, 0.8);
+  }
+}
+
+@keyframes dot-bounce {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.3);
+  }
+}
+
+/* Piece movement animation */
+@keyframes piece-move {
+  0% {
+    transform: scale(1) translateY(0);
+  }
+  50% {
+    transform: scale(1.3) translateY(-20px) rotateZ(10deg);
+  }
+  100% {
+    transform: scale(1) translateY(0) rotateZ(0deg);
+  }
+}
+
+.checkers-piece.moving {
+  animation: piece-move 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Piece capture animation */
+@keyframes capture-explode {
+  0% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.5) rotate(180deg);
+    opacity: 0.5;
+  }
+  100% {
+    transform: scale(0) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+.checkers-piece.captured {
+  animation: capture-explode 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+  pointer-events: none;
+}
+
+/* King promotion animation */
+@keyframes king-glow {
+  0%, 100% {
+    box-shadow: 0 0 20px rgba(255, 215, 0, 0.8);
+  }
+  50% {
+    box-shadow: 0 0 60px rgba(255, 215, 0, 1);
+  }
+}
+
+.checkers-piece.king-promotion {
+  animation: king-glow 0.8s ease-out;
+}
+
+/* ===== Glass Morphism Effect ===== */
+.glass-card {
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+}
+
+/* ===== Playful Button Effects ===== */
+.btn-playful {
+  position: relative;
+  overflow: hidden;
+  transform-style: preserve-3d;
+  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.btn-playful:hover {
+  transform: translateY(-4px) scale(1.02);
+}
+
+.btn-playful:active {
+  transform: translateY(-1px) scale(0.98);
+}
+
+.btn-playful::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.3),
+    transparent
+  );
+  transition: left 0.5s ease;
+}
+
+.btn-playful:hover::before {
+  left: 100%;
+}
+
+/* ===== Animated Gradient Background ===== */
+.bg-animated-gradient {
+  background: linear-gradient(
+    -45deg,
+    #667eea,
+    #764ba2,
+    #f093fb,
+    #4facfe
+  );
+  background-size: 400% 400%;
+  animation: gradient-shift 15s ease infinite;
+}
+
+/* ===== Shadow Styles ===== */
+.shadow-playful {
+  box-shadow:
+    0 4px 6px rgba(168, 85, 247, 0.1),
+    0 10px 20px rgba(168, 85, 247, 0.15),
+    0 20px 40px rgba(168, 85, 247, 0.1);
+}
+
+.shadow-playful-hover:hover {
+  box-shadow:
+    0 8px 12px rgba(168, 85, 247, 0.15),
+    0 16px 32px rgba(168, 85, 247, 0.2),
+    0 32px 64px rgba(168, 85, 247, 0.15);
+}
+
+/* ===== Custom Scrollbar ===== */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 8px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(168, 85, 247, 0.5);
+  border-radius: 4px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(168, 85, 247, 0.7);
 }

@@ -1,4 +1,4 @@
-# SkillPot Checkers
+# Onchain Checkers
 
 A Farcaster Mini App for skill-based, real-money multiplayer checkers where players stake USDC on Base network.
 
@@ -14,7 +14,7 @@ A Farcaster Mini App for skill-based, real-money multiplayer checkers where play
 ## 📁 Monorepo Structure
 
 ```
-skillpot-checkers/
+onchain-checkers/
 ├── apps/
 │   ├── frontend/          # Next.js Farcaster mini app
 │   └── backend/           # Express.js API + Socket.io server
@@ -62,8 +62,8 @@ pnpm deploy:testnet
 pnpm dev
 
 # Or run individual services:
-pnpm --filter @skillpot/frontend dev
-pnpm --filter @skillpot/backend dev
+pnpm --filter @onchain-checkers/frontend dev
+pnpm --filter @onchain-checkers/backend dev
 ```
 
 ### Build
@@ -80,10 +80,10 @@ pnpm build
 pnpm test
 
 # Test smart contracts
-pnpm --filter @skillpot/contracts test
+pnpm --filter @onchain-checkers/contracts test
 
 # Test backend
-pnpm --filter @skillpot/backend test
+pnpm --filter @onchain-checkers/backend test
 ```
 
 ## 📦 Packages

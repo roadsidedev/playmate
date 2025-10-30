@@ -8,7 +8,7 @@ import type {
   Move,
   ServerToClientEvents,
   ClientToServerEvents,
-} from "@skillpot/shared-types";
+} from "@onchain-checkers/shared-types";
 
 const gameService = new GameService();
 const matchmakingService = new MatchmakingService(gameService);

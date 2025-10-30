@@ -1,7 +1,7 @@
 {
-  "name": "@skillpot/backend",
+  "name": "@onchain-checkers/backend",
   "version": "1.0.0",
-  "description": "Backend API and Socket.io server for SkillPot Checkers",
+  "description": "Backend API and Socket.io server for Onchain Checkers",
   "main": "dist/index.js",
   "scripts": {
     "build": "tsc",
@@ -14,8 +14,8 @@
     "db:studio": "drizzle-kit studio"
   },
   "dependencies": {
-    "@skillpot/shared-types": "workspace:*",
-    "@skillpot/game-engine": "workspace:*",
+    "@onchain-checkers/shared-types": "workspace:*",
+    "@onchain-checkers/game-engine": "workspace:*",
     "express": "^4.18.2",
     "socket.io": "^4.6.0",
     "cors": "^2.8.5",

@@ -1,6 +1,6 @@
 import { ethers } from "ethers";
 import { createLogger } from "../utils/logger";
-import type { WinnerSignature } from "@skillpot/shared-types";
+import type { WinnerSignature } from "@onchain-checkers/shared-types";
 
 const logger = createLogger("SignatureService");
 

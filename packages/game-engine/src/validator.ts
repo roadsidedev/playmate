@@ -6,7 +6,7 @@ import {
   PlayerColor,
   PieceType,
   Position,
-} from "@skillpot/shared-types";
+} from "@onchain-checkers/shared-types";
 import {
   getPieceAt,
   isValidPosition,

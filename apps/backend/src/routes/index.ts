@@ -1,12 +1,27 @@
-import { Router, type Router as RouterType } from "express";
+import { Router, type Router as ExpressRouter } from "express";
 import { db, users, games, leaderboard } from "../db";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, or, inArray } from "drizzle-orm";
 import { SignatureService } from "../services/SignatureService";
 import { AppError } from "../middleware/errorHandler";
 
-export const apiRouter: RouterType = Router();
+export const apiRouter: ExpressRouter = Router();
 
 const signatureService = new SignatureService();
+
+// Helper function to convert bigints to strings for JSON serialization
+function serializeBigInts(obj: any): any {
+  if (obj === null || obj === undefined) return obj;
+  if (typeof obj === "bigint") return obj.toString();
+  if (Array.isArray(obj)) return obj.map(serializeBigInts);
+  if (typeof obj === "object") {
+    const serialized: any = {};
+    for (const key in obj) {
+      serialized[key] = serializeBigInts(obj[key]);
+    }
+    return serialized;
+  }
+  return obj;
+}
 
 /**
  * Create or get user
@@ -45,7 +60,69 @@ apiRouter.post("/users", async (req, res, next) => {
       }
     }
 
-    res.json({ success: true, data: user });
+    res.json({ success: true, data: serializeBigInts(user) });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * Get user stats by wallet address
+ */
+apiRouter.get("/users/:address/stats", async (req, res, next) => {
+  try {
+    const { address } = req.params;
+
+    // Find user by wallet address
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(eq(users.wallet_address, address.toLowerCase()));
+
+    if (!user) {
+      // Return empty stats for new users
+      return res.json({
+        success: true,
+        data: {
+          totalGames: 0,
+          totalWins: 0,
+          totalLosses: 0,
+          winRate: 0,
+          totalEarned: 0,
+          recentGames: [],
+        },
+      });
+    }
+
+    // Get recent games
+    const recentGames = await db
+      .select()
+      .from(games)
+      .where(
+        or(
+          eq(games.player1_id, user.id),
+          eq(games.player2_id, user.id)
+        )
+      )
+      .orderBy(desc(games.created_at))
+      .limit(10);
+
+    const totalGames = user.total_games;
+    const totalWins = user.total_wins;
+    const totalLosses = totalGames - totalWins;
+    const winRate = totalGames > 0 ? (totalWins / totalGames) * 100 : 0;
+
+    res.json({
+      success: true,
+      data: serializeBigInts({
+        totalGames,
+        totalWins,
+        totalLosses,
+        winRate,
+        totalEarned: Number(user.total_earned) / 1_000_000, // Convert to USDC
+        recentGames,
+      }),
+    });
   } catch (error) {
     next(error);
   }
@@ -96,12 +173,12 @@ apiRouter.get("/dashboard/:userId", async (req, res, next) => {
 
     res.json({
       success: true,
-      data: {
+      data: serializeBigInts({
         user,
         stats,
         recentGames,
         activeGames,
-      },
+      }),
     });
   } catch (error) {
     next(error);
@@ -121,7 +198,32 @@ apiRouter.get("/leaderboard", async (req, res, next) => {
       .orderBy(desc(leaderboard.total_earned))
       .limit(limit);
 
-    res.json({ success: true, data: leaderboardData });
+    res.json({ success: true, data: serializeBigInts(leaderboardData) });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * Get active games (waiting, matched, or playing)
+ */
+apiRouter.get("/games/active", async (req, res, next) => {
+  try {
+    // Get all games that are waiting, matched, or playing
+    const activeGames = await db
+      .select()
+      .from(games)
+      .where(
+        or(
+          eq(games.status, "waiting"),
+          eq(games.status, "matched"),
+          eq(games.status, "playing")
+        )
+      )
+      .orderBy(desc(games.created_at))
+      .limit(50); // Limit to 50 most recent active games
+
+    res.json({ success: true, data: { games: serializeBigInts(activeGames) } });
   } catch (error) {
     next(error);
   }
@@ -140,7 +242,7 @@ apiRouter.get("/games/:gameId", async (req, res, next) => {
       throw new AppError(404, "Game not found");
     }
 
-    res.json({ success: true, data: game });
+    res.json({ success: true, data: serializeBigInts(game) });
   } catch (error) {
     next(error);
   }
@@ -189,7 +291,7 @@ apiRouter.post("/games/:gameId/sign-winner", async (req, res, next) => {
       winner_address
     );
 
-    res.json({ success: true, data: signature });
+    res.json({ success: true, data: serializeBigInts(signature) });
   } catch (error) {
     next(error);
   }
