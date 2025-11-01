@@ -290,16 +290,39 @@ a:hover {
   }
 
   .checkers-piece.king {
-    background: var(--piece-king);
     box-shadow: 0 0 0 3px var(--surface-contrast), 0 24px 40px var(--primary);
   }
 
   .checkers-piece.king::after {
     content: "";
     position: absolute;
-    inset: 22%;
+    inset: 20%;
     border-radius: 9999px;
     border: 2px solid var(--surface-contrast);
+    opacity: 0.8;
+  }
+
+  .checkers-piece.king .king-icon {
+    width: 54%;
+    height: 54%;
+    color: var(--surface-contrast);
+    filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45));
+  }
+
+  .checkers-piece.red.king .king-icon {
+    color: #fee2e2;
+  }
+
+  .checkers-piece.black.king .king-icon {
+    color: #dbeafe;
+  }
+
+  [data-theme="dark"] .checkers-piece.red.king .king-icon {
+    color: #ffe4e6;
+  }
+
+  [data-theme="dark"] .checkers-piece.black.king .king-icon {
+    color: #f4f4ff;
   }
 
   .checkers-piece.pending {

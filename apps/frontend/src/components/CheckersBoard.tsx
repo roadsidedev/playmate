@@ -10,6 +10,7 @@ import {
   Position,
   RuleType,
 } from "@onchain-checkers/shared-types";
+import { Crown } from "lucide-react";
 import { useHapticFeedback, useSoundEffects } from "@/lib/useSoundEffects";
 
 interface CheckersBoardProps {
@@ -184,7 +185,11 @@ export function CheckersBoard({
                       ? "pending"
                       : ""
                   }`}
-                />
+                >
+                  {piece.type === PieceType.KING && (
+                    <Crown aria-hidden="true" className="king-icon" strokeWidth={2.5} />
+                  )}
+                </div>
               )}
             </div>
           );
