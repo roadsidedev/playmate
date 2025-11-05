@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Lobby } from "@/components/Lobby";
 import { GameRoom } from "@/components/GameRoom";
 import { Dashboard } from "@/components/Dashboard";
@@ -8,6 +8,7 @@ import { ActiveGames } from "@/components/ActiveGames";
 import { useAccount } from "wagmi";
 import { ConnectWallet } from "@/components/ConnectWallet";
 import { useTheme } from "@/lib/ThemeContext";
+import { useSocket } from "@/lib/useSocket";
 
 type View = "play" | "active" | "stats" | "game";
 
@@ -16,6 +17,20 @@ export default function Home() {
   const { theme, toggleTheme } = useTheme();
   const [currentView, setCurrentView] = useState<View>("play");
   const [currentGameId, setCurrentGameId] = useState<string | null>(null);
+
+  // Initialize socket connection when wallet is connected
+  const { socket, isConnected: socketConnected } = useSocket(
+    address ? { wallet_address: address } : undefined
+  );
+
+  // Log socket connection status
+  useEffect(() => {
+    if (socketConnected) {
+      console.log("✅ WebSocket connected and ready");
+    } else if (address) {
+      console.log("⏳ WebSocket connecting...");
+    }
+  }, [socketConnected, address]);
 
   if (!isConnected) {
     return (
@@ -120,10 +135,13 @@ export default function Home() {
                 </svg>
               </button>
 
-              {/* Wallet Display */}
+              {/* Wallet Display with Connection Status */}
               <div className="glass px-4 py-2.5 rounded-lg">
                 <div className="flex items-center gap-2">
-                  <div className="w-2 h-2 rounded-full bg-green-400"></div>
+                  <div
+                    className={`w-2 h-2 rounded-full ${socketConnected ? 'bg-green-400' : 'bg-yellow-400 animate-pulse'}`}
+                    title={socketConnected ? "Connected" : "Connecting..."}
+                  ></div>
                   <span className="text-sm font-mono font-medium"
                     style={{ color: 'var(--text-primary)' }}>
                     {address?.slice(0, 6)}...{address?.slice(-4)}
@@ -154,12 +172,12 @@ export default function Home() {
 
       {/* Mobile Bottom Navigation - Hidden on Desktop */}
       <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-lg z-50">
-        <div className="grid grid-cols-2 gap-0">
-          {/* Play / Lobby */}
+        <div className="grid grid-cols-3 gap-0">
+          {/* Play */}
           <button
-            onClick={() => setCurrentView("lobby")}
+            onClick={() => setCurrentView("play")}
             className={`flex flex-col items-center justify-center py-3 px-4 transition-colors ${
-              currentView === "lobby"
+              currentView === "play"
                 ? "bg-primary-50 text-primary-600"
                 : "text-gray-600 hover:bg-gray-50"
             }`}
@@ -186,11 +204,37 @@ export default function Home() {
             <span className="text-xs font-medium">Play</span>
           </button>
 
-          {/* Dashboard / Stats */}
+          {/* Active Games */}
           <button
-            onClick={() => setCurrentView("dashboard")}
+            onClick={() => setCurrentView("active")}
             className={`flex flex-col items-center justify-center py-3 px-4 transition-colors ${
-              currentView === "dashboard"
+              currentView === "active"
+                ? "bg-primary-50 text-primary-600"
+                : "text-gray-600 hover:bg-gray-50"
+            }`}
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              className="h-6 w-6 mb-1"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2}
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+              />
+            </svg>
+            <span className="text-xs font-medium">Active</span>
+          </button>
+
+          {/* Stats */}
+          <button
+            onClick={() => setCurrentView("stats")}
+            className={`flex flex-col items-center justify-center py-3 px-4 transition-colors ${
+              currentView === "stats"
                 ? "bg-primary-50 text-primary-600"
                 : "text-gray-600 hover:bg-gray-50"
             }`}

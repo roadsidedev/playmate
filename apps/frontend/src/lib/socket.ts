@@ -9,12 +9,13 @@ type TypedSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 let socket: TypedSocket | null = null;
 
 export interface SocketAuthData {
-  farcaster_id: string;
+  farcaster_id?: string;
   wallet_address: string;
 }
 
 /**
- * Initialize Socket.IO connection with Farcaster authentication
+ * Initialize Socket.IO connection with wallet authentication
+ * Farcaster ID is optional - if not provided, wallet address is used as identifier
  */
 export function initializeSocket(auth: SocketAuthData): TypedSocket {
   if (socket?.connected) {
