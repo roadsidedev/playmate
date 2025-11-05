@@ -25,36 +25,38 @@ function serializeBigInts(obj: any): any {
 
 /**
  * Create or get user
+ * Primary identifier: wallet_address (required)
+ * Optional: farcaster_id (for future Farcaster integration)
  */
 apiRouter.post("/users", async (req, res, next) => {
   try {
     const { farcaster_id, wallet_address } = req.body;
 
-    if (!farcaster_id || !wallet_address) {
-      throw new AppError(400, "farcaster_id and wallet_address required");
+    if (!wallet_address) {
+      throw new AppError(400, "wallet_address required");
     }
 
-    // Check if user exists
+    // Check if user exists by wallet_address
     let [user] = await db
       .select()
       .from(users)
-      .where(eq(users.farcaster_id, farcaster_id));
+      .where(eq(users.wallet_address, wallet_address));
 
     if (!user) {
       // Create new user
       [user] = await db
         .insert(users)
         .values({
-          farcaster_id,
           wallet_address,
+          farcaster_id: farcaster_id || null,
         })
         .returning();
     } else {
-      // Update wallet address if changed
-      if (user.wallet_address !== wallet_address) {
+      // Update farcaster_id if provided and different
+      if (farcaster_id && user.farcaster_id !== farcaster_id) {
         [user] = await db
           .update(users)
-          .set({ wallet_address, updated_at: new Date() })
+          .set({ farcaster_id, updated_at: new Date() })
           .where(eq(users.id, user.id))
           .returning();
       }

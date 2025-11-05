@@ -11,8 +11,8 @@ interface SocketAuthData {
 /**
  * Socket.IO middleware for authentication
  * Expects auth data in socket.handshake.auth containing:
- * - wallet_address: User's wallet address (required)
- * - farcaster_id: User's Farcaster ID (optional, defaults to wallet address)
+ * - wallet_address: User's wallet address (required, used as primary identifier)
+ * - farcaster_id: User's Farcaster ID (optional, for future Farcaster integration)
  */
 export async function socketAuthMiddleware(
   socket: Socket,
@@ -27,39 +27,36 @@ export async function socketAuthMiddleware(
       return next(new Error("Wallet address required"));
     }
 
-    // Use farcaster_id if provided, otherwise use wallet address as identifier
-    const identifier = auth.farcaster_id || auth.wallet_address;
-
-    // Find or create user in database
+    // Find or create user in database using wallet_address as primary identifier
     let [user] = await db
       .select()
       .from(users)
-      .where(eq(users.farcaster_id, identifier));
+      .where(eq(users.wallet_address, auth.wallet_address));
 
     if (!user) {
       // Create new user if doesn't exist
       [user] = await db
         .insert(users)
         .values({
-          farcaster_id: identifier,
           wallet_address: auth.wallet_address,
+          farcaster_id: auth.farcaster_id || null,
         })
         .returning();
 
-      logger.info(`New user created: ${user.id} (Identifier: ${identifier})`);
+      logger.info(`New user created: ${user.id} (Wallet: ${auth.wallet_address.slice(0, 6)}...${auth.wallet_address.slice(-4)})`);
     } else {
-      // Update wallet address if changed
-      if (user.wallet_address !== auth.wallet_address) {
+      // Update farcaster_id if provided and different
+      if (auth.farcaster_id && user.farcaster_id !== auth.farcaster_id) {
         [user] = await db
           .update(users)
           .set({
-            wallet_address: auth.wallet_address,
+            farcaster_id: auth.farcaster_id,
             updated_at: new Date(),
           })
           .where(eq(users.id, user.id))
           .returning();
 
-        logger.info(`User wallet updated: ${user.id}`);
+        logger.info(`User Farcaster ID updated: ${user.id}`);
       }
     }
 
@@ -68,7 +65,7 @@ export async function socketAuthMiddleware(
     (socket as any).farcasterID = user.farcaster_id;
     (socket as any).walletAddress = user.wallet_address;
 
-    logger.info(`Socket authenticated: ${socket.id} (User: ${user.id}, Wallet: ${auth.wallet_address.slice(0, 6)}...)`);
+    logger.info(`Socket authenticated: ${socket.id} (User: ${user.id}, Wallet: ${auth.wallet_address.slice(0, 6)}...${auth.wallet_address.slice(-4)})`);
     next();
   } catch (error) {
     logger.error("Socket authentication error:", error);
