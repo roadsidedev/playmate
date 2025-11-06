@@ -107,6 +107,20 @@ TypeScript types shared across all packages.
 
 See individual `.env.example` files in each package for required environment variables.
 
+## 🎯 Farcaster MiniApp Deployment
+
+Onchain Checkers is configured as a Farcaster MiniApp. For detailed deployment instructions, see:
+
+📖 **[FARCASTER_MINIAPP_DEPLOYMENT.md](./FARCASTER_MINIAPP_DEPLOYMENT.md)**
+
+Quick steps:
+1. Set `NEXT_PUBLIC_APP_URL` to your production HTTPS URL
+2. Deploy frontend and backend
+3. Register your app in Farcaster developer portal using `/public/logo.png`
+4. Share your app URL in Farcaster - it will display as an interactive frame
+
+The app automatically detects Farcaster context and loads user profiles (avatars, display names) when opened within Farcaster clients.
+
 ## 📄 License
 
 MIT

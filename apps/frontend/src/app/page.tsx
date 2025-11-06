@@ -16,6 +16,7 @@ import { ConnectWallet } from "@/components/ConnectWallet";
 import { useTheme } from "@/lib/ThemeContext";
 import { useExistingSocket } from "@/lib/useSocket";
 import { disconnectSocket } from "@/lib/socket";
+import { useFarcasterContext } from "@/lib/farcaster";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -63,9 +64,11 @@ export default function Home() {
   const { disconnect } = useDisconnect();
   const { theme, toggleTheme } = useTheme();
   const { socket } = useExistingSocket();
+  const { isFarcaster, user, isReady: isFarcasterReady } = useFarcasterContext();
   const [currentView, setCurrentView] = useState<View>("play");
   const [currentGameId, setCurrentGameId] = useState<string | null>(null);
   const [copyState, setCopyState] = useState<"idle" | "copied">("idle");
+  const [showManualConnect, setShowManualConnect] = useState(false);
 
   useEffect(() => {
     if (!socket) return;
@@ -81,6 +84,20 @@ export default function Home() {
       socket.off("game_matched", handleGameMatched);
     };
   }, [socket]);
+
+  // Timeout for auto-connect in Farcaster environment
+  useEffect(() => {
+    if (isFarcasterReady && isFarcaster && user && !isConnected) {
+      const timer = setTimeout(() => {
+        if (!isConnected) {
+          console.warn("Auto-connect timeout - showing manual connect button");
+          setShowManualConnect(true);
+        }
+      }, 5000); // 5 second timeout (reduced from 15s for better UX)
+
+      return () => clearTimeout(timer);
+    }
+  }, [isFarcasterReady, isFarcaster, user, isConnected]);
 
   const handleGameCreated = (gameId: string) => {
     setCurrentGameId(gameId);
@@ -126,21 +143,51 @@ export default function Home() {
   const avatarFallback = address ? address.slice(2, 4).toUpperCase() : "??";
   const isGameScreen = currentView === "game";
 
-  /**
-   * Farcaster Profile Picture Integration
+  // Use Farcaster profile picture if available
+  const farcasterProfilePicture = isFarcaster && user?.pfpUrl ? user.pfpUrl : null;
+  const displayName = isFarcaster && user ? user.displayName || user.username : truncatedAddress;
 
-   * 
-   * When Farcaster authentication is implemented:
-   * 1. Fetch user's Farcaster profile from backend API
-   * 2. Extract profile picture URL from Farcaster user data
-   * 3. Use it here: const farcasterProfilePicture = userProfile?.pfp_url
-   * 
-   * For non-Farcaster users, this will remain null and show the fallback avatar
-   * with the address initials instead.
-   */
-  const farcasterProfilePicture = null;
+  // Show minimal loading state while Farcaster context is initializing
+  if (!isFarcasterReady) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[color:var(--bg-primary)] px-4">
+        <div className="flex flex-col items-center gap-4">
+          <Image
+            src="/logo.png"
+            alt="Onchain Checkers Logo"
+            width={64}
+            height={64}
+            className="w-16 h-16 animate-pulse"
+          />
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[color:var(--text-primary)]"></div>
+        </div>
+      </div>
+    );
+  }
 
   if (!isConnected) {
+    // Show streamlined loading state for Farcaster users while auto-connecting
+    if (isFarcaster && user && !showManualConnect) {
+      return (
+        <div className="min-h-screen flex items-center justify-center bg-[color:var(--bg-primary)] px-4">
+          <div className="flex flex-col items-center gap-4 text-center max-w-md">
+            <Image
+              src="/logo.png"
+              alt="Onchain Checkers Logo"
+              width={64}
+              height={64}
+              className="w-16 h-16 animate-pulse"
+            />
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[color:var(--text-primary)]"></div>
+            <p className="text-sm text-[color:var(--text-secondary)]">
+              Connecting your wallet...
+            </p>
+          </div>
+        </div>
+      );
+    }
+    
+    // Show wallet connect button for non-Farcaster users or if auto-connect timed out
     return (
       <div className="min-h-screen flex items-center justify-center bg-[color:var(--bg-primary)] px-4">
         <Card className="w-full max-w-md">
@@ -155,7 +202,11 @@ export default function Home() {
               />
               <CardTitle className="text-3xl">Onchain Checkers</CardTitle>
             </div>
-            <CardDescription>Stake. Play. Win.</CardDescription>
+            <CardDescription>
+              {isFarcaster && showManualConnect 
+                ? "Please connect your wallet to continue" 
+                : "Stake. Play. Win."}
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <ConnectWallet />

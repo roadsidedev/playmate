@@ -18,7 +18,13 @@
       "Bash(vercel --prod:*)",
       "Bash(cat:*)",
       "Bash(pnpm --filter @onchain-checkers/frontend build:*)",
-      "Bash(git pull:*)"
+      "Bash(git pull:*)",
+      "Bash(node --version:*)",
+      "Bash(chmod:*)",
+      "Bash(sh:*)",
+      "Bash(railway link:*)",
+      "Bash(convert:*)",
+      "Bash(node -e:*)"
     ],
     "deny": [],
     "ask": []

@@ -17,7 +17,8 @@ import { CheckersBoard } from "./CheckersBoard";
 import { useExistingSocket } from "@/lib/useSocket";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { AlertCircle, Crown, DoorOpen, Loader2, Trophy, WifiOff } from "lucide-react";
+import { AlertCircle, Crown, DoorOpen, Loader2, Pause, Play, Trophy, WifiOff } from "lucide-react";
+import { gameStateCache } from "@/lib/gameStateCache";
 
 interface GameRoomProps {
   gameId: string;
@@ -44,6 +45,7 @@ export function GameRoom({ gameId, onBack }: GameRoomProps) {
   const [winner, setWinner] = useState<string | null>(null);
   const [error, setError] = useState<string>("");
   const [pendingMove, setPendingMove] = useState<Move | null>(null);
+  const [moveSequence, setMoveSequence] = useState<number>(0);
 
   const gameRef = useRef<GameWithPlayers | null>(null);
 
@@ -83,12 +85,32 @@ export function GameRoom({ gameId, onBack }: GameRoomProps) {
     }
 
     setWinner(snapshot.winner_id || null);
-  }, []);
+
+    // Cache game state for network resilience
+    if (snapshot.board_state && snapshot.current_turn) {
+      gameStateCache.saveState(snapshot.id, {
+        game: snapshot,
+        boardState: snapshot.board_state as BoardState,
+        currentTurn: snapshot.current_turn as PlayerColor,
+        lastUpdated: Date.now(),
+        moveSequence: moveSequence,
+      });
+    }
+  }, [moveSequence]);
 
   const fetchGame = useCallback(async () => {
     if (!gameId) return;
 
     try {
+      // Try to load from cache first
+      const cached = gameStateCache.getState(gameId);
+      if (cached) {
+        applyGameSnapshot(cached.game as GameWithPlayers);
+        setBoardState(cached.boardState);
+        setCurrentTurn(cached.currentTurn);
+        setMoveSequence(cached.moveSequence);
+      }
+
       const baseUrl = process.env.NEXT_PUBLIC_API_URL ?? "";
       const response = await fetch(`${baseUrl}/api/games/${gameId}`);
       if (!response.ok) {
@@ -103,8 +125,18 @@ export function GameRoom({ gameId, onBack }: GameRoomProps) {
     } catch (err) {
       console.error("Error fetching game:", err);
       setError("Failed to load game");
+      
+      // If network fails, rely on cached state
+      const cached = gameStateCache.getState(gameId);
+      if (cached && !boardState) {
+        console.log("Using cached game state due to network failure");
+        applyGameSnapshot(cached.game as GameWithPlayers);
+        setBoardState(cached.boardState);
+        setCurrentTurn(cached.currentTurn);
+        setMoveSequence(cached.moveSequence);
+      }
     }
-  }, [gameId, applyGameSnapshot]);
+  }, [gameId, applyGameSnapshot, boardState]);
 
   useEffect(() => {
     fetchGame();
@@ -195,6 +227,7 @@ export function GameRoom({ gameId, onBack }: GameRoomProps) {
       setCurrentTurn(
         moveData.player_color === PlayerColor.RED ? PlayerColor.BLACK : PlayerColor.RED
       );
+      setMoveSequence(prev => prev + 1);
 
       setPendingMove(null);
       setError("");
@@ -213,6 +246,16 @@ export function GameRoom({ gameId, onBack }: GameRoomProps) {
       setPendingMove(null);
     };
 
+    const handleGamePaused = (incoming: Game) => {
+      mergeWithSnapshot(incoming);
+      setGameStatus(GameStatus.PAUSED);
+    };
+
+    const handleGameResumed = (incoming: Game) => {
+      mergeWithSnapshot(incoming);
+      setGameStatus(GameStatus.PLAYING);
+    };
+
     const handleSocketError = (err: any) => {
       console.error("Socket error:", err);
       setError(err.message || "An error occurred");
@@ -224,6 +267,8 @@ export function GameRoom({ gameId, onBack }: GameRoomProps) {
     socket.on("move_made", handleMoveMade);
     socket.on("invalid_move", handleInvalidMove);
     socket.on("game_ended", handleGameEnded);
+    socket.on("game_paused", handleGamePaused);
+    socket.on("game_resumed", handleGameResumed);
     socket.on("error", handleSocketError);
 
     return () => {
@@ -234,6 +279,8 @@ export function GameRoom({ gameId, onBack }: GameRoomProps) {
       socket.off("move_made", handleMoveMade);
       socket.off("invalid_move", handleInvalidMove);
       socket.off("game_ended", handleGameEnded);
+      socket.off("game_paused", handleGamePaused);
+      socket.off("game_resumed", handleGameResumed);
       socket.off("error", handleSocketError);
     };
   }, [socket, isConnected, gameId, applyGameSnapshot]);
@@ -266,6 +313,22 @@ export function GameRoom({ gameId, onBack }: GameRoomProps) {
     },
     [socket, isConnected, playerColor, pendingMove, gameId]
   );
+
+  const handlePauseGame = useCallback(() => {
+    if (!socket || !isConnected) {
+      setError("Not connected to server");
+      return;
+    }
+    socket.emit("pause_game", { game_id: gameId });
+  }, [socket, isConnected, gameId]);
+
+  const handleResumeGame = useCallback(() => {
+    if (!socket || !isConnected) {
+      setError("Not connected to server");
+      return;
+    }
+    socket.emit("resume_game", { game_id: gameId });
+  }, [socket, isConnected, gameId]);
 
   const handleExitMatch = () => {
     if (socket) {
@@ -335,14 +398,16 @@ export function GameRoom({ gameId, onBack }: GameRoomProps) {
           </div>
         )}
 
-        {/* Desktop: Both buttons side by side */}
+        {/* Desktop: Buttons side by side */}
         <div className="hidden md:flex w-full max-w-2xl items-center justify-between gap-3">
           <button
             type="button"
             className={cn(
               "flex-1 rounded-2xl px-6 py-4 text-center text-sm font-semibold uppercase tracking-wider transition-all",
               "border shadow-lg",
-              isMyTurn && gameStatus === GameStatus.PLAYING
+              gameStatus === GameStatus.PAUSED
+                ? "border-[color:var(--warning)]/50 bg-[color:var(--warning)]/20 text-[color:var(--warning)]"
+                : isMyTurn && gameStatus === GameStatus.PLAYING
                 ? "border-[color:var(--primary)]/50 bg-[color:var(--primary)]/20 text-[color:var(--primary)] animate-pulse shadow-[color:var(--primary)]/30"
                 : isAIOpponent && !isMyTurn && gameStatus === GameStatus.PLAYING
                 ? "border-[color:var(--secondary)]/50 bg-[color:var(--secondary)]/20 text-[color:var(--secondary)] animate-pulse shadow-[color:var(--secondary)]/30"
@@ -351,7 +416,9 @@ export function GameRoom({ gameId, onBack }: GameRoomProps) {
             disabled
             title={turnIndicatorText}
           >
-            {gameStatus === GameStatus.COMPLETED
+            {gameStatus === GameStatus.PAUSED
+              ? "Game Paused"
+              : gameStatus === GameStatus.COMPLETED
               ? didIWin
                 ? "Victory"
                 : "Defeated"
@@ -361,6 +428,32 @@ export function GameRoom({ gameId, onBack }: GameRoomProps) {
               ? "AI Thinking"
               : `Opponent's Turn`}
           </button>
+
+          {gameStatus === GameStatus.PAUSED ? (
+            <Button
+              type="button"
+              variant="ghost"
+              className="flex items-center justify-center gap-2 rounded-2xl border border-[color:var(--border)] bg-[color:var(--card)] px-6 py-4 text-sm font-semibold text-[color:var(--success)] shadow-lg transition hover:bg-[color:var(--success)]/10 min-w-[160px]"
+              onClick={handleResumeGame}
+              title="Resume game"
+              aria-label="Resume game"
+            >
+              <Play className="h-5 w-5" />
+              <span>Resume</span>
+            </Button>
+          ) : gameStatus === GameStatus.PLAYING ? (
+            <Button
+              type="button"
+              variant="ghost"
+              className="flex items-center justify-center gap-2 rounded-2xl border border-[color:var(--border)] bg-[color:var(--card)] px-6 py-4 text-sm font-semibold text-[color:var(--warning)] shadow-lg transition hover:bg-[color:var(--warning)]/10 min-w-[160px]"
+              onClick={handlePauseGame}
+              title="Pause game"
+              aria-label="Pause game"
+            >
+              <Pause className="h-5 w-5" />
+              <span>Pause</span>
+            </Button>
+          ) : null}
 
           <Button
             type="button"
@@ -382,7 +475,9 @@ export function GameRoom({ gameId, onBack }: GameRoomProps) {
             className={cn(
               "w-full rounded-2xl px-6 py-4 text-center text-sm font-semibold uppercase tracking-wider transition-all",
               "border shadow-lg",
-              isMyTurn && gameStatus === GameStatus.PLAYING
+              gameStatus === GameStatus.PAUSED
+                ? "border-[color:var(--warning)]/50 bg-[color:var(--warning)]/20 text-[color:var(--warning)]"
+                : isMyTurn && gameStatus === GameStatus.PLAYING
                 ? "border-[color:var(--primary)]/50 bg-[color:var(--primary)]/20 text-[color:var(--primary)] animate-pulse shadow-[color:var(--primary)]/30"
                 : isAIOpponent && !isMyTurn && gameStatus === GameStatus.PLAYING
                 ? "border-[color:var(--secondary)]/50 bg-[color:var(--secondary)]/20 text-[color:var(--secondary)] animate-pulse shadow-[color:var(--secondary)]/30"
@@ -391,7 +486,9 @@ export function GameRoom({ gameId, onBack }: GameRoomProps) {
             disabled
             title={turnIndicatorText}
           >
-            {gameStatus === GameStatus.COMPLETED
+            {gameStatus === GameStatus.PAUSED
+              ? "Game Paused"
+              : gameStatus === GameStatus.COMPLETED
               ? didIWin
                 ? "Victory"
                 : "Defeated"
@@ -409,7 +506,12 @@ export function GameRoom({ gameId, onBack }: GameRoomProps) {
             ruleType={game.rule_type}
             currentTurn={currentTurn}
             playerColor={playerColor}
-            disabled={!isMyTurn || gameStatus !== GameStatus.PLAYING || Boolean(pendingMove)}
+            disabled={
+              gameStatus === GameStatus.PAUSED ||
+              !isMyTurn ||
+              gameStatus !== GameStatus.PLAYING ||
+              Boolean(pendingMove)
+            }
             pendingMove={pendingMove}
             onMoveSelected={(move) => {
               if (!move) {
@@ -427,12 +529,38 @@ export function GameRoom({ gameId, onBack }: GameRoomProps) {
           />
         </div>
 
-        {/* Mobile: Exit button at bottom */}
-        <div className="w-full max-w-2xl md:hidden">
+        {/* Mobile: Pause/Resume and Exit buttons at bottom */}
+        <div className="w-full max-w-2xl md:hidden flex gap-3">
+          {gameStatus === GameStatus.PAUSED ? (
+            <Button
+              type="button"
+              variant="ghost"
+              className="flex flex-1 items-center justify-center gap-2 rounded-2xl border border-[color:var(--border)] bg-[color:var(--card)] px-6 py-4 text-sm font-semibold text-[color:var(--success)] shadow-lg transition hover:bg-[color:var(--success)]/10"
+              onClick={handleResumeGame}
+              title="Resume game"
+              aria-label="Resume game"
+            >
+              <Play className="h-5 w-5" />
+              <span>Resume</span>
+            </Button>
+          ) : gameStatus === GameStatus.PLAYING ? (
+            <Button
+              type="button"
+              variant="ghost"
+              className="flex flex-1 items-center justify-center gap-2 rounded-2xl border border-[color:var(--border)] bg-[color:var(--card)] px-6 py-4 text-sm font-semibold text-[color:var(--warning)] shadow-lg transition hover:bg-[color:var(--warning)]/10"
+              onClick={handlePauseGame}
+              title="Pause game"
+              aria-label="Pause game"
+            >
+              <Pause className="h-5 w-5" />
+              <span>Pause</span>
+            </Button>
+          ) : null}
+
           <Button
             type="button"
             variant="ghost"
-            className="flex w-full items-center justify-center gap-2 rounded-2xl border border-[color:var(--border)] bg-[color:var(--card)] px-6 py-4 text-sm font-semibold text-[color:var(--destructive)] shadow-lg transition hover:bg-[color:var(--destructive)]/10"
+            className="flex flex-1 items-center justify-center gap-2 rounded-2xl border border-[color:var(--border)] bg-[color:var(--card)] px-6 py-4 text-sm font-semibold text-[color:var(--destructive)] shadow-lg transition hover:bg-[color:var(--destructive)]/10"
             onClick={handleExitMatch}
             title="Leave game"
             aria-label="Leave game"

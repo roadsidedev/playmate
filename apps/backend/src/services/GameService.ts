@@ -572,6 +572,86 @@ export class GameService {
   }
 
   /**
+   * Pause a game
+   */
+  async pauseGame(gameId: string, userId: string): Promise<Game> {
+    try {
+      const [game] = await db.select().from(games).where(eq(games.id, gameId));
+
+      if (!game) {
+        throw new AppError(404, "Game not found");
+      }
+
+      if (game.status !== "playing") {
+        throw new AppError(400, "Game is not in playing state");
+      }
+
+      // Verify user is a player in this game
+      if (game.player1_id !== userId && game.player2_id !== userId) {
+        throw new AppError(403, "User is not a player in this game");
+      }
+
+      const [updatedGame] = await db
+        .update(games)
+        .set({
+          status: "paused",
+          paused_by: userId,
+          paused_at: new Date(),
+        })
+        .where(eq(games.id, gameId))
+        .returning();
+
+      logger.info(`Game paused: ${gameId} by user ${userId}`);
+
+      return this.toGame(updatedGame);
+    } catch (error) {
+      if (error instanceof AppError) throw error;
+      logger.error("Error pausing game:", error);
+      throw new AppError(500, "Failed to pause game");
+    }
+  }
+
+  /**
+   * Resume a game
+   */
+  async resumeGame(gameId: string, userId: string): Promise<Game> {
+    try {
+      const [game] = await db.select().from(games).where(eq(games.id, gameId));
+
+      if (!game) {
+        throw new AppError(404, "Game not found");
+      }
+
+      if (game.status !== "paused") {
+        throw new AppError(400, "Game is not paused");
+      }
+
+      // Verify user is a player in this game
+      if (game.player1_id !== userId && game.player2_id !== userId) {
+        throw new AppError(403, "User is not a player in this game");
+      }
+
+      const [updatedGame] = await db
+        .update(games)
+        .set({
+          status: "playing",
+          paused_by: null,
+          paused_at: null,
+        })
+        .where(eq(games.id, gameId))
+        .returning();
+
+      logger.info(`Game resumed: ${gameId} by user ${userId}`);
+
+      return this.toGame(updatedGame);
+    } catch (error) {
+      if (error instanceof AppError) throw error;
+      logger.error("Error resuming game:", error);
+      throw new AppError(500, "Failed to resume game");
+    }
+  }
+
+  /**
    * Cancel a game
    */
   async cancelGame(gameId: string): Promise<Game> {

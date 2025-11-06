@@ -349,6 +349,58 @@ export function setupSocketHandlers(io: Server) {
       }
     });
 
+    // Pause game
+    socket.on("pause_game", async (data: { game_id: string }) => {
+      try {
+        const sessionUserId = (socket as any).userId;
+        if (!sessionUserId) {
+          socket.emit("error", {
+            code: "UNAUTHORIZED",
+            message: "User not authenticated",
+          });
+          return;
+        }
+
+        const pausedGame = await gameService.pauseGame(data.game_id, sessionUserId);
+        io.to(`game:${data.game_id}`).emit("game_paused", pausedGame);
+        scheduleActiveGamesBroadcast();
+
+        logger.info(`Game ${data.game_id} paused by user ${sessionUserId}`);
+      } catch (error: any) {
+        logger.error("Error pausing game:", error);
+        socket.emit("error", {
+          code: "PAUSE_GAME_ERROR",
+          message: error.message,
+        });
+      }
+    });
+
+    // Resume game
+    socket.on("resume_game", async (data: { game_id: string }) => {
+      try {
+        const sessionUserId = (socket as any).userId;
+        if (!sessionUserId) {
+          socket.emit("error", {
+            code: "UNAUTHORIZED",
+            message: "User not authenticated",
+          });
+          return;
+        }
+
+        const resumedGame = await gameService.resumeGame(data.game_id, sessionUserId);
+        io.to(`game:${data.game_id}`).emit("game_resumed", resumedGame);
+        scheduleActiveGamesBroadcast();
+
+        logger.info(`Game ${data.game_id} resumed by user ${sessionUserId}`);
+      } catch (error: any) {
+        logger.error("Error resuming game:", error);
+        socket.emit("error", {
+          code: "RESUME_GAME_ERROR",
+          message: error.message,
+        });
+      }
+    });
+
     // Leave game
     socket.on("leave_game", async (data: { game_id: string }) => {
       try {

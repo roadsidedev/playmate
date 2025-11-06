@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { MatchmakingType, RuleType } from "@onchain-checkers/shared-types";
 
 import { useExistingSocket } from "@/lib/useSocket";
@@ -103,9 +103,14 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
     };
   }, [socket, onGameCreated, onGameJoined]);
 
-  const handleCreateGame = () => {
-    if (!socket || !isConnected) {
-      setError("Not connected to server");
+  const handleCreateGame = useCallback(() => {
+    if (!socket) {
+      setError("Connection not initialized. Please refresh the page.");
+      return;
+    }
+
+    if (!isConnected) {
+      setError("Connecting to server... Please wait a moment and try again.");
       return;
     }
 
@@ -116,21 +121,42 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
       const normalizedStake = Math.max(parseFloat(stake) || 0, 1);
       const stakeInSmallestUnit = (normalizedStake * 1_000_000).toString();
 
+      console.log("🎮 Creating game with params:", {
+        rule_type: ruleType,
+        stake: stakeInSmallestUnit,
+        matchmaking_type: matchmakingType,
+      });
+
       socket.emit("create_game", {
         rule_type: ruleType,
         stake: stakeInSmallestUnit,
         matchmaking_type: matchmakingType,
       });
+
+      // Timeout handler - reset state if no response in 10 seconds
+      const timeoutId = setTimeout(() => {
+        setIsCreating(false);
+        setError("Server took too long to respond. Please try again.");
+      }, 10000);
+
+      // Clear timeout when we get a response
+      socket.once("game_created", () => clearTimeout(timeoutId));
+      socket.once("error", () => clearTimeout(timeoutId));
     } catch (err) {
       console.error("Error creating game", err);
-      setError("Failed to create game");
+      setError("Failed to create game. Please try again.");
       setIsCreating(false);
     }
-  };
+  }, [socket, isConnected, stake, ruleType, matchmakingType]);
 
-  const handleJoinWithCode = () => {
-    if (!socket || !isConnected) {
-      setError("Not connected to server");
+  const handleJoinWithCode = useCallback(() => {
+    if (!socket) {
+      setError("Connection not initialized. Please refresh the page.");
+      return;
+    }
+
+    if (!isConnected) {
+      setError("Connecting to server... Please wait a moment and try again.");
       return;
     }
 
@@ -143,27 +169,30 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
       setError("");
       setIsJoining(true);
 
+      console.log("🎮 Joining game with invite code:", inviteCode);
+
       socket.emit("join_game", {
         invite_code: inviteCode,
       });
+
+      // Timeout handler - reset state if no response in 10 seconds
+      const timeoutId = setTimeout(() => {
+        setIsJoining(false);
+        setError("Server took too long to respond. Please try again.");
+      }, 10000);
+
+      // Clear timeout when we get a response
+      socket.once("game_matched", () => clearTimeout(timeoutId));
+      socket.once("error", () => clearTimeout(timeoutId));
     } catch (err) {
       console.error("Error joining game", err);
-      setError("Failed to join game");
+      setError("Failed to join game. Please try again.");
       setIsJoining(false);
     }
-  };
+  }, [socket, isConnected, inviteCode]);
 
   return (
     <div className="space-y-6">
-      {!isConnected && (
-        <Card className="border border-[var(--glass-border)]">
-          <CardContent className="flex items-center gap-3 py-4 text-sm font-medium" style={{ color: "var(--text-primary)" }}>
-            <span className="flex h-2 w-2 rounded-full bg-yellow-400 animate-pulse" />
-            Waiting for server connection...
-          </CardContent>
-        </Card>
-      )}
-
       {error && (
         <Card className="border border-[var(--error)]/60">
           <CardContent className="flex items-center gap-3 py-4 text-sm font-medium text-white">
@@ -312,14 +341,19 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
                   ? "We will match you with the next available player."
                   : "Your invite code will appear after the game is created."}
               </div>
-              <Button
-                size="lg"
-                className={cn("sm:w-auto", SOLID_SELECTED_BUTTON_CLASSES)}
-                onClick={handleCreateGame}
-                disabled={!isConnected || isCreating}
-              >
-                {isCreating ? "Creating match..." : "Play"}
-              </Button>
+              <div className="flex items-center gap-2 sm:w-auto">
+                {!isConnected && (
+                  <span className="flex h-2 w-2 rounded-full bg-yellow-400 animate-pulse" title="Connecting to server..." />
+                )}
+                <Button
+                  size="lg"
+                  className={cn("w-full sm:w-auto", SOLID_SELECTED_BUTTON_CLASSES)}
+                  onClick={handleCreateGame}
+                  disabled={!isConnected || isCreating}
+                >
+                  {isCreating ? "Creating match..." : "Play"}
+                </Button>
+              </div>
             </div>
           </CardContent>
         </Card>
@@ -345,15 +379,20 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
               </p>
             </div>
 
-            <Button
-              variant="success"
-              size="lg"
-              className="w-full"
-              onClick={handleJoinWithCode}
-              disabled={!isConnected || inviteCode.length !== 8 || isJoining}
-            >
-              {isJoining ? "Joining..." : "Join game"}
-            </Button>
+            <div className="flex items-center gap-2">
+              {!isConnected && (
+                <span className="flex h-2 w-2 rounded-full bg-yellow-400 animate-pulse" title="Connecting to server..." />
+              )}
+              <Button
+                variant="success"
+                size="lg"
+                className="flex-1"
+                onClick={handleJoinWithCode}
+                disabled={!isConnected || inviteCode.length !== 8 || isJoining}
+              >
+                {isJoining ? "Joining..." : "Join game"}
+              </Button>
+            </div>
           </CardContent>
         </Card>
       </div>
@@ -491,15 +530,20 @@ function CreateMatchSection({
               ? "We will match you with the next available player."
               : "Your invite code will appear after the game is created."}
           </div>
-          <Button
-            size="lg"
-            variant="primary"
-            className={cn("w-full sm:w-auto", SOLID_SELECTED_BUTTON_CLASSES)}
-            onClick={handleCreateGame}
-            disabled={!isConnected || isCreating}
-          >
-            {isCreating ? "Creating match..." : "Play"}
-          </Button>
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            {!isConnected && (
+              <span className="flex h-2 w-2 rounded-full bg-yellow-400 animate-pulse" title="Connecting to server..." />
+            )}
+            <Button
+              size="lg"
+              variant="primary"
+              className={cn("flex-1 sm:flex-none sm:w-auto", SOLID_SELECTED_BUTTON_CLASSES)}
+              onClick={handleCreateGame}
+              disabled={!isConnected || isCreating}
+            >
+              {isCreating ? "Creating match..." : "Play"}
+            </Button>
+          </div>
         </div>
       </CardContent>
     </Card>
@@ -543,15 +587,20 @@ function JoinByInviteSection({
           </p>
         </div>
 
-        <Button
-          variant="success"
-          size="lg"
-          className="w-full"
-          onClick={handleJoinWithCode}
-          disabled={!isConnected || inviteCode.length !== 8 || isJoining}
-        >
-          {isJoining ? "Joining..." : "Join game"}
-        </Button>
+        <div className="flex items-center gap-2">
+          {!isConnected && (
+            <span className="flex h-2 w-2 rounded-full bg-yellow-400 animate-pulse" title="Connecting to server..." />
+          )}
+          <Button
+            variant="success"
+            size="lg"
+            className="flex-1"
+            onClick={handleJoinWithCode}
+            disabled={!isConnected || inviteCode.length !== 8 || isJoining}
+          >
+            {isJoining ? "Joining..." : "Join game"}
+          </Button>
+        </div>
 
         <div className="rounded-xl border border-white/10 bg-white/10 p-4 text-sm" style={{ color: "var(--text-secondary)" }}>
           Tip: you can also share a direct link. Anyone who opens it with their connected wallet will join instantly.

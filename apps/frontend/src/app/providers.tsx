@@ -1,39 +1,163 @@
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { WagmiProvider, useAccount } from "wagmi";
+import { WagmiProvider, useAccount, useConnect } from "wagmi";
 import { config } from "@/lib/wagmi";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { ThemeProvider } from "@/lib/ThemeContext";
 import { useSocket } from "@/lib/useSocket";
 import { BackgroundMusic } from "@/components/BackgroundMusic";
+import { useFarcasterContext } from "@/lib/farcaster";
 
 function SocketInitializer({ children }: { children: React.ReactNode }) {
   const { address, isConnected } = useAccount();
+  const { connectAsync, connectors } = useConnect();
+  const { isFarcaster, user, isReady, hasWalletProvider } = useFarcasterContext();
   const [isMounted, setIsMounted] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
+  const attemptingRef = useRef(false);
+  const MAX_AUTO_CONNECT_RETRIES = 5;
 
   // Ensure client-side only rendering to avoid hydration errors
   useEffect(() => {
     setIsMounted(true);
   }, []);
 
+  useEffect(() => {
+    if (isConnected) {
+      attemptingRef.current = false;
+      setRetryCount(0);
+    }
+  }, [isConnected]);
+
+  useEffect(() => {
+    if (!isFarcaster || !hasWalletProvider) {
+      attemptingRef.current = false;
+      setRetryCount(0);
+    }
+  }, [isFarcaster, hasWalletProvider]);
+
+  // Auto-connect wallet when in Farcaster environment
+  useEffect(() => {
+    const shouldAttempt =
+      isMounted &&
+      isReady &&
+      hasWalletProvider &&
+      isFarcaster &&
+      !!user &&
+      !isConnected &&
+      connectors.length > 0 &&
+      retryCount < MAX_AUTO_CONNECT_RETRIES;
+
+    if (!shouldAttempt) {
+      return;
+    }
+
+    if (attemptingRef.current) {
+      return;
+    }
+
+    const connector =
+      connectors.find((item) => item.id === "farcaster") ?? connectors[0];
+
+    if (!connector) {
+      return;
+    }
+
+    attemptingRef.current = true;
+    let cancelled = false;
+
+    const timer = setTimeout(async () => {
+      if (cancelled) {
+        return;
+      }
+
+      try {
+        if (connector.getProvider) {
+          const provider = await connector.getProvider();
+          if (!provider) {
+            throw new Error("Farcaster wallet provider not available");
+          }
+
+          const providerAny = provider as any;
+          if (typeof providerAny?.request === "function") {
+            try {
+              const accounts = await providerAny.request({ method: "eth_accounts" });
+              if ((!Array.isArray(accounts) || accounts.length === 0) && !cancelled) {
+                await providerAny.request({ method: "eth_requestAccounts" });
+              }
+            } catch (accountError) {
+              console.warn("Farcaster provider account warmup failed:", accountError);
+            }
+          }
+        }
+
+        console.log("🎯 Farcaster detected, auto-connecting wallet for FID:", user.fid);
+        await connectAsync({ connector });
+
+        if (!cancelled) {
+          setRetryCount(0);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          console.error(
+            `Failed to auto-connect Farcaster wallet (attempt ${retryCount + 1}/${MAX_AUTO_CONNECT_RETRIES}):`,
+            error
+          );
+
+          if (retryCount + 1 < MAX_AUTO_CONNECT_RETRIES) {
+            setRetryCount((prev) => prev + 1);
+          } else {
+            setRetryCount(MAX_AUTO_CONNECT_RETRIES);
+          }
+        }
+      } finally {
+        if (!cancelled) {
+          attemptingRef.current = false;
+        }
+      }
+    }, 75);
+
+    return () => {
+      cancelled = true;
+      attemptingRef.current = false;
+      clearTimeout(timer);
+    };
+  }, [
+    connectors,
+    connectAsync,
+    hasWalletProvider,
+    isConnected,
+    isFarcaster,
+    isMounted,
+    isReady,
+    retryCount,
+    user,
+  ]);
+
   // Memoize auth data to prevent unnecessary re-renders
   const auth = useMemo(() => {
     if (!isMounted || !isConnected || !address) return undefined;
     return {
-      farcaster_id: address, // Using wallet address as farcaster_id for now
+      farcaster_id: isFarcaster && user ? user.fid.toString() : address,
       wallet_address: address,
+      username: isFarcaster && user ? user.username : undefined,
+      display_name: isFarcaster && user ? user.displayName : undefined,
+      pfp_url: isFarcaster && user ? user.pfpUrl : undefined,
     };
-  }, [isMounted, isConnected, address]);
+  }, [isMounted, isConnected, address, isFarcaster, user]);
 
-  // Initialize socket when wallet is connected
+  // Initialize socket when wallet is connected (with optimistic connection)
   useSocket(auth);
 
   useEffect(() => {
     if (isMounted && isConnected && address) {
-      console.log("🔌 Initializing socket for wallet:", address);
+      console.log("🔌 Socket connection initiated for wallet:", address);
+      if (isFarcaster && user) {
+        console.log("📱 Farcaster user:", user.username || user.fid);
+      }
     }
-  }, [isMounted, isConnected, address]);
+  }, [isMounted, isConnected, address, isFarcaster, user]);
 
   // Don't initialize socket until mounted client-side
   if (!isMounted) {

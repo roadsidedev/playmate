@@ -54,13 +54,26 @@ export function FreePlayLobby({ onGameCreated }: FreePlayLobbyProps) {
   const activeDifficulty = DIFFICULTY_OPTIONS.find((option) => option.value === difficulty);
 
   const handleCreateGame = () => {
-    if (!socket || !isConnected) {
-      setError("Not connected to server");
+    if (!socket) {
+      setError("Connection not initialized. Please refresh the page.");
+      return;
+    }
+
+    if (!isConnected) {
+      setError("Connecting to server... Please wait a moment and try again.");
       return;
     }
 
     setIsCreating(true);
     setError(null);
+
+    console.log("🎮 Creating practice game with params:", {
+      rule_type: ruleType,
+      stake: "0",
+      matchmaking_type: MatchmakingType.AUTO,
+      game_mode: GameMode.FREE_PLAY,
+      ai_difficulty: difficulty,
+    });
 
     socket.emit("create_game", {
       rule_type: ruleType,
@@ -77,8 +90,17 @@ export function FreePlayLobby({ onGameCreated }: FreePlayLobbyProps) {
 
     socket.once("error", (err) => {
       setIsCreating(false);
-      setError(err.message || "Failed to create game");
+      setError(err.message || "Failed to create game. Please try again.");
     });
+
+    // Timeout handler - reset state if no response in 10 seconds
+    const timeoutId = setTimeout(() => {
+      setIsCreating(false);
+      setError("Server took too long to respond. Please try again.");
+    }, 10000);
+
+    // Clear timeout when game is created
+    socket.once("game_created", () => clearTimeout(timeoutId));
   };
 
   return (
@@ -150,16 +172,21 @@ export function FreePlayLobby({ onGameCreated }: FreePlayLobbyProps) {
             )}
           </div>
 
-          <Button
-            type="button"
-            variant="success"
-            size="lg"
-            className="w-full"
-            disabled={!isConnected || isCreating}
-            onClick={handleCreateGame}
-          >
-            {isCreating ? "Setting up..." : "Start practice"}
-          </Button>
+          <div className="flex items-center gap-2">
+            {!isConnected && (
+              <span className="flex h-2 w-2 rounded-full bg-yellow-400 animate-pulse" title="Connecting to server..." />
+            )}
+            <Button
+              type="button"
+              variant="success"
+              size="lg"
+              className="flex-1"
+              disabled={!isConnected || isCreating}
+              onClick={handleCreateGame}
+            >
+              {isCreating ? "Setting up..." : "Start practice"}
+            </Button>
+          </div>
         </CardContent>
       </Card>
     </div>

@@ -3,6 +3,7 @@ export enum GameStatus {
   WAITING = 'waiting',
   MATCHED = 'matched',
   PLAYING = 'playing',
+  PAUSED = 'paused',
   COMPLETED = 'completed',
   DISPUTED = 'disputed',
   CANCELLED = 'cancelled'
@@ -87,6 +88,8 @@ export interface Game {
   matchmaking_type: MatchmakingType;
   game_mode: GameMode;
   ai_difficulty: AIDifficulty | null;
+  paused_by: string | null;
+  paused_at: Date | null;
   created_at: Date;
   started_at: Date | null;
   ended_at: Date | null;
@@ -200,6 +203,8 @@ export interface ServerToClientEvents {
   move_made: (move: MoveData) => void;
   invalid_move: (reason: string) => void;
   game_ended: (game: Game) => void;
+  game_paused: (game: Game) => void;
+  game_resumed: (game: Game) => void;
   active_games_snapshot: (payload: { games: Game[] }) => void;
   player_disconnected: (playerId: string) => void;
   player_reconnected: (playerId: string) => void;
@@ -211,6 +216,8 @@ export interface ClientToServerEvents {
   create_game: (data: CreateGameRequest) => void;
   join_game: (data: JoinGameRequest) => void;
   make_move: (data: { game_id: string; move: Move }) => void;
+  pause_game: (data: { game_id: string }) => void;
+  resume_game: (data: { game_id: string }) => void;
   leave_game: (data: { game_id: string }) => void;
 }
 

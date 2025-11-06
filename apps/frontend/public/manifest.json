@@ -1,0 +1,67 @@
+{
+  "name": "Onchain Checkers",
+  "short_name": "Checkers",
+  "description": "Skill-based real-money checkers on Base. Play for real money with USDC stakes.",
+  "lang": "en",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#3b82f6",
+  "scope": "/",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/preview-1200x630.png",
+      "sizes": "1200x630",
+      "type": "image/png",
+      "label": "Preview of Onchain Checkers Mini App"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Play Now",
+      "short_name": "Play",
+      "description": "Start a new game",
+      "url": "/",
+      "icons": [
+        {
+          "src": "/icon-512.png",
+          "sizes": "512x512",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "farcaster": {
+    "name": "Onchain Checkers",
+    "description": "Skill-based real-money checkers on Base. Play for real money with USDC stakes.",
+    "categories": ["games", "entertainment"],
+    "home_url": "https://onchain-checkers.vercel.app/",
+    "icon_url": "https://onchain-checkers.vercel.app/icon-512.png",
+    "screenshot_urls": [
+      "https://onchain-checkers.vercel.app/preview-1200x630.png"
+    ],
+    "frame": {
+      "image_url": "https://onchain-checkers.vercel.app/preview-1200x630.png",
+      "button_title": "Play Checkers",
+      "button_action_url": "https://onchain-checkers.vercel.app/",
+      "splash_image_url": "https://onchain-checkers.vercel.app/splash-200.png",
+      "splash_background_color": "#0f172a"
+    }
+  }
+}

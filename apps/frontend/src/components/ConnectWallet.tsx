@@ -7,7 +7,7 @@ import { AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export function ConnectWallet() {
-  const { connectors, connect } = useConnect();
+  const { connectors, connectAsync } = useConnect();
   const { isConnecting } = useAccount();
   const [error, setError] = useState<string | null>(null);
 
@@ -15,21 +15,29 @@ export function ConnectWallet() {
     try {
       setError(null);
       const connector = connectors[0];
-      if (connector) {
-        connect({ connector });
-      } else {
+
+      if (!connector) {
         setError("No wallet connector available");
+        return;
       }
-    } catch (err: any) {
+
+      await connectAsync({ connector });
+    } catch (err: unknown) {
+      const rawMessage =
+        typeof err === "string"
+          ? err
+          : (err as any)?.shortMessage || (err as any)?.message ||
+            (err instanceof Error ? err.message : null);
+
       if (
-        err.message?.includes("Cannot set property ethereum") ||
-        err.message?.includes("another Ethereum wallet")
+        rawMessage?.includes("Cannot set property ethereum") ||
+        rawMessage?.includes("another Ethereum wallet")
       ) {
         setError(
           "Multiple wallet extensions detected. Please disable other wallet extensions and try again."
         );
       } else {
-        setError(err.message || "Failed to connect wallet");
+        setError(rawMessage || "Failed to connect wallet");
       }
     }
   };
