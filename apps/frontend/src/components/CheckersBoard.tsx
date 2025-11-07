@@ -33,6 +33,7 @@ export const CheckersBoard = memo(function CheckersBoard({
 }: CheckersBoardProps) {
   const [selectedSquare, setSelectedSquare] = useState<Position | null>(null);
   const [validMoves, setValidMoves] = useState<Position[]>([]);
+  const [legalMovesCache, setLegalMovesCache] = useState<Move[]>([]);
 
   const { playClickSound, playMoveSound, playCaptureSound, playKingSound } = useSoundEffects();
   const { vibrateLight, vibrateMedium, vibrateHeavy, vibrateError } = useHapticFeedback();
@@ -72,15 +73,17 @@ export const CheckersBoard = memo(function CheckersBoard({
       if (isSameSquare) {
         setSelectedSquare(null);
         setValidMoves([]);
+        setLegalMovesCache([]);
         onMoveSelected(null);
         return;
       }
 
       setSelectedSquare(position);
-      
+
       const legalMoves = validator.getAllLegalMoves(boardState, position, playerColor);
       const legalDestinations = legalMoves.map(move => move.to);
       setValidMoves(legalDestinations);
+      setLegalMovesCache(legalMoves); // Cache the full moves with captures
       onMoveSelected(null);
       return;
     }
@@ -100,12 +103,18 @@ export const CheckersBoard = memo(function CheckersBoard({
         return;
       }
 
-      const move: Move = {
-        from: selectedSquare,
-        to: position,
-      };
+      // Find the full move with captures from cache
+      const move = legalMovesCache.find(
+        m => m.to.row === position.row && m.to.col === position.col
+      );
 
-      const isCapture = Math.abs(position.row - selectedSquare.row) === 2;
+      if (!move) {
+        // Fallback: create move without captures (shouldn't happen)
+        vibrateError();
+        return;
+      }
+
+      const isCapture = move.captures && move.captures.length > 0;
       const selectedPiece = getPieceAt(boardState, selectedSquare);
 
       const willBecomeKing =
@@ -138,6 +147,7 @@ export const CheckersBoard = memo(function CheckersBoard({
     boardState,
     selectedSquare,
     validMoves,
+    legalMovesCache,
     validator,
     onMoveSelected,
     playClickSound,

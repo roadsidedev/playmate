@@ -93,7 +93,28 @@ export class MoveValidator {
     if (isCapture) {
       // For multi-capture variants, use efficient path validation
       if (this.config.multipleCaptures) {
-        // Try to find a valid capture path to the destination
+        // OPTIMIZATION: If captures array is provided by client, validate that specific path
+        // instead of searching all possible paths (much faster!)
+        if (move.captures && move.captures.length > 0) {
+          const isValidPath = this.validateProvidedCapturePath(
+            board,
+            move,
+            piece,
+            playerColor
+          );
+
+          if (isValidPath) {
+            return { move, isValid: true };
+          } else {
+            return {
+              move,
+              isValid: false,
+              reason: "Provided capture path is invalid",
+            };
+          }
+        }
+
+        // Fallback: Try to find a valid capture path to the destination (expensive)
         const captureResult = this.findCapturePathToDestination(
           board,
           piece,
@@ -118,6 +139,117 @@ export class MoveValidator {
     } else {
       return this.validateSimpleMove(board, move, piece);
     }
+  }
+
+  /**
+   * Validate a provided capture path (client already computed the path)
+   * This is much faster than searching for paths
+   */
+  private validateProvidedCapturePath(
+    board: BoardState,
+    move: Move,
+    piece: any,
+    playerColor: PlayerColor
+  ): boolean {
+    if (!move.captures || move.captures.length === 0) {
+      return false;
+    }
+
+    let currentBoard = cloneBoard(board);
+    let currentPos = move.from;
+    let currentPieceType = piece.type;
+
+    // Validate each capture in sequence
+    for (const capturePos of move.captures) {
+      // Check if captured piece exists and is opponent
+      const capturedPiece = getPieceAt(currentBoard, capturePos);
+      if (!capturedPiece || capturedPiece.color === playerColor) {
+        return false;
+      }
+
+      // Find valid landing position after this capture
+      const direction = getDirection(currentPos, capturePos);
+
+      if (currentPieceType === PieceType.KING && this.config.flyingKings) {
+        // Flying king: can land on any empty square beyond captured piece
+        const afterCapture = {
+          row: capturePos.row + direction.rowDir,
+          col: capturePos.col + direction.colDir,
+        };
+
+        // Check if we can reach the next position (or final destination)
+        const isLastCapture = capturePos === move.captures[move.captures.length - 1];
+        const nextPos = isLastCapture ? move.to : move.captures[move.captures.indexOf(capturePos) + 1];
+
+        // Verify we can reach nextPos from afterCapture along this direction
+        if (!this.isOnSameDiagonal(afterCapture, nextPos, direction)) {
+          return false;
+        }
+      } else {
+        // Regular piece or non-flying king: must land immediately after captured piece
+        const expectedLanding = {
+          row: capturePos.row + direction.rowDir,
+          col: capturePos.col + direction.colDir,
+        };
+
+        if (!isValidPosition(currentBoard, expectedLanding)) {
+          return false;
+        }
+
+        const landingPiece = getPieceAt(currentBoard, expectedLanding);
+        if (landingPiece) {
+          return false; // Landing square must be empty
+        }
+      }
+
+      // Remove captured piece and update position
+      removePieceAt(currentBoard, capturePos);
+
+      // Update current position for next iteration
+      const isLastCapture = capturePos === move.captures[move.captures.length - 1];
+      if (isLastCapture) {
+        currentPos = move.to;
+      } else {
+        // For flying kings, next position might not be immediately after capture
+        // We'll validate the full path in the next iteration
+        currentPos = {
+          row: capturePos.row + direction.rowDir,
+          col: capturePos.col + direction.colDir,
+        };
+      }
+
+      // Check for promotion
+      if (currentPieceType === PieceType.REGULAR) {
+        const tempPiece = { color: playerColor, type: PieceType.REGULAR, position: currentPos };
+        if (shouldPromoteToKing(tempPiece, board.boardSize)) {
+          currentPieceType = PieceType.KING;
+        }
+      }
+    }
+
+    // Verify final position matches
+    return currentPos.row === move.to.row && currentPos.col === move.to.col;
+  }
+
+  /**
+   * Helper to check if two positions are on the same diagonal
+   */
+  private isOnSameDiagonal(
+    from: Position,
+    to: Position,
+    direction: { rowDir: number; colDir: number }
+  ): boolean {
+    const rowDiff = to.row - from.row;
+    const colDiff = to.col - from.col;
+
+    // Must move in the same direction
+    if (Math.sign(rowDiff) !== Math.sign(direction.rowDir) ||
+        Math.sign(colDiff) !== Math.sign(direction.colDir)) {
+      return false;
+    }
+
+    // Must be diagonal (equal row and col movement)
+    return Math.abs(rowDiff) === Math.abs(colDiff);
   }
 
   /**
@@ -531,7 +663,8 @@ export class MoveValidator {
     to: Position,
     playerColor: PlayerColor
   ): Move | null {
-    const MAX_DEPTH = 10;
+    const MAX_DEPTH = 6; // Reduced from 10 for performance
+    const startDist = Math.abs(from.row - to.row) + Math.abs(from.col - to.col);
 
     // DFS to find a path
     const dfs = (
@@ -543,6 +676,13 @@ export class MoveValidator {
       depth: number
     ): Move | null => {
       if (depth > MAX_DEPTH) return null;
+
+      // OPTIMIZATION: Prune paths that are moving away from target
+      const currentDist = Math.abs(currentPos.row - to.row) + Math.abs(currentPos.col - to.col);
+      if (depth > 2 && currentDist > startDist * 1.5) {
+        // If we're more than 50% farther from target than we started, prune this branch
+        return null;
+      }
 
       // Check if we reached the destination
       if (currentPos.row === to.row && currentPos.col === to.col && captureChain.length > 0) {
@@ -627,6 +767,9 @@ export class MoveValidator {
       col: currentPos.col + direction.colDir,
     };
 
+    // Collect all possible landing positions after capture
+    const landingPositions: Position[] = [];
+
     while (isValidPosition(board, current)) {
       const targetPiece = getPieceAt(board, current);
 
@@ -641,29 +784,60 @@ export class MoveValidator {
         foundOpponent = true;
         opponentPos = { ...current };
       } else if (foundOpponent && opponentPos) {
-        // Valid landing spot
-        const newBoard = cloneBoard(board);
-        removePieceAt(newBoard, opponentPos);
-
-        const newCaptureChain = [...captureChain, opponentPos];
-        const newCapturedSet = new Set(capturedSet);
-        newCapturedSet.add(`${opponentPos.row},${opponentPos.col}`);
-
-        let newPieceType = pieceType;
-        if (pieceType === PieceType.REGULAR) {
-          const tempPiece = { color: pieceColor, type: PieceType.REGULAR, position: current };
-          if (shouldPromoteToKing(tempPiece, board.boardSize)) {
-            newPieceType = PieceType.KING;
-          }
-        }
-
-        // Pass a copy of current to avoid mutation by the while loop
-        const result = dfs(newBoard, { ...current }, newCaptureChain, newPieceType, newCapturedSet, depth + 1);
-        if (result) return result;
+        // Valid landing spot - collect it
+        landingPositions.push({ ...current });
       }
 
       current.row += direction.rowDir;
       current.col += direction.colDir;
+    }
+
+    // If no captures found, return
+    if (!foundOpponent || !opponentPos || landingPositions.length === 0) {
+      return null;
+    }
+
+    // OPTIMIZATION: Try target destination first if it's in the landing positions
+    const targetIndex = landingPositions.findIndex(
+      pos => pos.row === targetDest.row && pos.col === targetDest.col
+    );
+
+    if (targetIndex !== -1) {
+      // Move target to front of array for priority
+      const targetPos = landingPositions.splice(targetIndex, 1)[0];
+      landingPositions.unshift(targetPos);
+    } else {
+      // OPTIMIZATION: Sort landing positions by distance to target (closest first)
+      landingPositions.sort((a, b) => {
+        const distA = Math.abs(a.row - targetDest.row) + Math.abs(a.col - targetDest.col);
+        const distB = Math.abs(b.row - targetDest.row) + Math.abs(b.col - targetDest.col);
+        return distA - distB;
+      });
+    }
+
+    // Try landing positions in priority order
+    const newBoard = cloneBoard(board);
+    removePieceAt(newBoard, opponentPos);
+
+    const newCaptureChain = [...captureChain, opponentPos];
+    const newCapturedSet = new Set(capturedSet);
+    newCapturedSet.add(`${opponentPos.row},${opponentPos.col}`);
+
+    // OPTIMIZATION: Limit exploration to top 2 closest positions to prevent explosion
+    // If target is in the list, we already prioritized it, so only need to try 2 positions max
+    const positionsToTry = landingPositions.slice(0, 2);
+
+    for (const landingPos of positionsToTry) {
+      let newPieceType = pieceType;
+      if (pieceType === PieceType.REGULAR) {
+        const tempPiece = { color: pieceColor, type: PieceType.REGULAR, position: landingPos };
+        if (shouldPromoteToKing(tempPiece, board.boardSize)) {
+          newPieceType = PieceType.KING;
+        }
+      }
+
+      const result = dfs(newBoard, landingPos, newCaptureChain, newPieceType, newCapturedSet, depth + 1);
+      if (result) return result;
     }
 
     return null;
