@@ -657,7 +657,8 @@ export class MoveValidator {
           }
         }
 
-        const result = dfs(newBoard, current, newCaptureChain, newPieceType, newCapturedSet, depth + 1);
+        // Pass a copy of current to avoid mutation by the while loop
+        const result = dfs(newBoard, { ...current }, newCaptureChain, newPieceType, newCapturedSet, depth + 1);
         if (result) return result;
       }
 
@@ -897,8 +898,8 @@ export class MoveValidator {
           }
         }
 
-        // Continue DFS from landing position
-        dfs(newBoard, current, newCaptureChain, newPieceType, newCapturedSet, depth + 1);
+        // Continue DFS from landing position (pass a copy to avoid mutation)
+        dfs(newBoard, { ...current }, newCaptureChain, newPieceType, newCapturedSet, depth + 1);
       }
 
       current.row += direction.rowDir;
