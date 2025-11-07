@@ -88,8 +88,8 @@ export const RULE_CONFIGS: Record<RuleType, RuleConfig> = {
   [RuleType.AFRICAN]: {
     name: "African Draft",
     ruleType: RuleType.AFRICAN,
-    boardSize: 8,
-    rows: 3,
+    boardSize: 10,
+    rows: 4,
     mandatoryCapture: true,
     mandatoryMaximumCapture: false, // African does NOT require maximum capture
     flyingKings: true,
