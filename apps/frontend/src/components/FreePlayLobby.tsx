@@ -17,7 +17,7 @@ interface FreePlayLobbyProps {
 const RULE_OPTIONS = [
   { value: RuleType.INTERNATIONAL, name: "International", flag: "🌍", description: "10x10 board with flying kings" },
   { value: RuleType.AMERICAN, name: "American", flag: "🇺🇸", description: "Classic 8x8 checkers" },
-  { value: RuleType.AFRICAN, name: "African Draft", flag: "🌍", description: "10x10 board with flying kings and backward captures" },
+  { value: RuleType.AFRICAN, name: "African Draft", flag: "🌍", description: "8x8 board with flying kings and backward captures" },
   { value: RuleType.FRENCH, name: "French", flag: "🇫🇷", description: "10x10 board, French rules" },
   { value: RuleType.BRAZILIAN, name: "Brazilian", flag: "🇧🇷", description: "8x8 board, Brazilian draughts" },
   { value: RuleType.TURKISH, name: "Turkish", flag: "🇹🇷", description: "Horizontal and vertical moves" },

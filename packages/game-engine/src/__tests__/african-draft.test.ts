@@ -32,7 +32,7 @@ describe('African Draft Rules', () => {
   describe('Men Movement', () => {
     it('should allow men to move forward diagonally', () => {
       const board: BoardState = {
-        boardSize: 10,
+        boardSize: 8,
         pieces: [
           { color: PlayerColor.RED, type: PieceType.REGULAR, position: { row: 2, col: 1 } }
         ]
@@ -46,7 +46,7 @@ describe('African Draft Rules', () => {
 
     it('should not allow men to move backward for simple moves', () => {
       const board: BoardState = {
-        boardSize: 10,
+        boardSize: 8,
         pieces: [
           { color: PlayerColor.RED, type: PieceType.REGULAR, position: { row: 3, col: 2 } }
         ]
@@ -60,7 +60,7 @@ describe('African Draft Rules', () => {
 
     it('should allow men to capture backward', () => {
       const board: BoardState = {
-        boardSize: 10,
+        boardSize: 8,
         pieces: [
           { color: PlayerColor.RED, type: PieceType.REGULAR, position: { row: 4, col: 3 } },
           { color: PlayerColor.BLACK, type: PieceType.REGULAR, position: { row: 3, col: 2 } }
@@ -81,7 +81,7 @@ describe('African Draft Rules', () => {
   describe('King Movement (Flying Kings)', () => {
     it('should allow kings to move diagonally across multiple empty squares', () => {
       const board: BoardState = {
-        boardSize: 10,
+        boardSize: 8,
         pieces: [
           { color: PlayerColor.RED, type: PieceType.KING, position: { row: 2, col: 1 } }
         ]
@@ -95,7 +95,7 @@ describe('African Draft Rules', () => {
 
     it('should not allow kings to jump over own pieces during simple moves', () => {
       const board: BoardState = {
-        boardSize: 10,
+        boardSize: 8,
         pieces: [
           { color: PlayerColor.RED, type: PieceType.KING, position: { row: 2, col: 1 } },
           { color: PlayerColor.RED, type: PieceType.REGULAR, position: { row: 3, col: 2 } }
@@ -111,7 +111,7 @@ describe('African Draft Rules', () => {
 
     it('should allow kings to capture at distance', () => {
       const board: BoardState = {
-        boardSize: 10,
+        boardSize: 8,
         pieces: [
           { color: PlayerColor.RED, type: PieceType.KING, position: { row: 1, col: 0 } },
           { color: PlayerColor.BLACK, type: PieceType.REGULAR, position: { row: 3, col: 2 } }
@@ -130,7 +130,7 @@ describe('African Draft Rules', () => {
 
     it('should allow kings to land on any square after a capture', () => {
       const board: BoardState = {
-        boardSize: 10,
+        boardSize: 8,
         pieces: [
           { color: PlayerColor.RED, type: PieceType.KING, position: { row: 1, col: 0 } },
           { color: PlayerColor.BLACK, type: PieceType.REGULAR, position: { row: 3, col: 2 } }
@@ -154,7 +154,7 @@ describe('African Draft Rules', () => {
   describe('Mandatory Capture', () => {
     it('should enforce mandatory capture', () => {
       const board: BoardState = {
-        boardSize: 10,
+        boardSize: 8,
         pieces: [
           { color: PlayerColor.RED, type: PieceType.REGULAR, position: { row: 2, col: 1 } },
           { color: PlayerColor.BLACK, type: PieceType.REGULAR, position: { row: 3, col: 2 } }
@@ -171,7 +171,7 @@ describe('African Draft Rules', () => {
 
     it('should allow any capture path (not enforce maximum captures)', () => {
       const board: BoardState = {
-        boardSize: 10,
+        boardSize: 8,
         pieces: [
           { color: PlayerColor.RED, type: PieceType.REGULAR, position: { row: 2, col: 1 } },
           { color: PlayerColor.BLACK, type: PieceType.REGULAR, position: { row: 3, col: 2 } },
@@ -193,7 +193,7 @@ describe('African Draft Rules', () => {
   describe('Multi-Jump Sequences', () => {
     it('should allow multi-jump captures for men', () => {
       const board: BoardState = {
-        boardSize: 10,
+        boardSize: 8,
         pieces: [
           { color: PlayerColor.RED, type: PieceType.REGULAR, position: { row: 2, col: 1 } },
           { color: PlayerColor.BLACK, type: PieceType.REGULAR, position: { row: 3, col: 2 } },
@@ -211,7 +211,7 @@ describe('African Draft Rules', () => {
 
     it('should allow direction changes during multi-jump', () => {
       const board: BoardState = {
-        boardSize: 10,
+        boardSize: 8,
         pieces: [
           { color: PlayerColor.RED, type: PieceType.KING, position: { row: 2, col: 1 } },
           { color: PlayerColor.BLACK, type: PieceType.REGULAR, position: { row: 3, col: 2 } },
@@ -228,7 +228,7 @@ describe('African Draft Rules', () => {
 
     it('should not capture the same piece twice in a sequence', () => {
       const board: BoardState = {
-        boardSize: 10,
+        boardSize: 8,
         pieces: [
           { color: PlayerColor.RED, type: PieceType.KING, position: { row: 2, col: 1 } },
           { color: PlayerColor.BLACK, type: PieceType.REGULAR, position: { row: 3, col: 2 } }
@@ -247,7 +247,7 @@ describe('African Draft Rules', () => {
   describe('Promotion', () => {
     it('should promote men to kings when reaching the last row', () => {
       const board: BoardState = {
-        boardSize: 10,
+        boardSize: 8,
         pieces: [
           { color: PlayerColor.RED, type: PieceType.REGULAR, position: { row: 8, col: 1 } }
         ]
@@ -263,7 +263,7 @@ describe('African Draft Rules', () => {
 
     it('should promote during multi-capture and continue as king', () => {
       const board: BoardState = {
-        boardSize: 10,
+        boardSize: 8,
         pieces: [
           { color: PlayerColor.RED, type: PieceType.REGULAR, position: { row: 7, col: 4 } },
           { color: PlayerColor.BLACK, type: PieceType.REGULAR, position: { row: 8, col: 5 } },
@@ -290,7 +290,7 @@ describe('African Draft Rules', () => {
   describe('Win Conditions', () => {
     it('should detect win when opponent has no pieces', () => {
       const board: BoardState = {
-        boardSize: 10,
+        boardSize: 8,
         pieces: [
           { color: PlayerColor.RED, type: PieceType.REGULAR, position: { row: 2, col: 1 } }
         ]
@@ -307,7 +307,7 @@ describe('African Draft Rules', () => {
       // Black piece at (5, 6) can move to (4,5) and (4,7)
       // Block those squares and also block backward capture directions
       const board: BoardState = {
-        boardSize: 10,
+        boardSize: 8,
         pieces: [
           { color: PlayerColor.RED, type: PieceType.KING, position: { row: 4, col: 5 } },
           { color: PlayerColor.RED, type: PieceType.KING, position: { row: 4, col: 7 } },
@@ -329,7 +329,7 @@ describe('African Draft Rules', () => {
   describe('Edge Cases', () => {
     it('should handle kings capturing multiple pieces in one direction', () => {
       const board: BoardState = {
-        boardSize: 10,
+        boardSize: 8,
         pieces: [
           { color: PlayerColor.RED, type: PieceType.KING, position: { row: 0, col: 1 } },
           { color: PlayerColor.BLACK, type: PieceType.REGULAR, position: { row: 2, col: 3 } }
@@ -345,7 +345,7 @@ describe('African Draft Rules', () => {
 
     it('should not allow jumping over own pieces', () => {
       const board: BoardState = {
-        boardSize: 10,
+        boardSize: 8,
         pieces: [
           { color: PlayerColor.RED, type: PieceType.REGULAR, position: { row: 2, col: 1 } },
           { color: PlayerColor.RED, type: PieceType.REGULAR, position: { row: 3, col: 2 } }
@@ -365,7 +365,7 @@ describe('African Draft Rules', () => {
     it('should handle complex multi-jump scenarios', () => {
       // Setup a scenario with 3 capturable pieces
       const board: BoardState = {
-        boardSize: 10,
+        boardSize: 8,
         pieces: [
           { color: PlayerColor.RED, type: PieceType.KING, position: { row: 1, col: 0 } },
           { color: PlayerColor.BLACK, type: PieceType.REGULAR, position: { row: 2, col: 1 } },
