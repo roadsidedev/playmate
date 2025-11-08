@@ -366,6 +366,33 @@ export class MoveValidator {
     move: Move,
     piece: any
   ): ValidMove {
+    // OPTIMIZATION: If client provided captures array, validate those directly
+    // This is much faster than computing captures from scratch
+    if (move.captures && move.captures.length > 0) {
+      // Validate each provided capture
+      for (const capturePos of move.captures) {
+        const capturedPiece = getPieceAt(board, capturePos);
+        if (!capturedPiece) {
+          return {
+            move,
+            isValid: false,
+            reason: `No piece to capture at (${capturePos.row},${capturePos.col})`,
+          };
+        }
+        if (capturedPiece.color === piece.color) {
+          return {
+            move,
+            isValid: false,
+            reason: "Cannot capture own pieces",
+          };
+        }
+      }
+
+      // All captures are valid
+      return { move, isValid: true };
+    }
+
+    // No captures provided - compute from path between from and to
     const direction = getDirection(move.from, move.to);
     const betweenPositions = getPositionsBetween(move.from, move.to);
 
