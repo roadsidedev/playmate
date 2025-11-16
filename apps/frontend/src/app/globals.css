@@ -487,6 +487,23 @@ a:hover {
     outline: 3px solid var(--board-selected);
     outline-offset: 2px;
   }
+
+  .checkers-piece.must-capture {
+    outline: 3px solid var(--warning);
+    outline-offset: 2px;
+    animation: pulse-capture 1.5s ease-in-out infinite;
+  }
+
+  @keyframes pulse-capture {
+    0%, 100% {
+      outline-color: var(--warning);
+      outline-width: 3px;
+    }
+    50% {
+      outline-color: var(--destructive);
+      outline-width: 4px;
+    }
+  }
 }
 
 select {

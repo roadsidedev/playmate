@@ -21,6 +21,7 @@ interface CheckersBoardProps {
   lastMove: Move | null;
   onMoveSelected: (move: Move | null) => void;
   disabled?: boolean;
+  activeCapturePosition?: Position | null;
 }
 
 export const CheckersBoard = memo(function CheckersBoard({
@@ -32,6 +33,7 @@ export const CheckersBoard = memo(function CheckersBoard({
   lastMove,
   onMoveSelected,
   disabled = false,
+  activeCapturePosition = null,
 }: CheckersBoardProps) {
   const [selectedSquare, setSelectedSquare] = useState<Position | null>(null);
   const [validMoves, setValidMoves] = useState<Position[]>([]);
@@ -71,6 +73,13 @@ export const CheckersBoard = memo(function CheckersBoard({
     const isSameSquare = samePosition(selectedSquare, position);
 
     if (piece && piece.color === playerColor) {
+      // If there's an active capture position, only allow selecting that piece
+      if (activeCapturePosition && !samePosition(position, activeCapturePosition)) {
+        console.log(`[CheckersBoard] Cannot select this piece - must continue capture from (${activeCapturePosition.row},${activeCapturePosition.col})`);
+        vibrateError();
+        return;
+      }
+
       playClickSound();
       vibrateLight();
 
@@ -157,6 +166,7 @@ export const CheckersBoard = memo(function CheckersBoard({
     legalMovesCache,
     validator,
     onMoveSelected,
+    activeCapturePosition,
     playClickSound,
     vibrateLight,
     vibrateError,
@@ -245,6 +255,12 @@ export const CheckersBoard = memo(function CheckersBoard({
                     pendingMove.from.row === position.row &&
                     pendingMove.from.col === position.col
                       ? "pending"
+                      : ""
+                  } ${
+                    activeCapturePosition &&
+                    activeCapturePosition.row === position.row &&
+                    activeCapturePosition.col === position.col
+                      ? "must-capture"
                       : ""
                   }`}
                 />

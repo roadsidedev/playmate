@@ -583,6 +583,101 @@ export function setupSocketHandlers(io: Server) {
       }
     });
 
+    // Forfeit game (competitive mode only)
+    socket.on("forfeit_game", async (data: { game_id: string }) => {
+      try {
+        const game = await gameService.getGame(data.game_id);
+
+        if (!game) {
+          logger.error(`Forfeit failed: Game ${data.game_id} not found`);
+          socket.emit("error", { code: "GAME_NOT_FOUND", message: "Game not found" });
+          return;
+        }
+
+        // Only allow forfeits for competitive games in playing status
+        if (game.game_mode !== "competitive" || game.status !== "playing") {
+          logger.warn(`Forfeit rejected: Game ${data.game_id} is not a competitive game in play (mode: ${game.game_mode}, status: ${game.status})`);
+          return;
+        }
+
+        // Determine the opponent (winner)
+        const forfeitingPlayerId = userId;
+        let winnerId: string;
+
+        if (game.player1_id === forfeitingPlayerId) {
+          winnerId = game.player2_id!;
+        } else if (game.player2_id === forfeitingPlayerId) {
+          winnerId = game.player1_id;
+        } else {
+          logger.error(`Forfeit failed: User ${userId} is not a player in game ${data.game_id}`);
+          socket.emit("error", { code: "NOT_A_PLAYER", message: "You are not a player in this game" });
+          return;
+        }
+
+        // End the game with opponent as winner
+        const updatedGame = await gameService.endGame(data.game_id, winnerId);
+        logger.info(`Game ${data.game_id} forfeited by ${forfeitingPlayerId}, winner: ${winnerId}`);
+
+        // Notify all players in the game room
+        io.to(`game:${data.game_id}`).emit("game_updated", updatedGame);
+
+        // Leave the game room
+        await socket.leave(`game:${data.game_id}`);
+
+      } catch (error: any) {
+        logger.error("Error forfeiting game:", error);
+        socket.emit("error", { code: "FORFEIT_ERROR", message: "Failed to forfeit game" });
+      }
+    });
+
+    // Chat message (competitive mode only)
+    socket.on("chat_message", async (data: { game_id: string; message: string }) => {
+      try {
+        const game = await gameService.getGame(data.game_id);
+
+        if (!game) {
+          logger.error(`Chat message failed: Game ${data.game_id} not found`);
+          return;
+        }
+
+        // Only allow chat in competitive games
+        if (game.game_mode !== "competitive") {
+          logger.warn(`Chat message rejected: Game ${data.game_id} is not competitive`);
+          return;
+        }
+
+        // Verify user is a player in this game
+        if (game.player1_id !== userId && game.player2_id !== userId) {
+          logger.warn(`Chat message rejected: User ${userId} is not a player in game ${data.game_id}`);
+          return;
+        }
+
+        // Sanitize and validate message
+        const sanitizedMessage = data.message.trim().substring(0, 500);
+        if (!sanitizedMessage) {
+          return;
+        }
+
+        // Get sender name (use first 8 chars of user ID as fallback)
+        const senderName = userId.substring(0, 8);
+
+        // Broadcast message to all players in the game room
+        const chatMessage = {
+          id: `${Date.now()}-${userId}`,
+          sender_id: userId,
+          sender_name: senderName,
+          message: sanitizedMessage,
+          timestamp: Date.now(),
+        };
+
+        io.to(`game:${data.game_id}`).emit("chat_message", chatMessage);
+        logger.info(`Chat message sent in game ${data.game_id} by ${userId}`);
+
+      } catch (error: any) {
+        logger.error("Error handling chat message:", error);
+      }
+    });
+
     // Disconnect
     socket.on("disconnect", async (reason) => {
       matchmakingService.removeEntriesForSocket(socket.id);

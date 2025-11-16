@@ -206,6 +206,7 @@ export interface ServerToClientEvents {
   game_matched: (game: Game) => void;
   game_started: (game: Game) => void;
   game_joined: (game: Game) => void;
+  game_updated: (game: Game) => void;
   move_made: (move: MoveData) => void;
   invalid_move: (reason: string) => void;
   game_ended: (game: Game) => void;
@@ -217,6 +218,7 @@ export interface ServerToClientEvents {
   active_games_snapshot: (payload: { games: Game[] }) => void;
   player_disconnected: (playerId: string) => void;
   player_reconnected: (playerId: string) => void;
+  chat_message: (message: { id: string; sender_id: string; sender_name: string; message: string; timestamp: number }) => void;
   session: (session: SessionPayload) => void;
   error: (error: ErrorResponse) => void;
 }
@@ -231,6 +233,8 @@ export interface ClientToServerEvents {
   accept_draw: (data: { game_id: string }) => void;
   decline_draw: (data: { game_id: string }) => void;
   leave_game: (data: { game_id: string }) => void;
+  forfeit_game: (data: { game_id: string }) => void;
+  chat_message: (data: { game_id: string; message: string }) => void;
 }
 
 // API Response Types

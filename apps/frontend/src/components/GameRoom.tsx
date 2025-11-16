@@ -15,11 +15,20 @@ import {
 } from "@onchain-checkers/shared-types";
 
 import { CheckersBoard } from "./CheckersBoard";
+import { ChatPanel } from "./ChatPanel";
 import { useExistingSocket } from "@/lib/useSocket";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { AlertCircle, Crown, DoorOpen, Loader2, Pause, Play, Trophy, WifiOff, X, Check, Equal, RotateCcw } from "lucide-react";
 import { gameStateCache } from "@/lib/gameStateCache";
+
+interface ChatMessage {
+  id: string;
+  sender_id: string;
+  sender_name: string;
+  message: string;
+  timestamp: number;
+}
 
 interface GameRoomProps {
   gameId: string;
@@ -52,6 +61,10 @@ export function GameRoom({ gameId, onBack, onGameCreated }: GameRoomProps) {
   const [drawOfferedBy, setDrawOfferedBy] = useState<string | null>(null);
   const [opponentConnected, setOpponentConnected] = useState<boolean>(true);
   const [lastMove, setLastMove] = useState<Move | null>(null);
+  const [showForfeitDialog, setShowForfeitDialog] = useState<boolean>(false);
+  const [activeCapturePosition, setActiveCapturePosition] = useState<Position | null>(null);
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [isChatOpen, setIsChatOpen] = useState<boolean>(false);
 
   const gameRef = useRef<GameWithPlayers | null>(null);
   const fetchAttemptsRef = useRef<number>(0);
@@ -94,6 +107,9 @@ export function GameRoom({ gameId, onBack, onGameCreated }: GameRoomProps) {
     }
 
     setWinner(snapshot.winner_id || null);
+
+    // Track active capture position for multi-jump captures
+    setActiveCapturePosition(snapshot.active_capture_position || null);
 
     // Cache game state for network resilience
     if (snapshot.board_state && snapshot.current_turn) {
@@ -357,6 +373,11 @@ export function GameRoom({ gameId, onBack, onGameCreated }: GameRoomProps) {
       setError(""); // Clear any connection errors
     };
 
+    const handleChatMessage = (message: ChatMessage) => {
+      console.log(`💬 Chat message received:`, message);
+      setChatMessages((prev) => [...prev, message]);
+    };
+
     // Define event-handler mapping
     const eventHandlers: Record<string, (...args: any[]) => void> = {
       "game_joined": handleGameJoined,
@@ -372,6 +393,7 @@ export function GameRoom({ gameId, onBack, onGameCreated }: GameRoomProps) {
       "draw_declined": handleDrawDeclined,
       "player_disconnected": handlePlayerDisconnected,
       "player_reconnected": handlePlayerReconnected,
+      "chat_message": handleChatMessage,
       "error": handleSocketError,
     };
 
@@ -464,10 +486,42 @@ export function GameRoom({ gameId, onBack, onGameCreated }: GameRoomProps) {
   }, [socket, isConnected, gameId]);
 
   const handleExitMatch = () => {
+    // For competitive games in active play, show forfeit warning
+    if (game && game.game_mode === GameMode.COMPETITIVE && gameStatus === GameStatus.PLAYING) {
+      setShowForfeitDialog(true);
+      return;
+    }
+
+    // For other cases (practice, completed games, etc.), exit normally
     if (socket) {
       socket.emit("leave_game", { game_id: gameId });
     }
     onBack();
+  };
+
+  const handleConfirmForfeit = () => {
+    if (socket) {
+      // Emit forfeit event instead of regular leave_game
+      socket.emit("forfeit_game", { game_id: gameId });
+    }
+    setShowForfeitDialog(false);
+    onBack();
+  };
+
+  const handleCancelForfeit = () => {
+    setShowForfeitDialog(false);
+  };
+
+  const handleSendChatMessage = (message: string) => {
+    if (!socket || !isConnected) {
+      console.error("Cannot send chat message: not connected");
+      return;
+    }
+
+    socket.emit("chat_message", {
+      game_id: gameId,
+      message: message,
+    });
   };
 
   const handleReplay = useCallback(() => {
@@ -573,12 +627,14 @@ export function GameRoom({ gameId, onBack, onGameCreated }: GameRoomProps) {
         rule_type: game.rule_type,
         stake: game.stake,
         matchmaking_type: game.matchmaking_type,
+        game_mode: GameMode.COMPETITIVE,
       });
 
       socket.emit("create_game", {
         rule_type: game.rule_type,
         stake: game.stake,
         matchmaking_type: game.matchmaking_type,
+        game_mode: GameMode.COMPETITIVE,
       });
     }
 
@@ -690,18 +746,20 @@ export function GameRoom({ gameId, onBack, onGameCreated }: GameRoomProps) {
               : `Opponent's Turn`}
           </button>
 
-          {/* Replay button */}
-          <Button
-            type="button"
-            variant="ghost"
-            className="flex items-center justify-center gap-2 rounded-2xl border border-[color:var(--border)] bg-[color:var(--card)] px-6 py-4 text-sm font-semibold text-[color:var(--primary)] shadow-lg transition hover:bg-[color:var(--primary)]/10 min-w-[160px]"
-            onClick={handleReplay}
-            title={isFreePlay ? "Restart practice" : "Replay with same settings"}
-            aria-label={isFreePlay ? "Restart practice" : "Replay match"}
-          >
-            <RotateCcw className="h-5 w-5" />
-            <span>Replay</span>
-          </Button>
+          {/* Replay button - only show for practice mode or completed competitive games */}
+          {(isFreePlay || gameStatus === GameStatus.COMPLETED) && (
+            <Button
+              type="button"
+              variant="ghost"
+              className="flex items-center justify-center gap-2 rounded-2xl border border-[color:var(--border)] bg-[color:var(--card)] px-6 py-4 text-sm font-semibold text-[color:var(--primary)] shadow-lg transition hover:bg-[color:var(--primary)]/10 min-w-[160px]"
+              onClick={handleReplay}
+              title={isFreePlay ? "Restart practice" : "Replay with same settings"}
+              aria-label={isFreePlay ? "Restart practice" : "Replay match"}
+            >
+              <RotateCcw className="h-5 w-5" />
+              <span>Replay</span>
+            </Button>
+          )}
 
           {gameStatus === GameStatus.PAUSED ? (
             <Button
@@ -827,17 +885,19 @@ export function GameRoom({ gameId, onBack, onGameCreated }: GameRoomProps) {
               : `Opponent's Turn`}
           </button>
 
-          {/* Replay button - shown during active play and after completion */}
-          <Button
-            type="button"
-            variant="ghost"
-            className="flex items-center justify-center gap-2 rounded-2xl border border-[color:var(--border)] bg-[color:var(--card)] px-4 py-4 text-sm font-semibold text-[color:var(--primary)] shadow-lg transition hover:bg-[color:var(--primary)]/10"
-            onClick={handleReplay}
-            title={isFreePlay ? "Restart practice" : "Replay with same settings"}
-            aria-label={isFreePlay ? "Restart practice" : "Replay match"}
-          >
-            <RotateCcw className="h-5 w-5" />
-          </Button>
+          {/* Replay button - only show for practice mode or completed competitive games */}
+          {(isFreePlay || gameStatus === GameStatus.COMPLETED) && (
+            <Button
+              type="button"
+              variant="ghost"
+              className="flex items-center justify-center gap-2 rounded-2xl border border-[color:var(--border)] bg-[color:var(--card)] px-4 py-4 text-sm font-semibold text-[color:var(--primary)] shadow-lg transition hover:bg-[color:var(--primary)]/10"
+              onClick={handleReplay}
+              title={isFreePlay ? "Restart practice" : "Replay with same settings"}
+              aria-label={isFreePlay ? "Restart practice" : "Replay match"}
+            >
+              <RotateCcw className="h-5 w-5" />
+            </Button>
+          )}
         </div>
 
         <div className="w-full max-w-[min(96vw,512px)] md:max-w-2xl rounded-2xl md:rounded-3xl border border-[color:var(--card-border)]/40 bg-[color:var(--card)] p-1 md:p-6 shadow-[0_20px_50px_rgba(0,0,0,0.12)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.5)]">
@@ -854,6 +914,7 @@ export function GameRoom({ gameId, onBack, onGameCreated }: GameRoomProps) {
             }
             pendingMove={pendingMove}
             lastMove={lastMove}
+            activeCapturePosition={activeCapturePosition}
             onMoveSelected={(move) => {
               if (!move) {
                 setPendingMove(null);
@@ -1013,6 +1074,54 @@ export function GameRoom({ gameId, onBack, onGameCreated }: GameRoomProps) {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Forfeit Confirmation Dialog */}
+      {showForfeitDialog && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[color:var(--bg-overlay)] p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-[32px] border border-[color:var(--destructive)]/40 bg-[color:var(--card)] px-6 py-8 text-center shadow-[0_35px_80px_rgba(0,0,0,0.3)]">
+            <div className="space-y-4">
+              <div className="flex items-center justify-center gap-3 text-2xl font-semibold text-[color:var(--destructive)]">
+                <AlertCircle className="h-7 w-7" />
+                <span>Forfeit Game?</span>
+              </div>
+              <p className="text-sm text-[color:var(--text-secondary)]">
+                Exiting this competitive game will result in an automatic forfeit. Your opponent will be declared the winner and will receive your stake.
+              </p>
+              <p className="text-sm font-semibold text-[color:var(--text-primary)]">
+                Are you sure you want to forfeit?
+              </p>
+              <div className="flex gap-3">
+                <Button
+                  variant="outline"
+                  className="flex-1 rounded-3xl py-4 text-base font-semibold"
+                  onClick={handleCancelForfeit}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  variant="destructive"
+                  className="flex-1 rounded-3xl py-4 text-base font-semibold"
+                  onClick={handleConfirmForfeit}
+                >
+                  Forfeit Game
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Chat Panel - Only for competitive mode */}
+      {game && game.game_mode === GameMode.COMPETITIVE && address && (
+        <ChatPanel
+          gameId={gameId}
+          currentUserId={address}
+          isOpen={isChatOpen}
+          onToggle={() => setIsChatOpen(!isChatOpen)}
+          messages={chatMessages}
+          onSendMessage={handleSendChatMessage}
+        />
       )}
     </div>
   );
