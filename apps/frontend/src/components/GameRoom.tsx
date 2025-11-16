@@ -500,12 +500,17 @@ export function GameRoom({ gameId, onBack, onGameCreated }: GameRoomProps) {
   };
 
   const handleConfirmForfeit = () => {
-    if (socket) {
-      // Emit forfeit event instead of regular leave_game
-      socket.emit("forfeit_game", { game_id: gameId });
+    if (!socket || !isConnected) {
+      setError("Cannot forfeit: not connected to server");
+      setShowForfeitDialog(false);
+      return;
     }
+
+    // Emit forfeit event - server will broadcast game_ended to all players
+    socket.emit("forfeit_game", { game_id: gameId });
+
+    // Close the dialog - the game_ended event will show the end game modal
     setShowForfeitDialog(false);
-    onBack();
   };
 
   const handleCancelForfeit = () => {

@@ -618,8 +618,8 @@ export function setupSocketHandlers(io: Server) {
         const updatedGame = await gameService.endGame(data.game_id, winnerId);
         logger.info(`Game ${data.game_id} forfeited by ${forfeitingPlayerId}, winner: ${winnerId}`);
 
-        // Notify all players in the game room
-        io.to(`game:${data.game_id}`).emit("game_updated", updatedGame);
+        // Notify all players in the game room that the game has ended
+        io.to(`game:${data.game_id}`).emit("game_ended", updatedGame);
 
         // Leave the game room
         await socket.leave(`game:${data.game_id}`);

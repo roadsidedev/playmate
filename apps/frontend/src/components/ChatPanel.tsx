@@ -62,7 +62,7 @@ export function ChatPanel({
         <Button
           type="button"
           variant="ghost"
-          className="fixed bottom-4 right-4 md:bottom-6 md:right-6 z-40 h-14 w-14 rounded-full border border-[color:var(--border)] bg-[color:var(--card)] shadow-lg transition hover:bg-[color:var(--primary)]/10"
+          className="fixed bottom-24 right-4 md:bottom-6 md:right-6 z-50 h-14 w-14 rounded-full border-2 border-[color:var(--primary)] bg-[color:var(--card)] shadow-xl transition hover:bg-[color:var(--primary)]/10 hover:scale-110"
           onClick={onToggle}
           title="Open chat"
           aria-label="Open chat"
@@ -75,7 +75,7 @@ export function ChatPanel({
       {isOpen && (
         <div
           className={cn(
-            "fixed z-40 border border-[color:var(--card-border)] bg-[color:var(--card)] shadow-[0_20px_50px_rgba(0,0,0,0.3)] backdrop-blur-sm",
+            "fixed z-50 border border-[color:var(--card-border)] bg-[color:var(--card)] shadow-[0_20px_50px_rgba(0,0,0,0.3)] backdrop-blur-sm",
             "flex flex-col",
             // Mobile: bottom sheet style
             "bottom-0 left-0 right-0 h-[60vh] rounded-t-3xl md:rounded-3xl",
