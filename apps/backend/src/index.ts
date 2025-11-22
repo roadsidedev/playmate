@@ -73,8 +73,8 @@ const io = new Server(httpServer, {
 import { socketAuthMiddleware } from "./middleware/socketAuth";
 io.use(socketAuthMiddleware);
 
-// PRODUCTION: Rate limiting to prevent abuse
-import { rateLimitMiddleware, healthRateLimitMiddleware } from "./middleware/rateLimiter";
+// PRODUCTION: Rate limiting (TEMPORARILY DISABLED - DEBUGGING TIMEOUT ISSUE)
+// import { rateLimitMiddleware, healthRateLimitMiddleware } from "./middleware/rateLimiter";
 
 // Middleware
 app.use(
@@ -87,9 +87,9 @@ app.use(
 // PRODUCTION: Parse JSON with size limit to prevent payload attacks
 app.use(express.json({ limit: '1mb' }));
 
-// PRODUCTION: Rate limiting
-app.use('/api/metrics', healthRateLimitMiddleware);
-app.use('/api', rateLimitMiddleware);
+// PRODUCTION: Rate limiting (DISABLED - CAUSING TIMEOUT ISSUES)
+// app.use('/api/metrics', healthRateLimitMiddleware);
+// app.use('/api', rateLimitMiddleware);
 
 // Health check
 app.get("/health", (req, res) => {
