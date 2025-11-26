@@ -34,12 +34,16 @@ class RateLimiter {
       }
     }
 
-    if (removed > 0 && process.env.NODE_ENV === 'development') {
+    if (removed > 0 && process.env.NODE_ENV === "development") {
       logger.debug(`Cleaned up ${removed} expired rate limit entries`);
     }
   }
 
-  check(key: string, limit: number, windowMs: number): { allowed: boolean; remaining: number; resetTime: number } {
+  check(
+    key: string,
+    limit: number,
+    windowMs: number,
+  ): { allowed: boolean; remaining: number; resetTime: number } {
     const now = Date.now();
     const entry = this.store.get(key);
 
@@ -107,34 +111,41 @@ export function rateLimitMiddleware(options?: {
   return (req: Request, res: Response, next: NextFunction) => {
     try {
       // Skip rate limiting for health checks and development
-      if (process.env.NODE_ENV === 'development') {
+      if (process.env.NODE_ENV === "development") {
         return next();
       }
 
       // Get client identifier (IP address)
-      const clientIp = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() ||
-                       (req.headers['x-real-ip'] as string) ||
-                       req.socket.remoteAddress ||
-                       'unknown';
+      const clientIp =
+        (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() ||
+        (req.headers["x-real-ip"] as string) ||
+        req.socket.remoteAddress ||
+        "unknown";
 
       // Simple key based on IP only (removed user-agent to prevent issues)
       const key = `ratelimit:${clientIp}`;
 
-      const { allowed, remaining, resetTime } = rateLimiter.check(key, max, windowMs);
+      const { allowed, remaining, resetTime } = rateLimiter.check(
+        key,
+        max,
+        windowMs,
+      );
 
       // Set rate limit headers
-      res.setHeader('X-RateLimit-Limit', max.toString());
-      res.setHeader('X-RateLimit-Remaining', remaining.toString());
-      res.setHeader('X-RateLimit-Reset', new Date(resetTime).toISOString());
+      res.setHeader("X-RateLimit-Limit", max.toString());
+      res.setHeader("X-RateLimit-Remaining", remaining.toString());
+      res.setHeader("X-RateLimit-Reset", new Date(resetTime).toISOString());
 
       if (!allowed) {
-        logger.warn(`Rate limit exceeded for ${clientIp} on ${req.method} ${req.path}`);
+        logger.warn(
+          `Rate limit exceeded for ${clientIp} on ${req.method} ${req.path}`,
+        );
 
         return res.status(429).json({
           success: false,
           error: {
-            code: 'RATE_LIMIT_EXCEEDED',
-            message: 'Too many requests. Please try again later.',
+            code: "RATE_LIMIT_EXCEEDED",
+            message: "Too many requests. Please try again later.",
             retryAfter: Math.ceil((resetTime - Date.now()) / 1000),
           },
         });
@@ -143,9 +154,9 @@ export function rateLimitMiddleware(options?: {
       // If configured to skip successful requests, remove from count on success
       if (skipSuccessfulRequests) {
         const originalJson = res.json.bind(res);
-        res.json = function(data: any) {
+        res.json = function (data: any) {
           if (res.statusCode < 400) {
-            const entry = rateLimiter['store'].get(key);
+            const entry = rateLimiter["store"].get(key);
             if (entry && entry.count > 0) {
               entry.count--;
             }
@@ -157,7 +168,7 @@ export function rateLimitMiddleware(options?: {
       next();
     } catch (error: any) {
       // If rate limiter fails, log error and allow request through
-      logger.error('Rate limiter error:', error);
+      logger.error("Rate limiter error:", error);
       next();
     }
   };
@@ -184,10 +195,10 @@ export const healthRateLimitMiddleware = rateLimitMiddleware({
 });
 
 // Graceful shutdown
-process.on('SIGTERM', () => {
+process.on("SIGTERM", () => {
   rateLimiter.destroy();
 });
 
-process.on('SIGINT', () => {
+process.on("SIGINT", () => {
   rateLimiter.destroy();
 });

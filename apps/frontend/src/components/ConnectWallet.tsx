@@ -26,7 +26,8 @@ export function ConnectWallet() {
       const rawMessage =
         typeof err === "string"
           ? err
-          : (err as any)?.shortMessage || (err as any)?.message ||
+          : (err as any)?.shortMessage ||
+            (err as any)?.message ||
             (err instanceof Error ? err.message : null);
 
       if (
@@ -34,7 +35,7 @@ export function ConnectWallet() {
         rawMessage?.includes("another Ethereum wallet")
       ) {
         setError(
-          "Multiple wallet extensions detected. Please disable other wallet extensions and try again."
+          "Multiple wallet extensions detected. Please disable other wallet extensions and try again.",
         );
       } else {
         setError(rawMessage || "Failed to connect wallet");
@@ -44,7 +45,12 @@ export function ConnectWallet() {
 
   return (
     <div className="space-y-4 text-center">
-      <Button onClick={handleConnect} disabled={isConnecting} size="lg" className="w-full">
+      <Button
+        onClick={handleConnect}
+        disabled={isConnecting}
+        size="lg"
+        className="w-full"
+      >
         {isConnecting ? "Connecting..." : "Connect Wallet"}
       </Button>
 

@@ -32,30 +32,34 @@ export function ActiveGames({ onGameJoined }: ActiveGamesProps) {
   const updateGames = useCallback((gamesList: Game[]) => {
     // Filter to only show live games (PLAYING or WAITING status)
     const liveGames = gamesList.filter(
-      (g) => g.status === GameStatus.PLAYING || g.status === GameStatus.WAITING
+      (g) => g.status === GameStatus.PLAYING || g.status === GameStatus.WAITING,
     );
     setGames(liveGames);
 
-    const active = liveGames.filter((g) => g.status === GameStatus.PLAYING).length;
+    const active = liveGames.filter(
+      (g) => g.status === GameStatus.PLAYING,
+    ).length;
 
     // Count joinable games by type
     const waitingCheckers = liveGames.filter(
-      (g) => g.status === GameStatus.WAITING &&
-             g.matchmaking_type === "auto" &&
-             !g.player2_id &&
-             g.game_type === GameType.CHECKERS
+      (g) =>
+        g.status === GameStatus.WAITING &&
+        g.matchmaking_type === "auto" &&
+        !g.player2_id &&
+        g.game_type === GameType.CHECKERS,
     ).length;
 
     const waitingChess = liveGames.filter(
-      (g) => g.status === GameStatus.WAITING &&
-             g.matchmaking_type === "auto" &&
-             !g.player2_id &&
-             g.game_type === GameType.CHESS
+      (g) =>
+        g.status === GameStatus.WAITING &&
+        g.matchmaking_type === "auto" &&
+        !g.player2_id &&
+        g.game_type === GameType.CHESS,
     ).length;
 
     const totalStaked = liveGames.reduce(
       (sum, gameItem) => sum + Number(gameItem.stake),
-      0
+      0,
     );
 
     setStats({
@@ -79,7 +83,7 @@ export function ActiveGames({ onGameJoined }: ActiveGamesProps) {
       try {
         setIsLoading(true);
         const response = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/games/active`
+          `${process.env.NEXT_PUBLIC_API_URL}/api/games/active`,
         );
 
         if (!response.ok) {
@@ -149,13 +153,16 @@ export function ActiveGames({ onGameJoined }: ActiveGamesProps) {
       if (minutes < 60) return `${minutes} min ago`;
 
       const hours = Math.floor(minutes / 60);
-      if (hours < 24) return `${hours} hour${hours > 1 ? 's' : ''} ago`;
+      if (hours < 24) return `${hours} hour${hours > 1 ? "s" : ""} ago`;
 
       const days = Math.floor(hours / 24);
-      if (days < 7) return `${days} day${days > 1 ? 's' : ''} ago`;
+      if (days < 7) return `${days} day${days > 1 ? "s" : ""} ago`;
 
       // For older dates, show the actual date
-      return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      return date.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+      });
     } catch (error) {
       return "Just now";
     }
@@ -167,17 +174,19 @@ export function ActiveGames({ onGameJoined }: ActiveGamesProps) {
 
   // Filter joinable games by game type
   const joinableCheckersGames = games.filter(
-    (g) => g.status === GameStatus.WAITING &&
-           !g.player2_id &&
-           g.matchmaking_type === "auto" &&
-           g.game_type === GameType.CHECKERS
+    (g) =>
+      g.status === GameStatus.WAITING &&
+      !g.player2_id &&
+      g.matchmaking_type === "auto" &&
+      g.game_type === GameType.CHECKERS,
   );
 
   const joinableChessGames = games.filter(
-    (g) => g.status === GameStatus.WAITING &&
-           !g.player2_id &&
-           g.matchmaking_type === "auto" &&
-           g.game_type === GameType.CHESS
+    (g) =>
+      g.status === GameStatus.WAITING &&
+      !g.player2_id &&
+      g.matchmaking_type === "auto" &&
+      g.game_type === GameType.CHESS,
   );
 
   // Virtual scrolling for game lists
@@ -214,7 +223,10 @@ export function ActiveGames({ onGameJoined }: ActiveGamesProps) {
       : "Unknown";
 
     return (
-      <Card key={game.id} className="p-4 sm:p-5 transition-all hover:border-[color:var(--text-accent)]/30 hover:shadow-lg">
+      <Card
+        key={game.id}
+        className="p-4 sm:p-5 transition-all hover:border-[color:var(--text-accent)]/30 hover:shadow-lg"
+      >
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center md:gap-6">
             <div className="flex-shrink-0 rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wide bg-[color:var(--text-accent)]/18 text-[color:var(--text-accent)] border border-[color:var(--text-accent)]/30">
@@ -231,7 +243,9 @@ export function ActiveGames({ onGameJoined }: ActiveGamesProps) {
                 </span>
               </div>
 
-              <span className="text-xs font-semibold uppercase tracking-wide text-[color:var(--text-muted)]">vs</span>
+              <span className="text-xs font-semibold uppercase tracking-wide text-[color:var(--text-muted)]">
+                vs
+              </span>
 
               <div className="flex items-center gap-2">
                 <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-indigo-200/70 to-sky-400/60 shadow-soft">
@@ -276,7 +290,7 @@ export function ActiveGames({ onGameJoined }: ActiveGamesProps) {
     setIsLoading(true);
     try {
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/games/active`
+        `${process.env.NEXT_PUBLIC_API_URL}/api/games/active`,
       );
       if (response.ok) {
         const data = await response.json();
@@ -295,18 +309,37 @@ export function ActiveGames({ onGameJoined }: ActiveGamesProps) {
     <div className="mx-auto w-full max-w-7xl space-y-6 px-3 sm:px-4 md:px-6 lg:px-8">
       {/* Stats Summary */}
       <div className="no-scrollbar flex gap-4 overflow-x-auto pb-2 lg:grid lg:grid-cols-4 lg:gap-4 lg:overflow-visible">
-        <Card className={cn("p-4 sm:p-5 flex-shrink-0 min-w-[180px] lg:min-w-0")}>
+        <Card
+          className={cn("p-4 sm:p-5 flex-shrink-0 min-w-[180px] lg:min-w-0")}
+        >
           <div className="flex items-center justify-between">
             <div className="space-y-1">
-              <p className="text-xs font-medium uppercase tracking-wide text-[color:var(--text-muted)] sm:text-sm">Active</p>
+              <p className="text-xs font-medium uppercase tracking-wide text-[color:var(--text-muted)] sm:text-sm">
+                Active
+              </p>
               <p className="text-2xl font-semibold text-[color:var(--text-primary)] sm:text-3xl">
                 {stats.activeGames}
               </p>
             </div>
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[color:var(--success)]/18 text-[color:var(--success)] shadow-soft sm:h-12 sm:w-12">
-              <svg className="h-5 w-5 sm:h-6 sm:w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              <svg
+                className="h-5 w-5 sm:h-6 sm:w-6"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"
+                />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                />
               </svg>
             </div>
           </div>
@@ -316,10 +349,14 @@ export function ActiveGames({ onGameJoined }: ActiveGamesProps) {
           </div>
         </Card>
 
-        <Card className={cn("p-4 sm:p-5 flex-shrink-0 min-w-[180px] lg:min-w-0")}>
+        <Card
+          className={cn("p-4 sm:p-5 flex-shrink-0 min-w-[180px] lg:min-w-0")}
+        >
           <div className="flex items-center justify-between">
             <div className="space-y-1">
-              <p className="text-xs font-medium uppercase tracking-wide text-[color:var(--text-muted)] sm:text-sm">Checkers</p>
+              <p className="text-xs font-medium uppercase tracking-wide text-[color:var(--text-muted)] sm:text-sm">
+                Checkers
+              </p>
               <p className="text-2xl font-semibold text-[color:var(--text-primary)] sm:text-3xl">
                 {stats.waitingCheckers}
               </p>
@@ -334,10 +371,14 @@ export function ActiveGames({ onGameJoined }: ActiveGamesProps) {
           </div>
         </Card>
 
-        <Card className={cn("p-4 sm:p-5 flex-shrink-0 min-w-[180px] lg:min-w-0")}>
+        <Card
+          className={cn("p-4 sm:p-5 flex-shrink-0 min-w-[180px] lg:min-w-0")}
+        >
           <div className="flex items-center justify-between">
             <div className="space-y-1">
-              <p className="text-xs font-medium uppercase tracking-wide text-[color:var(--text-muted)] sm:text-sm">Chess</p>
+              <p className="text-xs font-medium uppercase tracking-wide text-[color:var(--text-muted)] sm:text-sm">
+                Chess
+              </p>
               <p className="text-2xl font-semibold text-[color:var(--text-primary)] sm:text-3xl">
                 {stats.waitingChess}
               </p>
@@ -352,17 +393,31 @@ export function ActiveGames({ onGameJoined }: ActiveGamesProps) {
           </div>
         </Card>
 
-        <Card className={cn("p-4 sm:p-5 flex-shrink-0 min-w-[180px] lg:min-w-0")}>
+        <Card
+          className={cn("p-4 sm:p-5 flex-shrink-0 min-w-[180px] lg:min-w-0")}
+        >
           <div className="flex items-center justify-between">
             <div className="space-y-1">
-              <p className="text-xs font-medium uppercase tracking-wide text-[color:var(--text-muted)] sm:text-sm">Total Staked</p>
+              <p className="text-xs font-medium uppercase tracking-wide text-[color:var(--text-muted)] sm:text-sm">
+                Total Staked
+              </p>
               <p className="text-2xl font-semibold text-[color:var(--text-primary)] sm:text-3xl">
                 ${(stats.totalStaked / 1_000_000).toFixed(0)}
               </p>
             </div>
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--btn-primary-bg)] text-[color:var(--surface-contrast)] shadow-soft sm:h-12 sm:w-12">
-              <svg className="h-5 w-5 sm:h-6 sm:w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              <svg
+                className="h-5 w-5 sm:h-6 sm:w-6"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                />
               </svg>
             </div>
           </div>
@@ -389,7 +444,7 @@ export function ActiveGames({ onGameJoined }: ActiveGamesProps) {
           <div className="flex items-center justify-between px-2">
             <p className="text-sm text-[color:var(--text-muted)]">
               {joinableCheckersGames.length > 0
-                ? `${joinableCheckersGames.length} checkers game${joinableCheckersGames.length > 1 ? 's' : ''} available to join`
+                ? `${joinableCheckersGames.length} checkers game${joinableCheckersGames.length > 1 ? "s" : ""} available to join`
                 : "No joinable checkers games right now"}
             </p>
             <div className="flex items-center gap-3">
@@ -419,7 +474,9 @@ export function ActiveGames({ onGameJoined }: ActiveGamesProps) {
                 <span
                   className={cn(
                     "h-2 w-2 rounded-full",
-                    isConnected ? "bg-[color:var(--success)] animate-pulse" : "bg-[color:var(--warning)]"
+                    isConnected
+                      ? "bg-[color:var(--success)] animate-pulse"
+                      : "bg-[color:var(--warning)]",
                   )}
                 />
                 {isConnected ? "Live" : "Syncing..."}
@@ -431,36 +488,40 @@ export function ActiveGames({ onGameJoined }: ActiveGamesProps) {
             <div className="space-y-3">
               <div className="bg-[color:var(--surface-muted)]/50 border border-[color:var(--card-border)] rounded-lg p-3">
                 <p className="text-xs text-[color:var(--text-secondary)]">
-                  ⚫ <strong>Checkers Discovery:</strong> Join any game below to accept their stake amount and rule type. Perfect for quick matches!
+                  ⚫ <strong>Checkers Discovery:</strong> Join any game below to
+                  accept their stake amount and rule type. Perfect for quick
+                  matches!
                 </p>
               </div>
               <div
                 ref={checkersParentRef}
                 className="max-h-[600px] overflow-auto"
                 style={{
-                  contain: 'strict',
+                  contain: "strict",
                 }}
               >
                 <div
                   style={{
                     height: `${checkersVirtualizer.getTotalSize()}px`,
-                    width: '100%',
-                    position: 'relative',
+                    width: "100%",
+                    position: "relative",
                   }}
                 >
                   {checkersVirtualizer.getVirtualItems().map((virtualItem) => (
                     <div
                       key={virtualItem.key}
                       style={{
-                        position: 'absolute',
+                        position: "absolute",
                         top: 0,
                         left: 0,
-                        width: '100%',
+                        width: "100%",
                         transform: `translateY(${virtualItem.start}px)`,
                       }}
                     >
                       <div className="pb-3">
-                        {renderJoinableGameCard(joinableCheckersGames[virtualItem.index])}
+                        {renderJoinableGameCard(
+                          joinableCheckersGames[virtualItem.index],
+                        )}
                       </div>
                     </div>
                   ))}
@@ -472,8 +533,13 @@ export function ActiveGames({ onGameJoined }: ActiveGamesProps) {
               <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[color:var(--btn-secondary-bg)]">
                 <span className="text-3xl">⚫</span>
               </div>
-              <p className="mb-1 text-lg font-semibold text-[color:var(--text-primary)]">No joinable checkers games</p>
-              <p className="text-sm text-[color:var(--text-muted)]">Create a new checkers game to add it to the pool, or check back soon!</p>
+              <p className="mb-1 text-lg font-semibold text-[color:var(--text-primary)]">
+                No joinable checkers games
+              </p>
+              <p className="text-sm text-[color:var(--text-muted)]">
+                Create a new checkers game to add it to the pool, or check back
+                soon!
+              </p>
             </Card>
           )}
         </TabsContent>
@@ -482,7 +548,7 @@ export function ActiveGames({ onGameJoined }: ActiveGamesProps) {
           <div className="flex items-center justify-between px-2">
             <p className="text-sm text-[color:var(--text-muted)]">
               {joinableChessGames.length > 0
-                ? `${joinableChessGames.length} chess game${joinableChessGames.length > 1 ? 's' : ''} available to join`
+                ? `${joinableChessGames.length} chess game${joinableChessGames.length > 1 ? "s" : ""} available to join`
                 : "No joinable chess games right now"}
             </p>
             <div className="flex items-center gap-3">
@@ -512,7 +578,9 @@ export function ActiveGames({ onGameJoined }: ActiveGamesProps) {
                 <span
                   className={cn(
                     "h-2 w-2 rounded-full",
-                    isConnected ? "bg-[color:var(--success)] animate-pulse" : "bg-[color:var(--warning)]"
+                    isConnected
+                      ? "bg-[color:var(--success)] animate-pulse"
+                      : "bg-[color:var(--warning)]",
                   )}
                 />
                 {isConnected ? "Live" : "Syncing..."}
@@ -524,36 +592,39 @@ export function ActiveGames({ onGameJoined }: ActiveGamesProps) {
             <div className="space-y-3">
               <div className="bg-[color:var(--surface-muted)]/50 border border-[color:var(--card-border)] rounded-lg p-3">
                 <p className="text-xs text-[color:var(--text-secondary)]">
-                  ♟️ <strong>Chess Discovery:</strong> Join any game below to accept their stake amount. All games use FIDE standard rules.
+                  ♟️ <strong>Chess Discovery:</strong> Join any game below to
+                  accept their stake amount. All games use FIDE standard rules.
                 </p>
               </div>
               <div
                 ref={chessParentRef}
                 className="max-h-[600px] overflow-auto"
                 style={{
-                  contain: 'strict',
+                  contain: "strict",
                 }}
               >
                 <div
                   style={{
                     height: `${chessVirtualizer.getTotalSize()}px`,
-                    width: '100%',
-                    position: 'relative',
+                    width: "100%",
+                    position: "relative",
                   }}
                 >
                   {chessVirtualizer.getVirtualItems().map((virtualItem) => (
                     <div
                       key={virtualItem.key}
                       style={{
-                        position: 'absolute',
+                        position: "absolute",
                         top: 0,
                         left: 0,
-                        width: '100%',
+                        width: "100%",
                         transform: `translateY(${virtualItem.start}px)`,
                       }}
                     >
                       <div className="pb-3">
-                        {renderJoinableGameCard(joinableChessGames[virtualItem.index])}
+                        {renderJoinableGameCard(
+                          joinableChessGames[virtualItem.index],
+                        )}
                       </div>
                     </div>
                   ))}
@@ -565,8 +636,13 @@ export function ActiveGames({ onGameJoined }: ActiveGamesProps) {
               <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[color:var(--btn-secondary-bg)]">
                 <span className="text-3xl">♟️</span>
               </div>
-              <p className="mb-1 text-lg font-semibold text-[color:var(--text-primary)]">No joinable chess games</p>
-              <p className="text-sm text-[color:var(--text-muted)]">Create a new chess game to add it to the pool, or check back soon!</p>
+              <p className="mb-1 text-lg font-semibold text-[color:var(--text-primary)]">
+                No joinable chess games
+              </p>
+              <p className="text-sm text-[color:var(--text-muted)]">
+                Create a new chess game to add it to the pool, or check back
+                soon!
+              </p>
             </Card>
           )}
         </TabsContent>

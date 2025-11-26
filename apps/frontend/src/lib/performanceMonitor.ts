@@ -9,14 +9,14 @@ interface PerformanceMetric {
   name: string;
   value: number;
   timestamp: number;
-  rating: 'good' | 'needs-improvement' | 'poor';
+  rating: "good" | "needs-improvement" | "poor";
 }
 
 interface GamePerformanceMetrics {
-  moveLatency: number[];      // Time from click to server response
-  renderTime: number[];        // Board render duration
-  socketLatency: number[];     // WebSocket round-trip time
-  memoryUsage: number[];       // JS heap size samples
+  moveLatency: number[]; // Time from click to server response
+  renderTime: number[]; // Board render duration
+  socketLatency: number[]; // WebSocket round-trip time
+  memoryUsage: number[]; // JS heap size samples
 }
 
 class PerformanceMonitor {
@@ -28,11 +28,11 @@ class PerformanceMonitor {
     memoryUsage: [],
   };
   private readonly MAX_SAMPLES = 100; // Keep last 100 samples
-  private isProduction = process.env.NODE_ENV === 'production';
+  private isProduction = process.env.NODE_ENV === "production";
 
   constructor() {
     // Only run in browser environment
-    if (typeof window === 'undefined') return;
+    if (typeof window === "undefined") return;
 
     this.initWebVitals();
     this.startMemoryMonitoring();
@@ -43,15 +43,15 @@ class PerformanceMonitor {
    */
   private initWebVitals() {
     // Dynamic import to avoid SSR issues
-    if (typeof window !== 'undefined' && 'PerformanceObserver' in window) {
+    if (typeof window !== "undefined" && "PerformanceObserver" in window) {
       // Track Largest Contentful Paint (LCP)
       try {
         const lcpObserver = new PerformanceObserver((list) => {
           const entries = list.getEntries();
           const lastEntry = entries[entries.length - 1] as any;
-          this.recordMetric('LCP', lastEntry.renderTime || lastEntry.loadTime);
+          this.recordMetric("LCP", lastEntry.renderTime || lastEntry.loadTime);
         });
-        lcpObserver.observe({ entryTypes: ['largest-contentful-paint'] });
+        lcpObserver.observe({ entryTypes: ["largest-contentful-paint"] });
       } catch (e) {
         // Observer not supported
       }
@@ -61,10 +61,10 @@ class PerformanceMonitor {
         const fidObserver = new PerformanceObserver((list) => {
           const entries = list.getEntries();
           entries.forEach((entry: any) => {
-            this.recordMetric('FID', entry.processingStart - entry.startTime);
+            this.recordMetric("FID", entry.processingStart - entry.startTime);
           });
         });
-        fidObserver.observe({ entryTypes: ['first-input'] });
+        fidObserver.observe({ entryTypes: ["first-input"] });
       } catch (e) {
         // Observer not supported
       }
@@ -79,9 +79,9 @@ class PerformanceMonitor {
               clsScore += entry.value;
             }
           });
-          this.recordMetric('CLS', clsScore);
+          this.recordMetric("CLS", clsScore);
         });
-        clsObserver.observe({ entryTypes: ['layout-shift'] });
+        clsObserver.observe({ entryTypes: ["layout-shift"] });
       } catch (e) {
         // Observer not supported
       }
@@ -92,14 +92,14 @@ class PerformanceMonitor {
    * Start monitoring memory usage
    */
   private startMemoryMonitoring() {
-    if (typeof window === 'undefined') return;
+    if (typeof window === "undefined") return;
 
     // Only track in development or with explicit opt-in
     if (!this.isProduction || (window as any).__ENABLE_PERF_MONITOR__) {
       setInterval(() => {
         if ((performance as any).memory) {
           const memUsage = (performance as any).memory.usedJSHeapSize / 1048576; // Convert to MB
-          this.addGameMetric('memoryUsage', memUsage);
+          this.addGameMetric("memoryUsage", memUsage);
         }
       }, 10000); // Sample every 10 seconds
     }
@@ -133,22 +133,25 @@ class PerformanceMonitor {
   /**
    * Rate a metric as good, needs-improvement, or poor based on Web Vitals thresholds
    */
-  private rateMetric(name: string, value: number): 'good' | 'needs-improvement' | 'poor' {
+  private rateMetric(
+    name: string,
+    value: number,
+  ): "good" | "needs-improvement" | "poor" {
     const thresholds: Record<string, [number, number]> = {
-      'LCP': [2500, 4000],      // Largest Contentful Paint
-      'FID': [100, 300],         // First Input Delay
-      'CLS': [0.1, 0.25],        // Cumulative Layout Shift
-      'FCP': [1800, 3000],       // First Contentful Paint
-      'TTFB': [800, 1800],       // Time to First Byte
-      'moveLatency': [100, 300], // Custom: Move response time
-      'renderTime': [16, 50],    // Custom: Frame budget (16ms = 60fps)
-      'socketLatency': [50, 150],// Custom: WebSocket RTT
+      LCP: [2500, 4000], // Largest Contentful Paint
+      FID: [100, 300], // First Input Delay
+      CLS: [0.1, 0.25], // Cumulative Layout Shift
+      FCP: [1800, 3000], // First Contentful Paint
+      TTFB: [800, 1800], // Time to First Byte
+      moveLatency: [100, 300], // Custom: Move response time
+      renderTime: [16, 50], // Custom: Frame budget (16ms = 60fps)
+      socketLatency: [50, 150], // Custom: WebSocket RTT
     };
 
     const [good, poor] = thresholds[name] || [100, 300];
-    if (value <= good) return 'good';
-    if (value <= poor) return 'needs-improvement';
-    return 'poor';
+    if (value <= good) return "good";
+    if (value <= poor) return "needs-improvement";
+    return "poor";
   }
 
   /**
@@ -156,24 +159,24 @@ class PerformanceMonitor {
    */
   public trackMoveLatency(startTime: number, endTime: number) {
     const latency = endTime - startTime;
-    this.addGameMetric('moveLatency', latency);
-    this.recordMetric('moveLatency', latency);
+    this.addGameMetric("moveLatency", latency);
+    this.recordMetric("moveLatency", latency);
   }
 
   /**
    * Track board render time
    */
   public trackRenderTime(duration: number) {
-    this.addGameMetric('renderTime', duration);
-    this.recordMetric('renderTime', duration);
+    this.addGameMetric("renderTime", duration);
+    this.recordMetric("renderTime", duration);
   }
 
   /**
    * Track WebSocket latency
    */
   public trackSocketLatency(latency: number) {
-    this.addGameMetric('socketLatency', latency);
-    this.recordMetric('socketLatency', latency);
+    this.addGameMetric("socketLatency", latency);
+    this.recordMetric("socketLatency", latency);
   }
 
   /**
@@ -208,11 +211,14 @@ class PerformanceMonitor {
       renderTime: calculateStats(this.gameMetrics.renderTime),
       socketLatency: calculateStats(this.gameMetrics.socketLatency),
       memoryUsage: calculateStats(this.gameMetrics.memoryUsage),
-      webVitals: this.metrics.reduce((acc, m) => {
-        if (!acc[m.name]) acc[m.name] = [];
-        acc[m.name].push(m.value);
-        return acc;
-      }, {} as Record<string, number[]>),
+      webVitals: this.metrics.reduce(
+        (acc, m) => {
+          if (!acc[m.name]) acc[m.name] = [];
+          acc[m.name].push(m.value);
+          return acc;
+        },
+        {} as Record<string, number[]>,
+      ),
     };
   }
 
@@ -223,11 +229,23 @@ class PerformanceMonitor {
     if (this.isProduction) return;
 
     const stats = this.getStats();
-    console.group('🎮 Game Performance Report');
-    console.log('Move Latency:', `${stats.moveLatency.avg.toFixed(2)}ms avg, ${stats.moveLatency.p95.toFixed(2)}ms p95`);
-    console.log('Render Time:', `${stats.renderTime.avg.toFixed(2)}ms avg, ${stats.renderTime.p95.toFixed(2)}ms p95`);
-    console.log('Socket Latency:', `${stats.socketLatency.avg.toFixed(2)}ms avg, ${stats.socketLatency.p95.toFixed(2)}ms p95`);
-    console.log('Memory Usage:', `${stats.memoryUsage.avg.toFixed(2)}MB avg, ${stats.memoryUsage.max.toFixed(2)}MB max`);
+    console.group("🎮 Game Performance Report");
+    console.log(
+      "Move Latency:",
+      `${stats.moveLatency.avg.toFixed(2)}ms avg, ${stats.moveLatency.p95.toFixed(2)}ms p95`,
+    );
+    console.log(
+      "Render Time:",
+      `${stats.renderTime.avg.toFixed(2)}ms avg, ${stats.renderTime.p95.toFixed(2)}ms p95`,
+    );
+    console.log(
+      "Socket Latency:",
+      `${stats.socketLatency.avg.toFixed(2)}ms avg, ${stats.socketLatency.p95.toFixed(2)}ms p95`,
+    );
+    console.log(
+      "Memory Usage:",
+      `${stats.memoryUsage.avg.toFixed(2)}MB avg, ${stats.memoryUsage.max.toFixed(2)}MB max`,
+    );
     console.groupEnd();
   }
 
@@ -249,6 +267,6 @@ class PerformanceMonitor {
 export const performanceMonitor = new PerformanceMonitor();
 
 // Expose to window for debugging
-if (typeof window !== 'undefined') {
+if (typeof window !== "undefined") {
   (window as any).__perfMonitor__ = performanceMonitor;
 }

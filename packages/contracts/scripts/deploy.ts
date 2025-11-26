@@ -5,7 +5,7 @@ dotenv.config();
 
 /**
  * Deploy CheckersEscrowV4 with 4-role architecture
- * 
+ *
  * NOTE: This script is for reference only. The contract has already been deployed via Remix IDE.
  * If you need to redeploy, ensure you have all 4 wallet addresses configured.
  */
@@ -13,7 +13,10 @@ async function main() {
   const [deployer] = await ethers.getSigners();
 
   console.log("Deploying CheckersEscrowV4 with account:", deployer.address);
-  console.log("Account balance:", (await ethers.provider.getBalance(deployer.address)).toString());
+  console.log(
+    "Account balance:",
+    (await ethers.provider.getBalance(deployer.address)).toString(),
+  );
 
   // Get environment variables for 4 role addresses
   const ADMIN_ADDRESS = process.env.ADMIN_ADDRESS;
@@ -50,7 +53,7 @@ async function main() {
     ADMIN_ADDRESS,
     SIGNER_ADDRESS,
     RELAYER_ADDRESS,
-    FEE_COLLECTOR_ADDRESS
+    FEE_COLLECTOR_ADDRESS,
   );
 
   await escrow.waitForDeployment();
@@ -85,7 +88,9 @@ async function main() {
   await escrow.deploymentTransaction()?.wait(5);
 
   console.log("\n🔍 To verify on Basescan, run:");
-  console.log(`npx hardhat verify --network baseSepolia ${escrowAddress} ${ADMIN_ADDRESS} ${SIGNER_ADDRESS} ${RELAYER_ADDRESS} ${FEE_COLLECTOR_ADDRESS}`);
+  console.log(
+    `npx hardhat verify --network baseSepolia ${escrowAddress} ${ADMIN_ADDRESS} ${SIGNER_ADDRESS} ${RELAYER_ADDRESS} ${FEE_COLLECTOR_ADDRESS}`,
+  );
 }
 
 main()

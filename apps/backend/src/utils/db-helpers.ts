@@ -15,15 +15,15 @@ import { logger } from "./logger";
 export async function withTimeout<T>(
   queryFn: () => Promise<T>,
   timeoutMs: number = 5000,
-  operation: string = "Database query"
+  operation: string = "Database query",
 ): Promise<T> {
   return Promise.race([
     queryFn(),
     new Promise<T>((_, reject) =>
       setTimeout(
         () => reject(new Error(`${operation} timed out after ${timeoutMs}ms`)),
-        timeoutMs
-      )
+        timeoutMs,
+      ),
     ),
   ]);
 }
@@ -70,9 +70,7 @@ function isRetryableError(error: unknown, retryableErrors: string[]): boolean {
   const errorCode = (error as { code?: string }).code;
 
   return retryableErrors.some(
-    (retryable) =>
-      errorMessage.includes(retryable) ||
-      errorCode === retryable
+    (retryable) => errorMessage.includes(retryable) || errorCode === retryable,
   );
 }
 
@@ -94,7 +92,7 @@ function sleep(ms: number): Promise<void> {
 export async function withRetry<T>(
   queryFn: () => Promise<T>,
   config: RetryConfig = {},
-  operation: string = "Database query"
+  operation: string = "Database query",
 ): Promise<T> {
   const {
     maxAttempts,
@@ -123,7 +121,7 @@ export async function withRetry<T>(
       if (attempt === maxAttempts) {
         logger.error(
           `${operation} failed after ${maxAttempts} attempts:`,
-          error
+          error,
         );
         throw error;
       }
@@ -131,7 +129,7 @@ export async function withRetry<T>(
       // Log retry attempt
       logger.warn(
         `${operation} failed (attempt ${attempt}/${maxAttempts}), retrying in ${delayMs}ms:`,
-        error
+        error,
       );
 
       // Wait before retry
@@ -158,12 +156,12 @@ export async function withTimeoutAndRetry<T>(
   queryFn: () => Promise<T>,
   timeoutMs: number = 5000,
   retryConfig: RetryConfig = {},
-  operation: string = "Database query"
+  operation: string = "Database query",
 ): Promise<T> {
   return withRetry(
     () => withTimeout(queryFn, timeoutMs, operation),
     retryConfig,
-    operation
+    operation,
   );
 }
 
@@ -171,9 +169,9 @@ export async function withTimeoutAndRetry<T>(
  * Health check for database connection
  * @returns true if database is reachable, false otherwise
  */
-export async function checkDatabaseHealth(
-  db: { execute: (sql: unknown) => Promise<unknown> }
-): Promise<boolean> {
+export async function checkDatabaseHealth(db: {
+  execute: (sql: unknown) => Promise<unknown>;
+}): Promise<boolean> {
   try {
     await withTimeout(
       async () => {
@@ -181,7 +179,7 @@ export async function checkDatabaseHealth(
         await db.execute({ sql: "SELECT 1" });
       },
       3000,
-      "Database health check"
+      "Database health check",
     );
     return true;
   } catch (error) {

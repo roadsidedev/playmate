@@ -25,7 +25,21 @@ import { SettlementButton } from "./SettlementButton";
 import { useExistingSocket } from "@/lib/useSocket";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { AlertCircle, Crown, DoorOpen, Loader2, MessageCircle, Pause, Play, Trophy, WifiOff, X, Check, Equal, RotateCcw } from "lucide-react";
+import {
+  AlertCircle,
+  Crown,
+  DoorOpen,
+  Loader2,
+  MessageCircle,
+  Pause,
+  Play,
+  Trophy,
+  WifiOff,
+  X,
+  Check,
+  Equal,
+  RotateCcw,
+} from "lucide-react";
 import { gameStateCache } from "@/lib/gameStateCache";
 import { performanceMonitor } from "@/lib/performanceMonitor";
 
@@ -53,13 +67,20 @@ type GameWithPlayers = Game & {
   turn_time_remaining_seconds?: number | null;
 };
 
-export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameStateChange }: GameRoomProps) {
+export function GameRoom({
+  gameId,
+  onBack,
+  onGameCreated,
+  onCompetitiveGameStateChange,
+}: GameRoomProps) {
   const { socket, isConnected } = useExistingSocket();
   const { address } = useAccount();
 
   // PERFORMANCE: Group related state to reduce re-renders
   const [game, setGame] = useState<GameWithPlayers | null>(null);
-  const [boardState, setBoardState] = useState<BoardState | ChessBoardState | null>(null);
+  const [boardState, setBoardState] = useState<
+    BoardState | ChessBoardState | null
+  >(null);
 
   // Determine if this is a chess game
   const isChessGame = useMemo(() => {
@@ -77,11 +98,14 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
   const [opponentConnected, setOpponentConnected] = useState<boolean>(true);
   const [lastMove, setLastMove] = useState<Move | null>(null);
   const [showForfeitDialog, setShowForfeitDialog] = useState<boolean>(false);
-  const [activeCapturePosition, setActiveCapturePosition] = useState<Position | null>(null);
+  const [activeCapturePosition, setActiveCapturePosition] =
+    useState<Position | null>(null);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [isChatOpen, setIsChatOpen] = useState<boolean>(false);
   const [unreadChatCount, setUnreadChatCount] = useState<number>(0);
-  const [rematchRequestedBy, setRematchRequestedBy] = useState<string | null>(null);
+  const [rematchRequestedBy, setRematchRequestedBy] = useState<string | null>(
+    null,
+  );
 
   const gameRef = useRef<GameWithPlayers | null>(null);
   const fetchAttemptsRef = useRef<number>(0);
@@ -98,57 +122,68 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
   // Use ref for applyGameSnapshot to prevent effect re-runs
   const applyGameSnapshotRef = useRef<(snapshot: GameWithPlayers) => void>();
 
-  const applyGameSnapshot = useCallback((snapshot: GameWithPlayers) => {
-    setGame((prev) => {
-      const merged: GameWithPlayers = {
-        ...(prev ?? {}),
-        ...snapshot,
-        player1_wallet_address:
-          snapshot.player1_wallet_address ?? prev?.player1_wallet_address ?? null,
-        player2_wallet_address:
-          snapshot.player2_wallet_address ?? prev?.player2_wallet_address ?? null,
-        player1_farcaster_id:
-          snapshot.player1_farcaster_id ?? prev?.player1_farcaster_id ?? null,
-        player2_farcaster_id:
-          snapshot.player2_farcaster_id ?? prev?.player2_farcaster_id ?? null,
-        turn_time_limit_seconds:
-          snapshot.turn_time_limit_seconds ?? prev?.turn_time_limit_seconds ?? null,
-        turn_time_remaining_seconds:
-          snapshot.turn_time_remaining_seconds ?? prev?.turn_time_remaining_seconds ?? null,
-      };
+  const applyGameSnapshot = useCallback(
+    (snapshot: GameWithPlayers) => {
+      setGame((prev) => {
+        const merged: GameWithPlayers = {
+          ...(prev ?? {}),
+          ...snapshot,
+          player1_wallet_address:
+            snapshot.player1_wallet_address ??
+            prev?.player1_wallet_address ??
+            null,
+          player2_wallet_address:
+            snapshot.player2_wallet_address ??
+            prev?.player2_wallet_address ??
+            null,
+          player1_farcaster_id:
+            snapshot.player1_farcaster_id ?? prev?.player1_farcaster_id ?? null,
+          player2_farcaster_id:
+            snapshot.player2_farcaster_id ?? prev?.player2_farcaster_id ?? null,
+          turn_time_limit_seconds:
+            snapshot.turn_time_limit_seconds ??
+            prev?.turn_time_limit_seconds ??
+            null,
+          turn_time_remaining_seconds:
+            snapshot.turn_time_remaining_seconds ??
+            prev?.turn_time_remaining_seconds ??
+            null,
+        };
 
-      gameRef.current = merged;
-      return merged;
-    });
-
-    if (snapshot.board_state) {
-      setBoardState(snapshot.board_state as BoardState);
-    }
-
-    if (snapshot.current_turn) {
-      setCurrentTurn(snapshot.current_turn as PlayerColor);
-    }
-
-    if (snapshot.status) {
-      setGameStatus(snapshot.status as GameStatus);
-    }
-
-    setWinner(snapshot.winner_id || null);
-
-    // Track active capture position for multi-jump captures
-    setActiveCapturePosition(snapshot.active_capture_position || null);
-
-    // Cache game state for network resilience
-    if (snapshot.board_state && snapshot.current_turn) {
-      gameStateCache.saveState(snapshot.id, {
-        game: snapshot,
-        boardState: snapshot.board_state as BoardState,
-        currentTurn: snapshot.current_turn as PlayerColor,
-        lastUpdated: Date.now(),
-        moveSequence: moveSequence,
+        gameRef.current = merged;
+        return merged;
       });
-    }
-  }, [moveSequence]);
+
+      if (snapshot.board_state) {
+        setBoardState(snapshot.board_state as BoardState);
+      }
+
+      if (snapshot.current_turn) {
+        setCurrentTurn(snapshot.current_turn as PlayerColor);
+      }
+
+      if (snapshot.status) {
+        setGameStatus(snapshot.status as GameStatus);
+      }
+
+      setWinner(snapshot.winner_id || null);
+
+      // Track active capture position for multi-jump captures
+      setActiveCapturePosition(snapshot.active_capture_position || null);
+
+      // Cache game state for network resilience
+      if (snapshot.board_state && snapshot.current_turn) {
+        gameStateCache.saveState(snapshot.id, {
+          game: snapshot,
+          boardState: snapshot.board_state as BoardState,
+          currentTurn: snapshot.current_turn as PlayerColor,
+          lastUpdated: Date.now(),
+          moveSequence: moveSequence,
+        });
+      }
+    },
+    [moveSequence],
+  );
 
   // Update ref when callback changes
   useEffect(() => {
@@ -161,10 +196,15 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
     // Exponential backoff: prevent rapid retries
     const now = Date.now();
     const timeSinceLastFetch = now - lastFetchTimeRef.current;
-    const minDelay = Math.min(1000 * Math.pow(2, fetchAttemptsRef.current), 5000); // Max 5s - improved responsiveness
+    const minDelay = Math.min(
+      1000 * Math.pow(2, fetchAttemptsRef.current),
+      5000,
+    ); // Max 5s - improved responsiveness
 
     if (timeSinceLastFetch < minDelay && fetchAttemptsRef.current > 0) {
-      console.log(`Waiting ${minDelay - timeSinceLastFetch}ms before next fetch attempt`);
+      console.log(
+        `Waiting ${minDelay - timeSinceLastFetch}ms before next fetch attempt`,
+      );
       return;
     }
 
@@ -216,7 +256,10 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
       // Reset fetch attempts on success
       fetchAttemptsRef.current = 0;
     } catch (err) {
-      console.error(`Error fetching game (attempt ${fetchAttemptsRef.current}/${MAX_FETCH_ATTEMPTS}):`, err);
+      console.error(
+        `Error fetching game (attempt ${fetchAttemptsRef.current}/${MAX_FETCH_ATTEMPTS}):`,
+        err,
+      );
 
       const cached = gameStateCache.getState(gameId);
       if (cached) {
@@ -225,9 +268,13 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
         setBoardState(cached.boardState);
         setCurrentTurn(cached.currentTurn);
         setMoveSequence(cached.moveSequence);
-        setError(`Connection issue (attempt ${fetchAttemptsRef.current}/${MAX_FETCH_ATTEMPTS}). Using cached data.`);
+        setError(
+          `Connection issue (attempt ${fetchAttemptsRef.current}/${MAX_FETCH_ATTEMPTS}). Using cached data.`,
+        );
       } else {
-        setError(`Failed to load game (attempt ${fetchAttemptsRef.current}/${MAX_FETCH_ATTEMPTS})`);
+        setError(
+          `Failed to load game (attempt ${fetchAttemptsRef.current}/${MAX_FETCH_ATTEMPTS})`,
+        );
       }
     } finally {
       setIsFetching(false);
@@ -244,7 +291,9 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
   // Reset fetch attempts when socket reconnects successfully
   useEffect(() => {
     if (isConnected && fetchAttemptsRef.current > 0) {
-      console.log(`Socket reconnected, resetting fetch attempts (was ${fetchAttemptsRef.current})`);
+      console.log(
+        `Socket reconnected, resetting fetch attempts (was ${fetchAttemptsRef.current})`,
+      );
       fetchAttemptsRef.current = 0;
       lastFetchTimeRef.current = 0;
       setError(""); // Clear any error messages
@@ -298,17 +347,29 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
       const snapshot: GameWithPlayers = {
         ...incomingWithExtras,
         player1_wallet_address:
-          incomingWithExtras.player1_wallet_address ?? current?.player1_wallet_address ?? null,
+          incomingWithExtras.player1_wallet_address ??
+          current?.player1_wallet_address ??
+          null,
         player2_wallet_address:
-          incomingWithExtras.player2_wallet_address ?? current?.player2_wallet_address ?? null,
+          incomingWithExtras.player2_wallet_address ??
+          current?.player2_wallet_address ??
+          null,
         player1_farcaster_id:
-          incomingWithExtras.player1_farcaster_id ?? current?.player1_farcaster_id ?? null,
+          incomingWithExtras.player1_farcaster_id ??
+          current?.player1_farcaster_id ??
+          null,
         player2_farcaster_id:
-          incomingWithExtras.player2_farcaster_id ?? current?.player2_farcaster_id ?? null,
+          incomingWithExtras.player2_farcaster_id ??
+          current?.player2_farcaster_id ??
+          null,
         turn_time_limit_seconds:
-          incomingWithExtras.turn_time_limit_seconds ?? current?.turn_time_limit_seconds ?? null,
+          incomingWithExtras.turn_time_limit_seconds ??
+          current?.turn_time_limit_seconds ??
+          null,
         turn_time_remaining_seconds:
-          incomingWithExtras.turn_time_remaining_seconds ?? current?.turn_time_remaining_seconds ?? null,
+          incomingWithExtras.turn_time_remaining_seconds ??
+          current?.turn_time_remaining_seconds ??
+          null,
       };
 
       // Use ref to avoid dependency on applyGameSnapshot
@@ -335,7 +396,10 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
       // PERFORMANCE: Track move latency
       if (moveStartTimeRef.current > 0) {
         const latency = Date.now() - moveStartTimeRef.current;
-        performanceMonitor.trackMoveLatency(moveStartTimeRef.current, Date.now());
+        performanceMonitor.trackMoveLatency(
+          moveStartTimeRef.current,
+          Date.now(),
+        );
         moveStartTimeRef.current = 0;
       }
 
@@ -344,26 +408,32 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
         setGame((prev) =>
           prev
             ? {
-              ...prev,
-              board_state: moveData.board_state_after as BoardState,
-              current_turn:
-                moveData.player_color === PlayerColor.RED ? PlayerColor.BLACK : PlayerColor.RED,
-            }
-            : prev
+                ...prev,
+                board_state: moveData.board_state_after as BoardState,
+                current_turn:
+                  moveData.player_color === PlayerColor.RED
+                    ? PlayerColor.BLACK
+                    : PlayerColor.RED,
+              }
+            : prev,
         );
         if (gameRef.current) {
           gameRef.current = {
             ...gameRef.current,
             board_state: moveData.board_state_after as BoardState,
             current_turn:
-              moveData.player_color === PlayerColor.RED ? PlayerColor.BLACK : PlayerColor.RED,
+              moveData.player_color === PlayerColor.RED
+                ? PlayerColor.BLACK
+                : PlayerColor.RED,
           };
         }
       }
       setCurrentTurn(
-        moveData.player_color === PlayerColor.RED ? PlayerColor.BLACK : PlayerColor.RED
+        moveData.player_color === PlayerColor.RED
+          ? PlayerColor.BLACK
+          : PlayerColor.RED,
       );
-      setMoveSequence(prev => prev + 1);
+      setMoveSequence((prev) => prev + 1);
 
       // Track the last move so both players can see which piece was moved
       setLastMove(moveData.move);
@@ -395,7 +465,10 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
       setGameStatus(GameStatus.PLAYING);
     };
 
-    const handleDrawOffered = (data: { game_id: string; offered_by: string }) => {
+    const handleDrawOffered = (data: {
+      game_id: string;
+      offered_by: string;
+    }) => {
       setDrawOfferedBy(data.offered_by);
       console.log(`Draw offered by ${data.offered_by}`);
     };
@@ -438,7 +511,12 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
       }
     };
 
-    const handleRematchRequested = (data: { game_id: string; requested_by: string; rule_type: string; stake: string }) => {
+    const handleRematchRequested = (data: {
+      game_id: string;
+      requested_by: string;
+      rule_type: string;
+      stake: string;
+    }) => {
       console.log(`🔄 Rematch requested by ${data.requested_by}`);
       setRematchRequestedBy(data.requested_by);
     };
@@ -460,24 +538,24 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
 
     // Define event-handler mapping
     const eventHandlers: Record<string, (...args: any[]) => void> = {
-      "game_joined": handleGameJoined,
-      "game_matched": handleGameMatched,
-      "game_started": handleGameStarted,
-      "move_made": handleMoveMade,
-      "invalid_move": handleInvalidMove,
-      "game_ended": handleGameEnded,
-      "game_paused": handleGamePaused,
-      "game_resumed": handleGameResumed,
-      "draw_offered": handleDrawOffered,
-      "draw_accepted": handleDrawAccepted,
-      "draw_declined": handleDrawDeclined,
-      "rematch_requested": handleRematchRequested,
-      "rematch_accepted": handleRematchAccepted,
-      "rematch_declined": handleRematchDeclined,
-      "player_disconnected": handlePlayerDisconnected,
-      "player_reconnected": handlePlayerReconnected,
-      "chat_message": handleChatMessage,
-      "error": handleSocketError,
+      game_joined: handleGameJoined,
+      game_matched: handleGameMatched,
+      game_started: handleGameStarted,
+      move_made: handleMoveMade,
+      invalid_move: handleInvalidMove,
+      game_ended: handleGameEnded,
+      game_paused: handleGamePaused,
+      game_resumed: handleGameResumed,
+      draw_offered: handleDrawOffered,
+      draw_accepted: handleDrawAccepted,
+      draw_declined: handleDrawDeclined,
+      rematch_requested: handleRematchRequested,
+      rematch_accepted: handleRematchAccepted,
+      rematch_declined: handleRematchDeclined,
+      player_disconnected: handlePlayerDisconnected,
+      player_reconnected: handlePlayerReconnected,
+      chat_message: handleChatMessage,
+      error: handleSocketError,
     };
 
     // Remove existing listeners first to prevent duplicates during rapid reconnection
@@ -533,7 +611,7 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
 
       return true;
     },
-    [socket, isConnected, playerColor, pendingMove, gameId]
+    [socket, isConnected, playerColor, pendingMove, gameId],
   );
 
   const handlePauseGame = useCallback(() => {
@@ -578,7 +656,11 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
 
   const handleExitMatch = () => {
     // For competitive games in active play, show forfeit warning
-    if (game && game.game_mode === GameMode.COMPETITIVE && gameStatus === GameStatus.PLAYING) {
+    if (
+      game &&
+      game.game_mode === GameMode.COMPETITIVE &&
+      gameStatus === GameStatus.PLAYING
+    ) {
       setShowForfeitDialog(true);
       return;
     }
@@ -622,7 +704,9 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
 
   const handleReplay = useCallback(() => {
     if (!socket || !isConnected) {
-      setError("Not connected to server. Please check your connection and try again.");
+      setError(
+        "Not connected to server. Please check your connection and try again.",
+      );
       return;
     }
 
@@ -637,7 +721,9 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
     }
 
     const isPracticeMode = game.game_mode === GameMode.FREE_PLAY;
-    const isCompletedCompetitiveGame = game.game_mode === GameMode.COMPETITIVE && gameStatus === GameStatus.COMPLETED;
+    const isCompletedCompetitiveGame =
+      game.game_mode === GameMode.COMPETITIVE &&
+      gameStatus === GameStatus.COMPLETED;
 
     if (isCompletedCompetitiveGame) {
       // For completed competitive games: request rematch with same opponent
@@ -656,14 +742,18 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
         if (onGameCreated) {
           onGameCreated(newGame.id);
         } else {
-          console.warn("No onGameCreated callback provided, returning to lobby");
+          console.warn(
+            "No onGameCreated callback provided, returning to lobby",
+          );
           onBack();
         }
       };
 
       const handleReplayError = (err: any) => {
         if (timeoutId) clearTimeout(timeoutId);
-        setError(err.message || "Failed to create replay game. Please try again.");
+        setError(
+          err.message || "Failed to create replay game. Please try again.",
+        );
         console.error("Replay error:", err);
       };
 
@@ -677,7 +767,9 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
 
       const timeoutId = setTimeout(() => {
         cleanupListeners();
-        setError("Server took too long to respond. Please try again or check your connection.");
+        setError(
+          "Server took too long to respond. Please try again or check your connection.",
+        );
         console.error("Replay timeout: no response from server");
       }, 30000); // 30 second timeout - accommodates DB pool contention and rate limiting
 
@@ -697,7 +789,17 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
         ai_difficulty: game.ai_difficulty || undefined,
       });
     }
-  }, [socket, isConnected, game, gameId, gameStatus, address, onGameCreated, onBack, pendingMove]);
+  }, [
+    socket,
+    isConnected,
+    game,
+    gameId,
+    gameStatus,
+    address,
+    onGameCreated,
+    onBack,
+    pendingMove,
+  ]);
 
   // Track active competitive game state for navigation protection
   useEffect(() => {
@@ -741,26 +843,30 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
     if (!game || !boardState || !playerColor) return null;
 
     const isMyTurn = currentTurn === playerColor;
-    const playerUserId = playerColor === PlayerColor.RED ? game.player1_id : game.player2_id;
+    const playerUserId =
+      playerColor === PlayerColor.RED ? game.player1_id : game.player2_id;
     const didIWin = playerUserId ? winner === playerUserId : false;
     const isRedPlayer = playerColor === PlayerColor.RED;
     const isFreePlay = game.game_mode === GameMode.FREE_PLAY;
     const isAIOpponent = isFreePlay && playerColor === PlayerColor.RED;
     const myColorLabel = isRedPlayer ? "Red" : "Blue";
     const rawStake = Number(game.stake);
-    const prizeAmount = Number.isFinite(rawStake) ? (rawStake * 2 * 0.995) / 1_000_000 : 0;
+    const prizeAmount = Number.isFinite(rawStake)
+      ? (rawStake * 2 * 0.995) / 1_000_000
+      : 0;
 
-    const turnIndicatorText = gameStatus === GameStatus.COMPLETED
-      ? winner === null
-        ? "Match complete — Draw"
-        : didIWin
-          ? "Match complete — You won!"
-          : "Match complete — Opponent takes it"
-      : isMyTurn
-        ? `Your move (${myColorLabel})`
-        : isAIOpponent && gameStatus === GameStatus.PLAYING
-          ? "AI is planning its move"
-          : "Opponent's move";
+    const turnIndicatorText =
+      gameStatus === GameStatus.COMPLETED
+        ? winner === null
+          ? "Match complete — Draw"
+          : didIWin
+            ? "Match complete — You won!"
+            : "Match complete — Opponent takes it"
+        : isMyTurn
+          ? `Your move (${myColorLabel})`
+          : isAIOpponent && gameStatus === GameStatus.PLAYING
+            ? "AI is planning its move"
+            : "Opponent's move";
 
     return {
       isMyTurn,
@@ -782,8 +888,12 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
           <div className="flex flex-col items-center gap-4">
             <Loader2 className="h-10 w-10 animate-spin text-[color:var(--primary)]" />
             <div className="space-y-1">
-              <p className="text-xl font-semibold text-[color:var(--text-primary)]">Loading match</p>
-              <p className="text-sm text-[color:var(--text-muted)]">Fetching the latest board state…</p>
+              <p className="text-xl font-semibold text-[color:var(--text-primary)]">
+                Loading match
+              </p>
+              <p className="text-sm text-[color:var(--text-muted)]">
+                Fetching the latest board state…
+              </p>
             </div>
           </div>
         </div>
@@ -791,7 +901,17 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
     );
   }
 
-  const { isMyTurn, playerUserId, didIWin, isRedPlayer, isFreePlay, isAIOpponent, myColorLabel, prizeAmount, turnIndicatorText } = gameData;
+  const {
+    isMyTurn,
+    playerUserId,
+    didIWin,
+    isRedPlayer,
+    isFreePlay,
+    isAIOpponent,
+    myColorLabel,
+    prizeAmount,
+    turnIndicatorText,
+  } = gameData;
 
   return (
     <div className="min-h-screen bg-[color:var(--bg-primary)] pb-20 md:pb-20">
@@ -814,14 +934,16 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
           </div>
         )}
 
-        {!isFreePlay && !opponentConnected && gameStatus === GameStatus.PLAYING && (
-          <div className="w-full max-w-2xl rounded-2xl border border-[color:var(--muted)]/40 bg-[color:var(--card)] px-4 py-3 text-sm font-medium text-[color:var(--text-muted)]">
-            <div className="flex items-center gap-2">
-              <WifiOff className="h-4 w-4" />
-              <span>Opponent disconnected — waiting for reconnection…</span>
+        {!isFreePlay &&
+          !opponentConnected &&
+          gameStatus === GameStatus.PLAYING && (
+            <div className="w-full max-w-2xl rounded-2xl border border-[color:var(--muted)]/40 bg-[color:var(--card)] px-4 py-3 text-sm font-medium text-[color:var(--text-muted)]">
+              <div className="flex items-center gap-2">
+                <WifiOff className="h-4 w-4" />
+                <span>Opponent disconnected — waiting for reconnection…</span>
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
         {/* Desktop: Buttons side by side */}
         <div className="hidden md:flex w-full max-w-2xl items-center justify-between gap-3">
@@ -834,9 +956,11 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
                 ? "border-[color:var(--warning)]/50 bg-[color:var(--warning)]/20 text-[color:var(--warning)]"
                 : isMyTurn && gameStatus === GameStatus.PLAYING
                   ? "border-[color:var(--primary)]/50 bg-[color:var(--primary)]/20 text-[color:var(--primary)] animate-pulse shadow-[color:var(--primary)]/30"
-                  : isAIOpponent && !isMyTurn && gameStatus === GameStatus.PLAYING
+                  : isAIOpponent &&
+                      !isMyTurn &&
+                      gameStatus === GameStatus.PLAYING
                     ? "border-[color:var(--secondary)]/50 bg-[color:var(--secondary)]/20 text-[color:var(--secondary)] animate-pulse shadow-[color:var(--secondary)]/30"
-                    : "border-[color:var(--border)] bg-[color:var(--muted)]/30 text-[color:var(--muted-foreground)]"
+                    : "border-[color:var(--border)] bg-[color:var(--muted)]/30 text-[color:var(--muted-foreground)]",
             )}
             disabled
             title={turnIndicatorText}
@@ -863,7 +987,9 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
               variant="ghost"
               className="flex items-center justify-center gap-2 rounded-2xl border border-[color:var(--border)] bg-[color:var(--card)] px-6 py-4 text-sm font-semibold text-[color:var(--primary)] shadow-lg transition hover:bg-[color:var(--primary)]/10 min-w-[160px]"
               onClick={handleReplay}
-              title={isFreePlay ? "Restart practice" : "Replay with same settings"}
+              title={
+                isFreePlay ? "Restart practice" : "Replay with same settings"
+              }
               aria-label={isFreePlay ? "Restart practice" : "Replay match"}
             >
               <RotateCcw className="h-5 w-5" />
@@ -898,56 +1024,61 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
           ) : null}
 
           {/* Draw Offer UI - Only for competitive mode */}
-          {game && game.game_mode !== GameMode.FREE_PLAY && gameStatus === GameStatus.PLAYING && (
-            <>
-              {drawOfferedBy && drawOfferedBy !== game.player1_id && drawOfferedBy !== game.player2_id ? null : drawOfferedBy && drawOfferedBy !== address ? (
-                // Opponent offered draw - show accept/decline
-                <div className="flex items-center gap-2">
+          {game &&
+            game.game_mode !== GameMode.FREE_PLAY &&
+            gameStatus === GameStatus.PLAYING && (
+              <>
+                {drawOfferedBy &&
+                drawOfferedBy !== game.player1_id &&
+                drawOfferedBy !== game.player2_id ? null : drawOfferedBy &&
+                  drawOfferedBy !== address ? (
+                  // Opponent offered draw - show accept/decline
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="flex items-center justify-center gap-2 rounded-2xl border border-[color:var(--success)] bg-[color:var(--success)]/10 px-6 py-4 text-sm font-semibold text-[color:var(--success)] shadow-lg transition hover:bg-[color:var(--success)]/20"
+                      onClick={handleAcceptDraw}
+                      title="Accept draw offer"
+                      aria-label="Accept draw offer"
+                    >
+                      <Check className="h-5 w-5" />
+                      <span>Accept Draw</span>
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="flex items-center justify-center gap-2 rounded-2xl border border-[color:var(--destructive)] bg-[color:var(--destructive)]/10 px-6 py-4 text-sm font-semibold text-[color:var(--destructive)] shadow-lg transition hover:bg-[color:var(--destructive)]/20"
+                      onClick={handleDeclineDraw}
+                      title="Decline draw offer"
+                      aria-label="Decline draw offer"
+                    >
+                      <X className="h-5 w-5" />
+                      <span>Decline</span>
+                    </Button>
+                  </div>
+                ) : drawOfferedBy ? (
+                  // You offered draw - waiting for response
+                  <div className="flex items-center justify-center gap-2 rounded-2xl border border-[color:var(--muted)] bg-[color:var(--muted)]/20 px-6 py-4 text-sm font-semibold text-[color:var(--muted-foreground)] shadow-lg min-w-[160px]">
+                    <Equal className="h-5 w-5" />
+                    <span>Draw Offered</span>
+                  </div>
+                ) : (
+                  // No draw offer - show offer button
                   <Button
                     type="button"
                     variant="ghost"
-                    className="flex items-center justify-center gap-2 rounded-2xl border border-[color:var(--success)] bg-[color:var(--success)]/10 px-6 py-4 text-sm font-semibold text-[color:var(--success)] shadow-lg transition hover:bg-[color:var(--success)]/20"
-                    onClick={handleAcceptDraw}
-                    title="Accept draw offer"
-                    aria-label="Accept draw offer"
+                    className="flex items-center justify-center gap-2 rounded-2xl border border-[color:var(--border)] bg-[color:var(--card)] px-6 py-4 text-sm font-semibold text-[color:var(--text-secondary)] shadow-lg transition hover:bg-[color:var(--muted)]/20 min-w-[160px]"
+                    onClick={handleOfferDraw}
+                    title="Offer draw"
+                    aria-label="Offer draw"
                   >
-                    <Check className="h-5 w-5" />
-                    <span>Accept Draw</span>
+                    <Equal className="h-5 w-5" />
+                    <span>Offer Draw</span>
                   </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    className="flex items-center justify-center gap-2 rounded-2xl border border-[color:var(--destructive)] bg-[color:var(--destructive)]/10 px-6 py-4 text-sm font-semibold text-[color:var(--destructive)] shadow-lg transition hover:bg-[color:var(--destructive)]/20"
-                    onClick={handleDeclineDraw}
-                    title="Decline draw offer"
-                    aria-label="Decline draw offer"
-                  >
-                    <X className="h-5 w-5" />
-                    <span>Decline</span>
-                  </Button>
-                </div>
-              ) : drawOfferedBy ? (
-                // You offered draw - waiting for response
-                <div className="flex items-center justify-center gap-2 rounded-2xl border border-[color:var(--muted)] bg-[color:var(--muted)]/20 px-6 py-4 text-sm font-semibold text-[color:var(--muted-foreground)] shadow-lg min-w-[160px]">
-                  <Equal className="h-5 w-5" />
-                  <span>Draw Offered</span>
-                </div>
-              ) : (
-                // No draw offer - show offer button
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="flex items-center justify-center gap-2 rounded-2xl border border-[color:var(--border)] bg-[color:var(--card)] px-6 py-4 text-sm font-semibold text-[color:var(--text-secondary)] shadow-lg transition hover:bg-[color:var(--muted)]/20 min-w-[160px]"
-                  onClick={handleOfferDraw}
-                  title="Offer draw"
-                  aria-label="Offer draw"
-                >
-                  <Equal className="h-5 w-5" />
-                  <span>Offer Draw</span>
-                </Button>
-              )}
-            </>
-          )}
+                )}
+              </>
+            )}
 
           <Button
             type="button"
@@ -973,9 +1104,11 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
                 ? "border-[color:var(--warning)]/50 bg-[color:var(--warning)]/20 text-[color:var(--warning)]"
                 : isMyTurn && gameStatus === GameStatus.PLAYING
                   ? "border-[color:var(--primary)]/50 bg-[color:var(--primary)]/20 text-[color:var(--primary)] animate-pulse shadow-[color:var(--primary)]/30"
-                  : isAIOpponent && !isMyTurn && gameStatus === GameStatus.PLAYING
+                  : isAIOpponent &&
+                      !isMyTurn &&
+                      gameStatus === GameStatus.PLAYING
                     ? "border-[color:var(--secondary)]/50 bg-[color:var(--secondary)]/20 text-[color:var(--secondary)] animate-pulse shadow-[color:var(--secondary)]/30"
-                    : "border-[color:var(--border)] bg-[color:var(--muted)]/30 text-[color:var(--muted-foreground)]"
+                    : "border-[color:var(--border)] bg-[color:var(--muted)]/30 text-[color:var(--muted-foreground)]",
             )}
             disabled
             title={turnIndicatorText}
@@ -1002,7 +1135,9 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
               variant="ghost"
               className="flex items-center justify-center gap-2 rounded-2xl border border-[color:var(--border)] bg-[color:var(--card)] px-4 py-4 text-sm font-semibold text-[color:var(--primary)] shadow-lg transition hover:bg-[color:var(--primary)]/10"
               onClick={handleReplay}
-              title={isFreePlay ? "Restart practice" : "Replay with same settings"}
+              title={
+                isFreePlay ? "Restart practice" : "Replay with same settings"
+              }
               aria-label={isFreePlay ? "Restart practice" : "Replay match"}
             >
               <RotateCcw className="h-5 w-5" />
@@ -1013,8 +1148,11 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
         {/* Game board container with chat button */}
         <div className="relative w-full max-w-[min(96vw,512px)] md:max-w-2xl overflow-visible">
           <div className="rounded-2xl md:rounded-3xl border border-[color:var(--card-border)]/40 bg-[color:var(--card)] p-1 md:p-6 shadow-[0_20px_50px_rgba(0,0,0,0.12)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.5)]">
-            {boardState && game && currentTurn && playerColor && (
-              isChessGame ? (
+            {boardState &&
+              game &&
+              currentTurn &&
+              playerColor &&
+              (isChessGame ? (
                 <ChessBoard
                   boardState={boardState as ChessBoardState}
                   currentTurn={currentTurn}
@@ -1070,36 +1208,40 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
                     }
                   }}
                 />
-              )
-            )}
+              ))}
           </div>
 
           {/* Chat Toggle Button - Positioned below mobile control buttons */}
-          {game && game.game_mode === GameMode.COMPETITIVE && address && !isChatOpen && (
-            <Button
-              type="button"
-              variant="ghost"
-              className={cn(
-                "absolute z-40 flex items-center justify-center rounded-2xl border border-[color:var(--border)] bg-[color:var(--card)] shadow-lg transition hover:bg-[color:var(--primary)]/10",
-                "bottom-[-180px] right-4",
-                "h-12 w-12 md:h-auto md:w-auto md:px-6 md:py-4 md:gap-2 md:bottom-[-60px] md:right-0"
-              )}
-              onClick={() => {
-                setIsChatOpen(true);
-                setUnreadChatCount(0);
-              }}
-              title="Open chat"
-              aria-label="Open chat"
-            >
-              <MessageCircle className="h-5 w-5 text-[color:var(--primary)]" />
-              <span className="hidden md:inline text-sm font-semibold text-[color:var(--primary)]">Chat</span>
-              {unreadChatCount > 0 && (
-                <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-xs font-bold text-white shadow-lg animate-pulse">
-                  {unreadChatCount > 9 ? "9+" : unreadChatCount}
+          {game &&
+            game.game_mode === GameMode.COMPETITIVE &&
+            address &&
+            !isChatOpen && (
+              <Button
+                type="button"
+                variant="ghost"
+                className={cn(
+                  "absolute z-40 flex items-center justify-center rounded-2xl border border-[color:var(--border)] bg-[color:var(--card)] shadow-lg transition hover:bg-[color:var(--primary)]/10",
+                  "bottom-[-180px] right-4",
+                  "h-12 w-12 md:h-auto md:w-auto md:px-6 md:py-4 md:gap-2 md:bottom-[-60px] md:right-0",
+                )}
+                onClick={() => {
+                  setIsChatOpen(true);
+                  setUnreadChatCount(0);
+                }}
+                title="Open chat"
+                aria-label="Open chat"
+              >
+                <MessageCircle className="h-5 w-5 text-[color:var(--primary)]" />
+                <span className="hidden md:inline text-sm font-semibold text-[color:var(--primary)]">
+                  Chat
                 </span>
-              )}
-            </Button>
-          )}
+                {unreadChatCount > 0 && (
+                  <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-xs font-bold text-white shadow-lg animate-pulse">
+                    {unreadChatCount > 9 ? "9+" : unreadChatCount}
+                  </span>
+                )}
+              </Button>
+            )}
         </div>
 
         {/* Mobile: Control buttons at bottom - reorganized for better fit */}
@@ -1146,56 +1288,61 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
           </div>
 
           {/* Row 2: Draw Offer UI - Only for competitive mode */}
-          {game && game.game_mode !== GameMode.FREE_PLAY && gameStatus === GameStatus.PLAYING && (
-            <div className="flex gap-3">
-              {drawOfferedBy && drawOfferedBy !== game.player1_id && drawOfferedBy !== game.player2_id ? null : drawOfferedBy && drawOfferedBy !== address ? (
-                // Opponent offered draw - show accept/decline
-                <>
+          {game &&
+            game.game_mode !== GameMode.FREE_PLAY &&
+            gameStatus === GameStatus.PLAYING && (
+              <div className="flex gap-3">
+                {drawOfferedBy &&
+                drawOfferedBy !== game.player1_id &&
+                drawOfferedBy !== game.player2_id ? null : drawOfferedBy &&
+                  drawOfferedBy !== address ? (
+                  // Opponent offered draw - show accept/decline
+                  <>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="flex flex-1 items-center justify-center gap-2 rounded-2xl border border-[color:var(--success)] bg-[color:var(--success)]/10 px-4 py-3 text-sm font-semibold text-[color:var(--success)] shadow-lg transition hover:bg-[color:var(--success)]/20"
+                      onClick={handleAcceptDraw}
+                      title="Accept draw offer"
+                      aria-label="Accept draw offer"
+                    >
+                      <Check className="h-5 w-5" />
+                      <span>Accept</span>
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="flex flex-1 items-center justify-center gap-2 rounded-2xl border border-[color:var(--destructive)] bg-[color:var(--destructive)]/10 px-4 py-3 text-sm font-semibold text-[color:var(--destructive)] shadow-lg transition hover:bg-[color:var(--destructive)]/20"
+                      onClick={handleDeclineDraw}
+                      title="Decline draw offer"
+                      aria-label="Decline draw offer"
+                    >
+                      <X className="h-5 w-5" />
+                      <span>Decline</span>
+                    </Button>
+                  </>
+                ) : drawOfferedBy ? (
+                  // You offered draw - waiting for response
+                  <div className="flex flex-1 items-center justify-center gap-2 rounded-2xl border border-[color:var(--muted)] bg-[color:var(--muted)]/20 px-4 py-3 text-sm font-semibold text-[color:var(--muted-foreground)] shadow-lg">
+                    <Equal className="h-5 w-5" />
+                    <span>Draw Offered</span>
+                  </div>
+                ) : (
+                  // No draw offer - show offer button
                   <Button
                     type="button"
                     variant="ghost"
-                    className="flex flex-1 items-center justify-center gap-2 rounded-2xl border border-[color:var(--success)] bg-[color:var(--success)]/10 px-4 py-3 text-sm font-semibold text-[color:var(--success)] shadow-lg transition hover:bg-[color:var(--success)]/20"
-                    onClick={handleAcceptDraw}
-                    title="Accept draw offer"
-                    aria-label="Accept draw offer"
+                    className="flex flex-1 items-center justify-center gap-2 rounded-2xl border border-[color:var(--border)] bg-[color:var(--card)] px-4 py-3 text-sm font-semibold text-[color:var(--text-secondary)] shadow-lg transition hover:bg-[color:var(--muted)]/20"
+                    onClick={handleOfferDraw}
+                    title="Offer draw"
+                    aria-label="Offer draw"
                   >
-                    <Check className="h-5 w-5" />
-                    <span>Accept</span>
+                    <Equal className="h-5 w-5" />
+                    <span>Draw</span>
                   </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    className="flex flex-1 items-center justify-center gap-2 rounded-2xl border border-[color:var(--destructive)] bg-[color:var(--destructive)]/10 px-4 py-3 text-sm font-semibold text-[color:var(--destructive)] shadow-lg transition hover:bg-[color:var(--destructive)]/20"
-                    onClick={handleDeclineDraw}
-                    title="Decline draw offer"
-                    aria-label="Decline draw offer"
-                  >
-                    <X className="h-5 w-5" />
-                    <span>Decline</span>
-                  </Button>
-                </>
-              ) : drawOfferedBy ? (
-                // You offered draw - waiting for response
-                <div className="flex flex-1 items-center justify-center gap-2 rounded-2xl border border-[color:var(--muted)] bg-[color:var(--muted)]/20 px-4 py-3 text-sm font-semibold text-[color:var(--muted-foreground)] shadow-lg">
-                  <Equal className="h-5 w-5" />
-                  <span>Draw Offered</span>
-                </div>
-              ) : (
-                // No draw offer - show offer button
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="flex flex-1 items-center justify-center gap-2 rounded-2xl border border-[color:var(--border)] bg-[color:var(--card)] px-4 py-3 text-sm font-semibold text-[color:var(--text-secondary)] shadow-lg transition hover:bg-[color:var(--muted)]/20"
-                  onClick={handleOfferDraw}
-                  title="Offer draw"
-                  aria-label="Offer draw"
-                >
-                  <Equal className="h-5 w-5" />
-                  <span>Draw</span>
-                </Button>
-              )}
-            </div>
-          )}
+                )}
+              </div>
+            )}
         </div>
       </div>
 
@@ -1211,7 +1358,9 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
                 ) : (
                   <Crown className="h-7 w-7 text-[color:var(--primary)]" />
                 )}
-                <span>{winner === null ? "Draw" : didIWin ? "Victory" : "Good Game"}</span>
+                <span>
+                  {winner === null ? "Draw" : didIWin ? "Victory" : "Good Game"}
+                </span>
               </div>
               <p className="text-sm text-[color:var(--text-secondary)]">
                 {winner === null
@@ -1234,18 +1383,18 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
                     gameId={game.contract_game_id}
                     winner={
                       winner === null
-                        ? 'draw'
+                        ? "draw"
                         : didIWin
                           ? playerColor === PlayerColor.RED
-                            ? 'host'
-                            : 'opponent'
+                            ? "host"
+                            : "opponent"
                           : playerColor === PlayerColor.RED
-                            ? 'opponent'
-                            : 'host'
+                            ? "opponent"
+                            : "host"
                     }
                     isWinner={didIWin}
                     onSuccess={() => {
-                      console.log('Game settled successfully!');
+                      console.log("Game settled successfully!");
                     }}
                   />
                 </div>
@@ -1282,7 +1431,9 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
                 <span>Forfeit Game?</span>
               </div>
               <p className="text-sm text-[color:var(--text-secondary)]">
-                Exiting this competitive game will result in an automatic forfeit. Your opponent will be declared the winner and will receive your stake.
+                Exiting this competitive game will result in an automatic
+                forfeit. Your opponent will be declared the winner and will
+                receive your stake.
               </p>
               <p className="text-sm font-semibold text-[color:var(--text-primary)]">
                 Are you sure you want to forfeit?
@@ -1309,75 +1460,88 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
       )}
 
       {/* Rematch Request Dialog */}
-      {rematchRequestedBy && rematchRequestedBy !== address && gameStatus === GameStatus.COMPLETED && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[color:var(--bg-overlay)] p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-[32px] border border-[color:var(--primary)]/40 bg-[color:var(--card)] px-6 py-8 text-center shadow-[0_35px_80px_rgba(0,0,0,0.3)]">
-            <div className="space-y-4">
-              <div className="flex items-center justify-center gap-3 text-2xl font-semibold text-[color:var(--primary)]">
-                <RotateCcw className="h-7 w-7" />
-                <span>Rematch Request</span>
-              </div>
-              <p className="text-sm text-[color:var(--text-secondary)]">
-                Your opponent wants a rematch with the same rules and stake. Do you accept?
-              </p>
-              {game && (
-                <div className="rounded-2xl bg-[color:var(--muted)]/30 p-3 text-sm">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[color:var(--text-muted)]">Rule Type:</span>
-                    <span className="font-semibold text-[color:var(--text-primary)] uppercase">{game.rule_type}</span>
-                  </div>
-                  <div className="flex items-center justify-between mt-2">
-                    <span className="text-[color:var(--text-muted)]">Stake:</span>
-                    <span className="font-semibold text-[color:var(--text-primary)]">${(Number(game.stake) / 1_000_000).toFixed(2)} USDC</span>
-                  </div>
+      {rematchRequestedBy &&
+        rematchRequestedBy !== address &&
+        gameStatus === GameStatus.COMPLETED && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-[color:var(--bg-overlay)] p-4 backdrop-blur-sm">
+            <div className="w-full max-w-md rounded-[32px] border border-[color:var(--primary)]/40 bg-[color:var(--card)] px-6 py-8 text-center shadow-[0_35px_80px_rgba(0,0,0,0.3)]">
+              <div className="space-y-4">
+                <div className="flex items-center justify-center gap-3 text-2xl font-semibold text-[color:var(--primary)]">
+                  <RotateCcw className="h-7 w-7" />
+                  <span>Rematch Request</span>
                 </div>
-              )}
-              <div className="flex gap-3">
-                <Button
-                  variant="outline"
-                  className="flex-1 rounded-3xl py-4 text-base font-semibold"
-                  onClick={handleDeclineRematch}
-                >
-                  Decline
-                </Button>
-                <Button
-                  className="flex-1 rounded-3xl py-4 text-base font-semibold"
-                  onClick={handleAcceptRematch}
-                >
-                  Accept Rematch
-                </Button>
+                <p className="text-sm text-[color:var(--text-secondary)]">
+                  Your opponent wants a rematch with the same rules and stake.
+                  Do you accept?
+                </p>
+                {game && (
+                  <div className="rounded-2xl bg-[color:var(--muted)]/30 p-3 text-sm">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[color:var(--text-muted)]">
+                        Rule Type:
+                      </span>
+                      <span className="font-semibold text-[color:var(--text-primary)] uppercase">
+                        {game.rule_type}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between mt-2">
+                      <span className="text-[color:var(--text-muted)]">
+                        Stake:
+                      </span>
+                      <span className="font-semibold text-[color:var(--text-primary)]">
+                        ${(Number(game.stake) / 1_000_000).toFixed(2)} USDC
+                      </span>
+                    </div>
+                  </div>
+                )}
+                <div className="flex gap-3">
+                  <Button
+                    variant="outline"
+                    className="flex-1 rounded-3xl py-4 text-base font-semibold"
+                    onClick={handleDeclineRematch}
+                  >
+                    Decline
+                  </Button>
+                  <Button
+                    className="flex-1 rounded-3xl py-4 text-base font-semibold"
+                    onClick={handleAcceptRematch}
+                  >
+                    Accept Rematch
+                  </Button>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
 
       {/* Waiting for Rematch Response */}
-      {rematchRequestedBy && rematchRequestedBy === address && gameStatus === GameStatus.COMPLETED && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[color:var(--bg-overlay)] p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-[32px] border border-[color:var(--card-border)] bg-[color:var(--card)] px-6 py-8 text-center shadow-[0_35px_80px_rgba(0,0,0,0.3)]">
-            <div className="space-y-4">
-              <div className="flex items-center justify-center gap-3 text-2xl font-semibold text-[color:var(--text-primary)]">
-                <Loader2 className="h-7 w-7 animate-spin text-[color:var(--primary)]" />
-                <span>Waiting for Opponent</span>
+      {rematchRequestedBy &&
+        rematchRequestedBy === address &&
+        gameStatus === GameStatus.COMPLETED && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-[color:var(--bg-overlay)] p-4 backdrop-blur-sm">
+            <div className="w-full max-w-md rounded-[32px] border border-[color:var(--card-border)] bg-[color:var(--card)] px-6 py-8 text-center shadow-[0_35px_80px_rgba(0,0,0,0.3)]">
+              <div className="space-y-4">
+                <div className="flex items-center justify-center gap-3 text-2xl font-semibold text-[color:var(--text-primary)]">
+                  <Loader2 className="h-7 w-7 animate-spin text-[color:var(--primary)]" />
+                  <span>Waiting for Opponent</span>
+                </div>
+                <p className="text-sm text-[color:var(--text-secondary)]">
+                  Rematch request sent. Waiting for your opponent to accept...
+                </p>
+                <Button
+                  variant="outline"
+                  className="w-full rounded-3xl py-4 text-base font-semibold"
+                  onClick={() => {
+                    setRematchRequestedBy(null);
+                    handleExitMatch();
+                  }}
+                >
+                  Cancel & Return to Lobby
+                </Button>
               </div>
-              <p className="text-sm text-[color:var(--text-secondary)]">
-                Rematch request sent. Waiting for your opponent to accept...
-              </p>
-              <Button
-                variant="outline"
-                className="w-full rounded-3xl py-4 text-base font-semibold"
-                onClick={() => {
-                  setRematchRequestedBy(null);
-                  handleExitMatch();
-                }}
-              >
-                Cancel & Return to Lobby
-              </Button>
             </div>
           </div>
-        </div>
-      )}
+        )}
 
       {/* Chat Panel - Only for competitive mode */}
       {game && game.game_mode === GameMode.COMPETITIVE && address && (

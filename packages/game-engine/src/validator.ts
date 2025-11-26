@@ -29,13 +29,16 @@ export class MoveValidator {
     board: BoardState,
     move: Move,
     playerColor: PlayerColor,
-    activeCapturePosition: Position | null = null
+    activeCapturePosition: Position | null = null,
   ): ValidMove {
     const piece = getPieceAt(board, move.from);
 
     // If there's an active capture position, the move MUST be from that position
     if (activeCapturePosition) {
-      if (move.from.row !== activeCapturePosition.row || move.from.col !== activeCapturePosition.col) {
+      if (
+        move.from.row !== activeCapturePosition.row ||
+        move.from.col !== activeCapturePosition.col
+      ) {
         return {
           move,
           isValid: false,
@@ -77,7 +80,11 @@ export class MoveValidator {
     const isLikelyCapture = move.captures && move.captures.length > 0;
     if (!isLikelyCapture) {
       const allowOrthogonal = this.config.allowOrthogonalMovement;
-      const coordValidation = validateMoveCoordinates(move, board.boardSize, allowOrthogonal);
+      const coordValidation = validateMoveCoordinates(
+        move,
+        board.boardSize,
+        allowOrthogonal,
+      );
       if (!coordValidation.isValid) {
         return {
           move,
@@ -116,7 +123,9 @@ export class MoveValidator {
     } else if (distance > 1) {
       // Check if there are pieces between from and to
       const betweenPositions = getPositionsBetween(move.from, move.to);
-      isCapture = betweenPositions.some(pos => getPieceAt(board, pos) !== null);
+      isCapture = betweenPositions.some(
+        (pos) => getPieceAt(board, pos) !== null,
+      );
     }
 
     if (isCapture) {
@@ -129,7 +138,7 @@ export class MoveValidator {
             board,
             move,
             piece,
-            playerColor
+            playerColor,
           );
 
           if (isValidPath) {
@@ -149,7 +158,7 @@ export class MoveValidator {
           piece,
           move.from,
           move.to,
-          playerColor
+          playerColor,
         );
 
         if (captureResult) {
@@ -171,7 +180,8 @@ export class MoveValidator {
         return {
           move,
           isValid: false,
-          reason: "Must complete multi-jump capture sequence before making other moves",
+          reason:
+            "Must complete multi-jump capture sequence before making other moves",
         };
       }
       return this.validateSimpleMove(board, move, piece, activeCapturePosition);
@@ -187,7 +197,7 @@ export class MoveValidator {
     board: BoardState,
     move: Move,
     piece: any,
-    playerColor: PlayerColor
+    playerColor: PlayerColor,
   ): boolean {
     if (!move.captures || move.captures.length === 0) {
       return false;
@@ -201,7 +211,7 @@ export class MoveValidator {
     for (let i = 0; i < move.captures.length; i++) {
       const capturePos = move.captures[i];
       const isLastCapture = i === move.captures.length - 1;
-      
+
       // Check if captured piece exists and is opponent
       const capturedPiece = getPieceAt(currentBoard, capturePos);
       if (!capturedPiece || capturedPiece.color === playerColor) {
@@ -243,8 +253,10 @@ export class MoveValidator {
 
           // Verify move.to is on same diagonal beyond captured piece
           const directionToLanding = getDirection(capturePos, move.to);
-          if (directionToLanding.rowDir !== directionToCapture.rowDir ||
-              directionToLanding.colDir !== directionToCapture.colDir) {
+          if (
+            directionToLanding.rowDir !== directionToCapture.rowDir ||
+            directionToLanding.colDir !== directionToCapture.colDir
+          ) {
             return false;
           }
 
@@ -270,7 +282,10 @@ export class MoveValidator {
             return false;
           }
 
-          if (move.to.row !== expectedLanding.row || move.to.col !== expectedLanding.col) {
+          if (
+            move.to.row !== expectedLanding.row ||
+            move.to.col !== expectedLanding.col
+          ) {
             return false;
           }
         }
@@ -294,12 +309,12 @@ export class MoveValidator {
             if (!getPieceAt(currentBoard, testPos)) {
               // Check if we can reach the next capture from here
               const directionToNext = getDirection(testPos, nextCapturePos);
-              
+
               if (this.isValidDirection(directionToNext)) {
                 // Check if path to next capture is clear
                 const pathToNext = getPositionsBetween(testPos, nextCapturePos);
                 let pathClear = true;
-                
+
                 for (const pos of pathToNext) {
                   if (getPieceAt(currentBoard, pos)) {
                     pathClear = false;
@@ -346,7 +361,11 @@ export class MoveValidator {
 
       // Check for promotion after landing
       if (currentPieceType === PieceType.REGULAR) {
-        const tempPiece = { color: playerColor, type: PieceType.REGULAR, position: currentPos };
+        const tempPiece = {
+          color: playerColor,
+          type: PieceType.REGULAR,
+          position: currentPos,
+        };
         if (shouldPromoteToKing(tempPiece, board.boardSize)) {
           currentPieceType = PieceType.KING;
         }
@@ -357,21 +376,22 @@ export class MoveValidator {
     return currentPos.row === move.to.row && currentPos.col === move.to.col;
   }
 
-
   /**
    * Helper to check if two positions are on the same diagonal
    */
   private isOnSameDiagonal(
     from: Position,
     to: Position,
-    direction: { rowDir: number; colDir: number }
+    direction: { rowDir: number; colDir: number },
   ): boolean {
     const rowDiff = to.row - from.row;
     const colDiff = to.col - from.col;
 
     // Must move in the same direction
-    if (Math.sign(rowDiff) !== Math.sign(direction.rowDir) ||
-        Math.sign(colDiff) !== Math.sign(direction.colDir)) {
+    if (
+      Math.sign(rowDiff) !== Math.sign(direction.rowDir) ||
+      Math.sign(colDiff) !== Math.sign(direction.colDir)
+    ) {
       return false;
     }
 
@@ -386,7 +406,7 @@ export class MoveValidator {
     board: BoardState,
     move: Move,
     piece: any,
-    activeCapturePosition: Position | null = null
+    activeCapturePosition: Position | null = null,
   ): ValidMove {
     const distance = getDistance(move.from, move.to);
     const direction = getDirection(move.from, move.to);
@@ -479,7 +499,7 @@ export class MoveValidator {
   private validateCaptureMove(
     board: BoardState,
     move: Move,
-    piece: any
+    piece: any,
   ): ValidMove {
     // OPTIMIZATION: If client provided captures array, validate those directly
     // This is much faster than computing captures from scratch
@@ -575,9 +595,11 @@ export class MoveValidator {
     rowDir: number;
     colDir: number;
   }): boolean {
-    const isDiagonal = Math.abs(direction.rowDir) === 1 && Math.abs(direction.colDir) === 1;
-    const isOrthogonal = (Math.abs(direction.rowDir) === 1 && direction.colDir === 0) ||
-                         (direction.rowDir === 0 && Math.abs(direction.colDir) === 1);
+    const isDiagonal =
+      Math.abs(direction.rowDir) === 1 && Math.abs(direction.colDir) === 1;
+    const isOrthogonal =
+      (Math.abs(direction.rowDir) === 1 && direction.colDir === 0) ||
+      (direction.rowDir === 0 && Math.abs(direction.colDir) === 1);
 
     // Variants with orthogonal movement allowed (Turkish, International)
     // Allow BOTH diagonal and orthogonal movements
@@ -594,7 +616,7 @@ export class MoveValidator {
    */
   private isForwardMove(
     color: PlayerColor,
-    direction: { rowDir: number; colDir: number }
+    direction: { rowDir: number; colDir: number },
   ): boolean {
     if (color === PlayerColor.RED) {
       return direction.rowDir > 0;
@@ -608,7 +630,7 @@ export class MoveValidator {
    */
   private isValidTurkishMove(
     color: PlayerColor,
-    direction: { rowDir: number; colDir: number }
+    direction: { rowDir: number; colDir: number },
   ): boolean {
     // Sideways moves are always valid for Turkish men
     if (direction.rowDir === 0) {
@@ -630,7 +652,7 @@ export class MoveValidator {
    */
   private hasAvailableCaptures(
     board: BoardState,
-    playerColor: PlayerColor
+    playerColor: PlayerColor,
   ): boolean {
     const pieces = board.pieces.filter((p) => p.color === playerColor);
 
@@ -659,8 +681,12 @@ export class MoveValidator {
       // If mandatory MAXIMUM capture rule applies, return only longest sequences
       // International does NOT have this rule, so all capture sequences are valid
       if (this.config.mandatoryMaximumCapture && sequences.length > 0) {
-        const maxCaptures = Math.max(...sequences.map(s => s.captures?.length || 0));
-        return sequences.filter(s => (s.captures?.length || 0) === maxCaptures);
+        const maxCaptures = Math.max(
+          ...sequences.map((s) => s.captures?.length || 0),
+        );
+        return sequences.filter(
+          (s) => (s.captures?.length || 0) === maxCaptures,
+        );
       }
 
       return sequences;
@@ -708,7 +734,7 @@ export class MoveValidator {
     board: BoardState,
     piece: any,
     direction: { rowDir: number; colDir: number },
-    captures: Move[]
+    captures: Move[],
   ): void {
     let foundOpponent = false;
     let opponentPos: Position | null = null;
@@ -747,7 +773,7 @@ export class MoveValidator {
     board: BoardState,
     piece: any,
     direction: { rowDir: number; colDir: number },
-    captures: Move[]
+    captures: Move[],
   ): void {
     const jumpOver = {
       row: piece.position.row + direction.rowDir,
@@ -765,11 +791,7 @@ export class MoveValidator {
     const jumpOverPiece = getPieceAt(board, jumpOver);
     const landOnPiece = getPieceAt(board, landOn);
 
-    if (
-      jumpOverPiece &&
-      jumpOverPiece.color !== piece.color &&
-      !landOnPiece
-    ) {
+    if (jumpOverPiece && jumpOverPiece.color !== piece.color && !landOnPiece) {
       captures.push({
         from: piece.position,
         to: landOn,
@@ -784,7 +806,7 @@ export class MoveValidator {
   getAllLegalMoves(
     board: BoardState,
     position: Position,
-    playerColor: PlayerColor
+    playerColor: PlayerColor,
   ): Move[] {
     const piece = getPieceAt(board, position);
     if (!piece || piece.color !== playerColor) return [];
@@ -854,7 +876,7 @@ export class MoveValidator {
     piece: any,
     from: Position,
     to: Position,
-    playerColor: PlayerColor
+    playerColor: PlayerColor,
   ): Move | null {
     const MAX_DEPTH = 6; // Reduced from 10 for performance
     const startDist = Math.abs(from.row - to.row) + Math.abs(from.col - to.col);
@@ -866,19 +888,24 @@ export class MoveValidator {
       captureChain: Position[],
       currentPieceType: PieceType,
       capturedSet: Set<string>,
-      depth: number
+      depth: number,
     ): Move | null => {
       if (depth > MAX_DEPTH) return null;
 
       // OPTIMIZATION: Prune paths that are moving away from target
-      const currentDist = Math.abs(currentPos.row - to.row) + Math.abs(currentPos.col - to.col);
+      const currentDist =
+        Math.abs(currentPos.row - to.row) + Math.abs(currentPos.col - to.col);
       if (depth > 2 && currentDist > startDist * 1.5) {
         // If we're more than 50% farther from target than we started, prune this branch
         return null;
       }
 
       // Check if we reached the destination
-      if (currentPos.row === to.row && currentPos.col === to.col && captureChain.length > 0) {
+      if (
+        currentPos.row === to.row &&
+        currentPos.col === to.col &&
+        captureChain.length > 0
+      ) {
         return {
           from,
           to,
@@ -902,7 +929,7 @@ export class MoveValidator {
             capturedSet,
             from,
             depth,
-            dfs
+            dfs,
           );
           if (result) return result;
         } else {
@@ -918,7 +945,7 @@ export class MoveValidator {
             capturedSet,
             from,
             depth,
-            dfs
+            dfs,
           );
           if (result) return result;
         }
@@ -950,8 +977,8 @@ export class MoveValidator {
       chain: Position[],
       type: PieceType,
       captured: Set<string>,
-      depth: number
-    ) => Move | null
+      depth: number,
+    ) => Move | null,
   ): Move | null {
     let foundOpponent = false;
     let opponentPos: Position | null = null;
@@ -992,7 +1019,7 @@ export class MoveValidator {
 
     // OPTIMIZATION: Try target destination first if it's in the landing positions
     const targetIndex = landingPositions.findIndex(
-      pos => pos.row === targetDest.row && pos.col === targetDest.col
+      (pos) => pos.row === targetDest.row && pos.col === targetDest.col,
     );
 
     if (targetIndex !== -1) {
@@ -1002,8 +1029,10 @@ export class MoveValidator {
     } else {
       // OPTIMIZATION: Sort landing positions by distance to target (closest first)
       landingPositions.sort((a, b) => {
-        const distA = Math.abs(a.row - targetDest.row) + Math.abs(a.col - targetDest.col);
-        const distB = Math.abs(b.row - targetDest.row) + Math.abs(b.col - targetDest.col);
+        const distA =
+          Math.abs(a.row - targetDest.row) + Math.abs(a.col - targetDest.col);
+        const distB =
+          Math.abs(b.row - targetDest.row) + Math.abs(b.col - targetDest.col);
         return distA - distB;
       });
     }
@@ -1023,13 +1052,24 @@ export class MoveValidator {
     for (const landingPos of positionsToTry) {
       let newPieceType = pieceType;
       if (pieceType === PieceType.REGULAR) {
-        const tempPiece = { color: pieceColor, type: PieceType.REGULAR, position: landingPos };
+        const tempPiece = {
+          color: pieceColor,
+          type: PieceType.REGULAR,
+          position: landingPos,
+        };
         if (shouldPromoteToKing(tempPiece, board.boardSize)) {
           newPieceType = PieceType.KING;
         }
       }
 
-      const result = dfs(newBoard, landingPos, newCaptureChain, newPieceType, newCapturedSet, depth + 1);
+      const result = dfs(
+        newBoard,
+        landingPos,
+        newCaptureChain,
+        newPieceType,
+        newCapturedSet,
+        depth + 1,
+      );
       if (result) return result;
     }
 
@@ -1056,8 +1096,8 @@ export class MoveValidator {
       chain: Position[],
       type: PieceType,
       captured: Set<string>,
-      depth: number
-    ) => Move | null
+      depth: number,
+    ) => Move | null,
   ): Move | null {
     if (pieceType === PieceType.REGULAR) {
       // Special handling for Turkish checkers
@@ -1066,7 +1106,10 @@ export class MoveValidator {
           return null;
         }
       } else {
-        if (!this.config.menCaptureBackward && !this.isForwardMove(pieceColor, direction)) {
+        if (
+          !this.config.menCaptureBackward &&
+          !this.isForwardMove(pieceColor, direction)
+        ) {
           return null;
         }
       }
@@ -1103,13 +1146,24 @@ export class MoveValidator {
 
       let newPieceType = pieceType;
       if (pieceType === PieceType.REGULAR) {
-        const tempPiece = { color: pieceColor, type: PieceType.REGULAR, position: landOn };
+        const tempPiece = {
+          color: pieceColor,
+          type: PieceType.REGULAR,
+          position: landOn,
+        };
         if (shouldPromoteToKing(tempPiece, board.boardSize)) {
           newPieceType = PieceType.KING;
         }
       }
 
-      return dfs(newBoard, landOn, newCaptureChain, newPieceType, newCapturedSet, depth + 1);
+      return dfs(
+        newBoard,
+        landOn,
+        newCaptureChain,
+        newPieceType,
+        newCapturedSet,
+        depth + 1,
+      );
     }
 
     return null;
@@ -1121,7 +1175,7 @@ export class MoveValidator {
    */
   private findAllCaptureSequences(
     board: BoardState,
-    piece: { position: Position; color: PlayerColor; type: PieceType }
+    piece: { position: Position; color: PlayerColor; type: PieceType },
   ): Move[] {
     const allSequences: Move[] = [];
     const MAX_DEPTH = 8; // Prevent infinite recursion
@@ -1133,7 +1187,7 @@ export class MoveValidator {
       captureChain: Position[],
       currentPieceType: PieceType,
       capturedSet: Set<string>,
-      depth: number
+      depth: number,
     ) => {
       // Prevent infinite recursion and memory explosion
       if (depth > MAX_DEPTH || allSequences.length >= MAX_SEQUENCES) {
@@ -1156,7 +1210,7 @@ export class MoveValidator {
             capturedSet,
             allSequences,
             dfs,
-            depth
+            depth,
           );
         } else {
           // Regular piece or non-flying king: adjacent captures only
@@ -1170,7 +1224,7 @@ export class MoveValidator {
             capturedSet,
             allSequences,
             dfs,
-            depth
+            depth,
           );
         }
       }
@@ -1180,16 +1234,16 @@ export class MoveValidator {
 
       // For mandatory maximum capture (French rules): only save terminal sequences (no further captures possible)
       // For optional capture paths (International): save ALL sequences including intermediate positions
-      const shouldSaveSequence = captureChain.length > 0 && (
-        !this.config.mandatoryMaximumCapture || // Save all intermediate sequences
-        !foundNewCaptures // Save terminal sequence
-      );
+      const shouldSaveSequence =
+        captureChain.length > 0 &&
+        (!this.config.mandatoryMaximumCapture || // Save all intermediate sequences
+          !foundNewCaptures); // Save terminal sequence
 
       if (shouldSaveSequence) {
         // Check for duplicate before adding
-        const sequenceKey = `${currentPos.row},${currentPos.col}:${captureChain.map(c => `${c.row},${c.col}`).join('-')}`;
-        const isDuplicate = allSequences.some(seq => {
-          const seqKey = `${seq.to.row},${seq.to.col}:${(seq.captures || []).map(c => `${c.row},${c.col}`).join('-')}`;
+        const sequenceKey = `${currentPos.row},${currentPos.col}:${captureChain.map((c) => `${c.row},${c.col}`).join("-")}`;
+        const isDuplicate = allSequences.some((seq) => {
+          const seqKey = `${seq.to.row},${seq.to.col}:${(seq.captures || []).map((c) => `${c.row},${c.col}`).join("-")}`;
           return seqKey === sequenceKey;
         });
 
@@ -1227,9 +1281,9 @@ export class MoveValidator {
       chain: Position[],
       type: PieceType,
       capturedSet: Set<string>,
-      depth: number
+      depth: number,
     ) => void,
-    depth: number
+    depth: number,
   ): void {
     let foundOpponent = false;
     let opponentPos: Position | null = null;
@@ -1273,7 +1327,7 @@ export class MoveValidator {
           const tempPiece = {
             color: pieceColor,
             type: PieceType.REGULAR,
-            position: current
+            position: current,
           };
           if (shouldPromoteToKing(tempPiece, board.boardSize)) {
             newPieceType = PieceType.KING;
@@ -1281,7 +1335,14 @@ export class MoveValidator {
         }
 
         // Continue DFS from landing position (pass a copy to avoid mutation)
-        dfs(newBoard, { ...current }, newCaptureChain, newPieceType, newCapturedSet, depth + 1);
+        dfs(
+          newBoard,
+          { ...current },
+          newCaptureChain,
+          newPieceType,
+          newCapturedSet,
+          depth + 1,
+        );
       }
 
       current.row += direction.rowDir;
@@ -1307,9 +1368,9 @@ export class MoveValidator {
       chain: Position[],
       type: PieceType,
       capturedSet: Set<string>,
-      depth: number
+      depth: number,
     ) => void,
-    depth: number
+    depth: number,
   ): void {
     // Check if this direction is valid for non-king pieces
     if (pieceType === PieceType.REGULAR) {
@@ -1320,7 +1381,10 @@ export class MoveValidator {
         }
       } else {
         // Regular pieces can only capture in allowed directions
-        if (!this.config.menCaptureBackward && !this.isForwardMove(pieceColor, direction)) {
+        if (
+          !this.config.menCaptureBackward &&
+          !this.isForwardMove(pieceColor, direction)
+        ) {
           return;
         }
       }
@@ -1348,11 +1412,7 @@ export class MoveValidator {
       return;
     }
 
-    if (
-      jumpOverPiece &&
-      jumpOverPiece.color !== pieceColor &&
-      !landOnPiece
-    ) {
+    if (jumpOverPiece && jumpOverPiece.color !== pieceColor && !landOnPiece) {
       // Valid capture
       const newBoard = cloneBoard(board);
       removePieceAt(newBoard, jumpOver);
@@ -1367,7 +1427,7 @@ export class MoveValidator {
         const tempPiece = {
           color: pieceColor,
           type: PieceType.REGULAR,
-          position: landOn
+          position: landOn,
         };
         if (shouldPromoteToKing(tempPiece, board.boardSize)) {
           newPieceType = PieceType.KING;
@@ -1375,7 +1435,14 @@ export class MoveValidator {
       }
 
       // Continue DFS from landing position
-      dfs(newBoard, landOn, newCaptureChain, newPieceType, newCapturedSet, depth + 1);
+      dfs(
+        newBoard,
+        landOn,
+        newCaptureChain,
+        newPieceType,
+        newCapturedSet,
+        depth + 1,
+      );
     }
   }
 }

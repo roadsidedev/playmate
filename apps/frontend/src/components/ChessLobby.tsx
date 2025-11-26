@@ -6,7 +6,13 @@ import { MatchmakingType, RuleType } from "@onchain-checkers/shared-types";
 import { useExistingSocket } from "@/lib/useSocket";
 import { InviteCodeDisplay } from "./InviteCodeDisplay";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -27,12 +33,17 @@ export function ChessLobby({ onGameCreated, onGameJoined }: ChessLobbyProps) {
   const socketRef = useRef(socket);
   const [stake, setStake] = useState("10");
   const [isCustomStake, setIsCustomStake] = useState(false);
-  const [matchmakingType, setMatchmakingType] = useState<MatchmakingType>(MatchmakingType.AUTO);
+  const [matchmakingType, setMatchmakingType] = useState<MatchmakingType>(
+    MatchmakingType.AUTO,
+  );
   const [inviteCode, setInviteCode] = useState("");
   const [isCreating, setIsCreating] = useState(false);
   const [isJoining, setIsJoining] = useState(false);
   const [error, setError] = useState<string>("");
-  const [createdGame, setCreatedGame] = useState<{ id: string; invite_code?: string } | null>(null);
+  const [createdGame, setCreatedGame] = useState<{
+    id: string;
+    invite_code?: string;
+  } | null>(null);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -218,7 +229,9 @@ export function ChessLobby({ onGameCreated, onGameJoined }: ChessLobbyProps) {
                 }}
                 className={cn(
                   "font-semibold text-sm transition-all",
-                  !isCustomStake && parseFloat(stake) === amount && SOLID_SELECTED_BUTTON_CLASSES
+                  !isCustomStake &&
+                    parseFloat(stake) === amount &&
+                    SOLID_SELECTED_BUTTON_CLASSES,
                 )}
               >
                 ${amount}
@@ -259,7 +272,8 @@ export function ChessLobby({ onGameCreated, onGameJoined }: ChessLobbyProps) {
               onClick={() => setMatchmakingType(MatchmakingType.AUTO)}
               className={cn(
                 "h-auto flex-col gap-1 py-2.5 transition-all",
-                matchmakingType === MatchmakingType.AUTO && SOLID_SELECTED_BUTTON_CLASSES
+                matchmakingType === MatchmakingType.AUTO &&
+                  SOLID_SELECTED_BUTTON_CLASSES,
               )}
             >
               <Users className="h-4 w-4" />
@@ -271,7 +285,8 @@ export function ChessLobby({ onGameCreated, onGameJoined }: ChessLobbyProps) {
               onClick={() => setMatchmakingType(MatchmakingType.INVITE)}
               className={cn(
                 "h-auto flex-col gap-1 py-2.5 transition-all",
-                matchmakingType === MatchmakingType.INVITE && SOLID_SELECTED_BUTTON_CLASSES
+                matchmakingType === MatchmakingType.INVITE &&
+                  SOLID_SELECTED_BUTTON_CLASSES,
               )}
             >
               <UserPlus className="h-4 w-4" />
@@ -315,9 +330,10 @@ export function ChessLobby({ onGameCreated, onGameJoined }: ChessLobbyProps) {
             </Button>
           )}
 
-          {matchmakingType === MatchmakingType.INVITE && createdGame?.invite_code && (
-            <InviteCodeDisplay inviteCode={createdGame.invite_code} />
-          )}
+          {matchmakingType === MatchmakingType.INVITE &&
+            createdGame?.invite_code && (
+              <InviteCodeDisplay inviteCode={createdGame.invite_code} />
+            )}
         </CardContent>
       </Card>
 
@@ -331,7 +347,9 @@ export function ChessLobby({ onGameCreated, onGameJoined }: ChessLobbyProps) {
             <Input
               type="text"
               value={inviteCode}
-              onChange={(e) => setInviteCode(e.target.value.toUpperCase().slice(0, 8))}
+              onChange={(e) =>
+                setInviteCode(e.target.value.toUpperCase().slice(0, 8))
+              }
               placeholder="ABCD1234"
               maxLength={8}
               className="font-mono text-center tracking-wider uppercase h-9 text-sm"
@@ -342,7 +360,11 @@ export function ChessLobby({ onGameCreated, onGameJoined }: ChessLobbyProps) {
               size="sm"
               className="shrink-0"
             >
-              {isJoining ? <Loader2 className="h-4 w-4 animate-spin" /> : "Join"}
+              {isJoining ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                "Join"
+              )}
             </Button>
           </div>
         </CardContent>

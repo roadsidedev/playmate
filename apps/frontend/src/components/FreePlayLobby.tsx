@@ -1,13 +1,30 @@
 "use client";
 
 import { useState } from "react";
-import { AIDifficulty, GameMode, MatchmakingType, RuleType } from "@onchain-checkers/shared-types";
+import {
+  AIDifficulty,
+  GameMode,
+  MatchmakingType,
+  RuleType,
+} from "@onchain-checkers/shared-types";
 
 import { useExistingSocket } from "@/lib/useSocket";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
 interface FreePlayLobbyProps {
@@ -15,12 +32,42 @@ interface FreePlayLobbyProps {
 }
 
 const RULE_OPTIONS = [
-  { value: RuleType.INTERNATIONAL, name: "International", flag: "🌍", description: "10x10 board with flying kings" },
-  { value: RuleType.AMERICAN, name: "American", flag: "🇺🇸", description: "Classic 8x8 checkers" },
-  { value: RuleType.FRENCH, name: "French", flag: "🇫🇷", description: "10x10 board, French rules" },
-  { value: RuleType.BRAZILIAN, name: "Brazilian", flag: "🇧🇷", description: "8x8 board, Brazilian draughts" },
-  { value: RuleType.TURKISH, name: "Turkish", flag: "🇹🇷", description: "Horizontal and vertical moves" },
-  { value: RuleType.RUSSIAN, name: "Russian", flag: "🇷🇺", description: "8x8 board, shashki rules" },
+  {
+    value: RuleType.INTERNATIONAL,
+    name: "International",
+    flag: "🌍",
+    description: "10x10 board with flying kings",
+  },
+  {
+    value: RuleType.AMERICAN,
+    name: "American",
+    flag: "🇺🇸",
+    description: "Classic 8x8 checkers",
+  },
+  {
+    value: RuleType.FRENCH,
+    name: "French",
+    flag: "🇫🇷",
+    description: "10x10 board, French rules",
+  },
+  {
+    value: RuleType.BRAZILIAN,
+    name: "Brazilian",
+    flag: "🇧🇷",
+    description: "8x8 board, Brazilian draughts",
+  },
+  {
+    value: RuleType.TURKISH,
+    name: "Turkish",
+    flag: "🇹🇷",
+    description: "Horizontal and vertical moves",
+  },
+  {
+    value: RuleType.RUSSIAN,
+    name: "Russian",
+    flag: "🇷🇺",
+    description: "8x8 board, shashki rules",
+  },
 ];
 
 const DIFFICULTY_OPTIONS = [
@@ -28,19 +75,22 @@ const DIFFICULTY_OPTIONS = [
     value: AIDifficulty.EASY,
     label: "Easy",
     description: "Great for learning the basics.",
-    selectedClass: "bg-green-500 text-white shadow-lg shadow-green-500/40 hover:bg-green-500/90",
+    selectedClass:
+      "bg-green-500 text-white shadow-lg shadow-green-500/40 hover:bg-green-500/90",
   },
   {
     value: AIDifficulty.MEDIUM,
     label: "Medium",
     description: "A balanced challenge.",
-    selectedClass: "bg-yellow-500 text-white shadow-lg shadow-yellow-500/40 hover:bg-yellow-500/90",
+    selectedClass:
+      "bg-yellow-500 text-white shadow-lg shadow-yellow-500/40 hover:bg-yellow-500/90",
   },
   {
     value: AIDifficulty.HARD,
     label: "Hard",
     description: "Test yourself against our toughest AI.",
-    selectedClass: "bg-red-500 text-white shadow-lg shadow-red-500/40 hover:bg-red-500/90",
+    selectedClass:
+      "bg-red-500 text-white shadow-lg shadow-red-500/40 hover:bg-red-500/90",
   },
 ];
 
@@ -51,7 +101,9 @@ export function FreePlayLobby({ onGameCreated }: FreePlayLobbyProps) {
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const activeDifficulty = DIFFICULTY_OPTIONS.find((option) => option.value === difficulty);
+  const activeDifficulty = DIFFICULTY_OPTIONS.find(
+    (option) => option.value === difficulty,
+  );
 
   const handleCreateGame = () => {
     if (!socket) {
@@ -106,24 +158,33 @@ export function FreePlayLobby({ onGameCreated }: FreePlayLobbyProps) {
   return (
     <div className="relative mx-auto max-w-xl space-y-6">
       <div className="space-y-2 text-center">
-        <h1 className="text-3xl font-display font-semibold text-[color:var(--text-primary)]">Practice mode</h1>
+        <h1 className="text-3xl font-display font-semibold text-[color:var(--text-primary)]">
+          Practice mode
+        </h1>
       </div>
 
       {error && (
         <Card className="border border-error/60">
-          <CardContent className="py-4 text-sm font-medium text-error">{error}</CardContent>
+          <CardContent className="py-4 text-sm font-medium text-error">
+            {error}
+          </CardContent>
         </Card>
       )}
 
       <Card>
         <CardHeader>
           <CardTitle>Set up your match</CardTitle>
-          <CardDescription>Pick a ruleset and difficulty, then start playing instantly.</CardDescription>
+          <CardDescription>
+            Pick a ruleset and difficulty, then start playing instantly.
+          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="space-y-2">
             <Label>Game rules</Label>
-            <Select value={ruleType} onValueChange={(value) => setRuleType(value as RuleType)}>
+            <Select
+              value={ruleType}
+              onValueChange={(value) => setRuleType(value as RuleType)}
+            >
               <SelectTrigger>
                 <SelectValue placeholder="Select rule set" />
               </SelectTrigger>
@@ -137,7 +198,9 @@ export function FreePlayLobby({ onGameCreated }: FreePlayLobbyProps) {
                         </span>
                         {rule.name}
                       </span>
-                      <span className="text-xs text-[color:var(--text-muted)]">{rule.description}</span>
+                      <span className="text-xs text-[color:var(--text-muted)]">
+                        {rule.description}
+                      </span>
                     </div>
                   </SelectItem>
                 ))}
@@ -158,7 +221,7 @@ export function FreePlayLobby({ onGameCreated }: FreePlayLobbyProps) {
                       "inline-flex flex-1 items-center justify-center rounded-full py-2 px-4 text-sm font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--surface-base)]",
                       isSelected
                         ? option.selectedClass
-                        : "bg-[color:var(--surface-muted)] text-[color:var(--text-secondary)] shadow-none hover:bg-[color:var(--surface-muted)]/80"
+                        : "bg-[color:var(--surface-muted)] text-[color:var(--text-secondary)] shadow-none hover:bg-[color:var(--surface-muted)]/80",
                     )}
                     onClick={() => setDifficulty(option.value)}
                   >
@@ -168,13 +231,18 @@ export function FreePlayLobby({ onGameCreated }: FreePlayLobbyProps) {
               })}
             </div>
             {activeDifficulty?.description && (
-              <p className="text-sm text-[color:var(--text-secondary)] text-center">{activeDifficulty.description}</p>
+              <p className="text-sm text-[color:var(--text-secondary)] text-center">
+                {activeDifficulty.description}
+              </p>
             )}
           </div>
 
           <div className="flex items-center gap-2">
             {!isConnected && (
-              <span className="flex h-2 w-2 rounded-full bg-yellow-400 animate-pulse" title="Connecting to server..." />
+              <span
+                className="flex h-2 w-2 rounded-full bg-yellow-400 animate-pulse"
+                title="Connecting to server..."
+              />
             )}
             <Button
               type="button"

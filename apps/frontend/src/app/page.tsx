@@ -9,40 +9,105 @@ import Image from "next/image";
 import dynamic from "next/dynamic";
 
 // Lazy load heavy components
-const Lobby = dynamic(() => import("@/components/Lobby").then(mod => ({ default: mod.Lobby })), {
-  loading: () => <div className="flex items-center justify-center p-8"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[color:var(--text-primary)]"></div></div>,
-  ssr: false
-});
+const Lobby = dynamic(
+  () => import("@/components/Lobby").then((mod) => ({ default: mod.Lobby })),
+  {
+    loading: () => (
+      <div className="flex items-center justify-center p-8">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[color:var(--text-primary)]"></div>
+      </div>
+    ),
+    ssr: false,
+  },
+);
 
-const GameRoom = dynamic(() => import("@/components/GameRoom").then(mod => ({ default: mod.GameRoom })), {
-  loading: () => <div className="flex items-center justify-center p-8"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[color:var(--text-primary)]"></div></div>,
-  ssr: false
-});
+const GameRoom = dynamic(
+  () =>
+    import("@/components/GameRoom").then((mod) => ({ default: mod.GameRoom })),
+  {
+    loading: () => (
+      <div className="flex items-center justify-center p-8">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[color:var(--text-primary)]"></div>
+      </div>
+    ),
+    ssr: false,
+  },
+);
 
-const Dashboard = dynamic(() => import("@/components/Dashboard").then(mod => ({ default: mod.Dashboard })), {
-  loading: () => <div className="flex items-center justify-center p-8"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[color:var(--text-primary)]"></div></div>,
-  ssr: false
-});
+const Dashboard = dynamic(
+  () =>
+    import("@/components/Dashboard").then((mod) => ({
+      default: mod.Dashboard,
+    })),
+  {
+    loading: () => (
+      <div className="flex items-center justify-center p-8">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[color:var(--text-primary)]"></div>
+      </div>
+    ),
+    ssr: false,
+  },
+);
 
-const ActiveGames = dynamic(() => import("@/components/ActiveGames").then(mod => ({ default: mod.ActiveGames })), {
-  loading: () => <div className="flex items-center justify-center p-8"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[color:var(--text-primary)]"></div></div>,
-  ssr: false
-});
+const ActiveGames = dynamic(
+  () =>
+    import("@/components/ActiveGames").then((mod) => ({
+      default: mod.ActiveGames,
+    })),
+  {
+    loading: () => (
+      <div className="flex items-center justify-center p-8">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[color:var(--text-primary)]"></div>
+      </div>
+    ),
+    ssr: false,
+  },
+);
 
-const FreePlayLobby = dynamic(() => import("@/components/FreePlayLobby").then(mod => ({ default: mod.FreePlayLobby })), {
-  loading: () => <div className="flex items-center justify-center p-8"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[color:var(--text-primary)]"></div></div>,
-  ssr: false
-});
+const FreePlayLobby = dynamic(
+  () =>
+    import("@/components/FreePlayLobby").then((mod) => ({
+      default: mod.FreePlayLobby,
+    })),
+  {
+    loading: () => (
+      <div className="flex items-center justify-center p-8">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[color:var(--text-primary)]"></div>
+      </div>
+    ),
+    ssr: false,
+  },
+);
 
-const ChessLobby = dynamic(() => import("@/components/ChessLobby").then(mod => ({ default: mod.ChessLobby })), {
-  loading: () => <div className="flex items-center justify-center p-8"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[color:var(--text-primary)]"></div></div>,
-  ssr: false
-});
+const ChessLobby = dynamic(
+  () =>
+    import("@/components/ChessLobby").then((mod) => ({
+      default: mod.ChessLobby,
+    })),
+  {
+    loading: () => (
+      <div className="flex items-center justify-center p-8">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[color:var(--text-primary)]"></div>
+      </div>
+    ),
+    ssr: false,
+  },
+);
 
-const ChessFreePlayLobby = dynamic(() => import("@/components/ChessFreePlayLobby").then(mod => ({ default: mod.ChessFreePlayLobby })), {
-  loading: () => <div className="flex items-center justify-center p-8"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[color:var(--text-primary)]"></div></div>,
-  ssr: false
-});
+const ChessFreePlayLobby = dynamic(
+  () =>
+    import("@/components/ChessFreePlayLobby").then((mod) => ({
+      default: mod.ChessFreePlayLobby,
+    })),
+  {
+    loading: () => (
+      <div className="flex items-center justify-center p-8">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[color:var(--text-primary)]"></div>
+      </div>
+    ),
+    ssr: false,
+  },
+);
 
 import { ConnectWallet } from "@/components/ConnectWallet";
 import { MusicToggleButton } from "@/components/BackgroundMusic";
@@ -61,7 +126,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import {
   AlertCircle,
@@ -98,20 +169,29 @@ export default function Home() {
   const { disconnect } = useDisconnect();
   const { theme, toggleTheme } = useTheme();
   const { socket } = useExistingSocket();
-  const { isFarcaster, user, isReady: isFarcasterReady } = useFarcasterContext();
+  const {
+    isFarcaster,
+    user,
+    isReady: isFarcasterReady,
+  } = useFarcasterContext();
   const [currentView, setCurrentView] = useState<View>("play");
   const [currentGameId, setCurrentGameId] = useState<string | null>(null);
   const [copyState, setCopyState] = useState<"idle" | "copied">("idle");
   const [showManualConnect, setShowManualConnect] = useState(false);
 
   // Track if there's an active competitive game to prevent accidental navigation
-  const [hasActiveCompetitiveGame, setHasActiveCompetitiveGame] = useState(false);
+  const [hasActiveCompetitiveGame, setHasActiveCompetitiveGame] =
+    useState(false);
   const [showNavigationWarning, setShowNavigationWarning] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState<View | null>(null);
 
   // Game type tabs for Play and Practice sections
-  const [playGameTab, setPlayGameTab] = useState<"checkers" | "chess">("checkers");
-  const [practiceGameTab, setPracticeGameTab] = useState<"checkers" | "chess">("checkers");
+  const [playGameTab, setPlayGameTab] = useState<"checkers" | "chess">(
+    "checkers",
+  );
+  const [practiceGameTab, setPracticeGameTab] = useState<"checkers" | "chess">(
+    "checkers",
+  );
 
   useEffect(() => {
     if (!socket) return;
@@ -148,7 +228,8 @@ export default function Home() {
 
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
       e.preventDefault();
-      e.returnValue = "You have an active competitive match. Leaving will forfeit the game!";
+      e.returnValue =
+        "You have an active competitive match. Leaving will forfeit the game!";
       return "You have an active competitive match. Leaving will forfeit the game!";
     };
 
@@ -184,7 +265,11 @@ export default function Home() {
 
   const handleSafeNavigation = (targetView: View) => {
     // If there's an active competitive game and user is trying to navigate away from game view
-    if (hasActiveCompetitiveGame && currentView === "game" && targetView !== "game") {
+    if (
+      hasActiveCompetitiveGame &&
+      currentView === "game" &&
+      targetView !== "game"
+    ) {
       setShowNavigationWarning(true);
       setPendingNavigation(targetView);
       return;
@@ -250,8 +335,10 @@ export default function Home() {
   const isGameScreen = currentView === "game";
 
   // Use Farcaster profile picture if available
-  const farcasterProfilePicture = isFarcaster && user?.pfpUrl ? user.pfpUrl : null;
-  const displayName = isFarcaster && user ? user.displayName || user.username : truncatedAddress;
+  const farcasterProfilePicture =
+    isFarcaster && user?.pfpUrl ? user.pfpUrl : null;
+  const displayName =
+    isFarcaster && user ? user.displayName || user.username : truncatedAddress;
 
   // Show minimal loading state while Farcaster context is initializing
   if (!isFarcasterReady) {
@@ -292,7 +379,7 @@ export default function Home() {
         </div>
       );
     }
-    
+
     // Show wallet connect button for non-Farcaster users or if auto-connect timed out
     return (
       <div className="min-h-screen flex items-center justify-center bg-[color:var(--bg-primary)] px-4">
@@ -309,8 +396,8 @@ export default function Home() {
               <CardTitle className="text-3xl">Onchain Checkers</CardTitle>
             </div>
             <CardDescription>
-              {isFarcaster && showManualConnect 
-                ? "Please connect your wallet to continue" 
+              {isFarcaster && showManualConnect
+                ? "Please connect your wallet to continue"
                 : "Stake. Play. Win."}
             </CardDescription>
           </CardHeader>
@@ -329,7 +416,7 @@ export default function Home() {
           "sticky top-0 z-30 border-b backdrop-blur-xl transition-all duration-300",
           "bg-[color:var(--nav-bg)] border-[color:var(--nav-border)]",
           "shadow-[var(--nav-shadow)]",
-          isGameScreen && "border-transparent shadow-none"
+          isGameScreen && "border-transparent shadow-none",
         )}
       >
         <div className="w-full max-w-7xl mx-auto flex flex-col gap-3 px-4 py-3 md:px-6 md:py-4 md:flex-row md:items-center md:justify-between">
@@ -369,14 +456,25 @@ export default function Home() {
                 title={`Switch to ${nextThemeLabel} theme`}
                 className="h-8 w-8"
               >
-                {theme === "light" ? <MoonStar className="h-4 w-4" /> : <SunMedium className="h-4 w-4" />}
+                {theme === "light" ? (
+                  <MoonStar className="h-4 w-4" />
+                ) : (
+                  <SunMedium className="h-4 w-4" />
+                )}
               </Button>
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full p-0">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 rounded-full p-0"
+                  >
                     <Avatar className="h-8 w-8">
-                      <AvatarImage src={farcasterProfilePicture || undefined} alt={truncatedAddress} />
+                      <AvatarImage
+                        src={farcasterProfilePicture || undefined}
+                        alt={truncatedAddress}
+                      />
                       <AvatarFallback className="text-[10px] font-bold">
                         {avatarFallback}
                       </AvatarFallback>
@@ -398,8 +496,14 @@ export default function Home() {
                     }}
                     className="gap-2"
                   >
-                    {copyState === "copied" ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                    <span>{copyState === "copied" ? "Copied!" : "Copy address"}</span>
+                    {copyState === "copied" ? (
+                      <Check className="h-4 w-4" />
+                    ) : (
+                      <Copy className="h-4 w-4" />
+                    )}
+                    <span>
+                      {copyState === "copied" ? "Copied!" : "Copy address"}
+                    </span>
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onSelect={(event) => {
@@ -440,14 +544,25 @@ export default function Home() {
               title={`Switch to ${nextThemeLabel} theme`}
               className="h-9 w-9"
             >
-              {theme === "light" ? <MoonStar className="h-4 w-4" /> : <SunMedium className="h-4 w-4" />}
+              {theme === "light" ? (
+                <MoonStar className="h-4 w-4" />
+              ) : (
+                <SunMedium className="h-4 w-4" />
+              )}
             </Button>
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full p-0">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-9 w-9 rounded-full p-0"
+                >
                   <Avatar className="h-9 w-9">
-                    <AvatarImage src={farcasterProfilePicture || undefined} alt={truncatedAddress} />
+                    <AvatarImage
+                      src={farcasterProfilePicture || undefined}
+                      alt={truncatedAddress}
+                    />
                     <AvatarFallback className="text-xs font-bold">
                       {avatarFallback}
                     </AvatarFallback>
@@ -469,8 +584,14 @@ export default function Home() {
                   }}
                   className="gap-2"
                 >
-                  {copyState === "copied" ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                  <span>{copyState === "copied" ? "Copied!" : "Copy address"}</span>
+                  {copyState === "copied" ? (
+                    <Check className="h-4 w-4" />
+                  ) : (
+                    <Copy className="h-4 w-4" />
+                  )}
+                  <span>
+                    {copyState === "copied" ? "Copied!" : "Copy address"}
+                  </span>
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onSelect={(event) => {
@@ -500,7 +621,7 @@ export default function Home() {
                   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
                   playGameTab === "checkers"
                     ? "bg-gradient-to-br from-background to-background text-[color:var(--text-primary)] shadow-[0_4px_12px_rgba(0,0,0,0.08),inset_0_1px_2px_rgba(255,255,255,0.15)] dark:shadow-[0_4px_12px_rgba(0,0,0,0.4),inset_0_1px_2px_rgba(255,255,255,0.1)] scale-105 border border-border/10"
-                    : "text-[color:var(--text-muted)] hover:text-[color:var(--text-primary)] hover:bg-background/30"
+                    : "text-[color:var(--text-muted)] hover:text-[color:var(--text-primary)] hover:bg-background/30",
                 )}
               >
                 ⚫ Play Checkers
@@ -512,7 +633,7 @@ export default function Home() {
                   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
                   playGameTab === "chess"
                     ? "bg-gradient-to-br from-background to-background text-[color:var(--text-primary)] shadow-[0_4px_12px_rgba(0,0,0,0.08),inset_0_1px_2px_rgba(255,255,255,0.15)] dark:shadow-[0_4px_12px_rgba(0,0,0,0.4),inset_0_1px_2px_rgba(255,255,255,0.1)] scale-105 border border-border/10"
-                    : "text-[color:var(--text-muted)] hover:text-[color:var(--text-primary)] hover:bg-background/30"
+                    : "text-[color:var(--text-muted)] hover:text-[color:var(--text-primary)] hover:bg-background/30",
                 )}
               >
                 ♟️ Play Chess
@@ -521,9 +642,15 @@ export default function Home() {
 
             {/* Lobby Content */}
             {playGameTab === "checkers" ? (
-              <Lobby onGameCreated={handleGameCreated} onGameJoined={handleGameJoined} />
+              <Lobby
+                onGameCreated={handleGameCreated}
+                onGameJoined={handleGameJoined}
+              />
             ) : (
-              <ChessLobby onGameCreated={handleGameCreated} onGameJoined={handleGameJoined} />
+              <ChessLobby
+                onGameCreated={handleGameCreated}
+                onGameJoined={handleGameJoined}
+              />
             )}
           </div>
         )}
@@ -538,7 +665,7 @@ export default function Home() {
                   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
                   practiceGameTab === "checkers"
                     ? "bg-gradient-to-br from-background to-background text-[color:var(--text-primary)] shadow-[0_4px_12px_rgba(0,0,0,0.08),inset_0_1px_2px_rgba(255,255,255,0.15)] dark:shadow-[0_4px_12px_rgba(0,0,0,0.4),inset_0_1px_2px_rgba(255,255,255,0.1)] scale-105 border border-border/10"
-                    : "text-[color:var(--text-muted)] hover:text-[color:var(--text-primary)] hover:bg-background/30"
+                    : "text-[color:var(--text-muted)] hover:text-[color:var(--text-primary)] hover:bg-background/30",
                 )}
               >
                 ⚫ Checkers Practice
@@ -550,7 +677,7 @@ export default function Home() {
                   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
                   practiceGameTab === "chess"
                     ? "bg-gradient-to-br from-background to-background text-[color:var(--text-primary)] shadow-[0_4px_12px_rgba(0,0,0,0.08),inset_0_1px_2px_rgba(255,255,255,0.15)] dark:shadow-[0_4px_12px_rgba(0,0,0,0.4),inset_0_1px_2px_rgba(255,255,255,0.1)] scale-105 border border-border/10"
-                    : "text-[color:var(--text-muted)] hover:text-[color:var(--text-primary)] hover:bg-background/30"
+                    : "text-[color:var(--text-muted)] hover:text-[color:var(--text-primary)] hover:bg-background/30",
                 )}
               >
                 ♟️ Chess Practice
@@ -565,7 +692,9 @@ export default function Home() {
             )}
           </div>
         )}
-        {currentView === "active" && <ActiveGames onGameJoined={handleGameJoined} />}
+        {currentView === "active" && (
+          <ActiveGames onGameJoined={handleGameJoined} />
+        )}
         {currentView === "stats" && <Dashboard />}
         {currentView === "game" && currentGameId && (
           <GameRoom
@@ -597,7 +726,9 @@ export default function Home() {
             </div>
 
             <p className="mb-6 text-sm text-[color:var(--text-secondary)]">
-              You are in an active competitive match. Leaving now will forfeit the game, your opponent will be declared the winner, and you will lose your stake.
+              You are in an active competitive match. Leaving now will forfeit
+              the game, your opponent will be declared the winner, and you will
+              lose your stake.
             </p>
 
             <div className="flex gap-3">
@@ -625,12 +756,13 @@ export default function Home() {
           "md:hidden fixed bottom-0 left-0 right-0 z-40 border-t transition-all duration-300 backdrop-blur-xl",
           "bg-[color:var(--nav-bg)] border-[color:var(--nav-border)]",
           "shadow-[var(--nav-shadow)]",
-          isGameScreen && "border-transparent shadow-none"
+          isGameScreen && "border-transparent shadow-none",
         )}
       >
         <div className="flex items-center justify-around px-3 py-3">
           {NAV_ITEMS.map(({ value, label, icon: Icon }) => {
-            const active = currentView === value || (isGameScreen && value === "active");
+            const active =
+              currentView === value || (isGameScreen && value === "active");
             return (
               <Button
                 key={value}
@@ -639,20 +771,25 @@ export default function Home() {
                 className={cn(
                   "flex h-auto flex-col items-center gap-1 rounded-2xl px-3 py-2 text-xs font-semibold transition-all",
                   "text-[color:var(--text-muted)]",
-                  active && "bg-[color:var(--tab-active-bg)] text-[color:var(--text-primary)] shadow-soft"
+                  active &&
+                    "bg-[color:var(--tab-active-bg)] text-[color:var(--text-primary)] shadow-soft",
                 )}
                 onClick={() => handleSafeNavigation(value)}
               >
                 <Icon
                   className={cn(
                     "h-5 w-5 transition-colors",
-                    active ? "text-[color:var(--text-primary)]" : "text-[color:var(--text-muted)]"
+                    active
+                      ? "text-[color:var(--text-primary)]"
+                      : "text-[color:var(--text-muted)]",
                   )}
                 />
                 <span
                   className={cn(
                     "text-xs",
-                    active ? "text-[color:var(--text-primary)]" : "text-[color:var(--text-muted)]"
+                    active
+                      ? "text-[color:var(--text-primary)]"
+                      : "text-[color:var(--text-muted)]",
                   )}
                 >
                   {label}

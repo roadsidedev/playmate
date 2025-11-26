@@ -29,12 +29,13 @@ const DropdownMenuSubTrigger = React.forwardRef<
       "flex cursor-pointer select-none items-center gap-2 rounded-lg px-3 py-2 text-sm text-[color:var(--text-primary)] outline-none transition-colors duration-150",
       "hover:bg-[var(--control-hover)] focus:bg-[var(--control-hover)] data-[state=open]:bg-[var(--tab-active-bg)]",
       inset && "pl-8",
-      className
+      className,
     )}
     {...props}
   />
 ));
-DropdownMenuSubTrigger.displayName = DropdownMenuPrimitive.SubTrigger.displayName;
+DropdownMenuSubTrigger.displayName =
+  DropdownMenuPrimitive.SubTrigger.displayName;
 
 const DropdownMenuSubContent = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.SubContent>,
@@ -44,12 +45,13 @@ const DropdownMenuSubContent = React.forwardRef<
     ref={ref}
     className={cn(
       "z-50 min-w-[10rem] overflow-hidden rounded-2xl border border-[color:var(--card-border)] bg-[color:var(--card-bg)] backdrop-blur-xl p-1 shadow-popover",
-      className
+      className,
     )}
     {...props}
   />
 ));
-DropdownMenuSubContent.displayName = DropdownMenuPrimitive.SubContent.displayName;
+DropdownMenuSubContent.displayName =
+  DropdownMenuPrimitive.SubContent.displayName;
 
 const DropdownMenuContent = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Content>,
@@ -61,7 +63,7 @@ const DropdownMenuContent = React.forwardRef<
       sideOffset={sideOffset}
       className={cn(
         "z-50 min-w-[12rem] overflow-hidden rounded-2xl border border-[color:var(--card-border)] bg-[color:var(--card-bg)] backdrop-blur-xl p-1 shadow-popover animate-in fade-in-0 zoom-in-95",
-        className
+        className,
       )}
       {...props}
     />
@@ -82,7 +84,7 @@ const DropdownMenuItem = React.forwardRef<
       "hover:bg-[var(--control-hover)] focus:bg-[var(--control-hover)]",
       "data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
       inset && "pl-8",
-      className
+      className,
     )}
     {...props}
   />
@@ -99,7 +101,7 @@ const DropdownMenuCheckboxItem = React.forwardRef<
       "relative flex cursor-pointer select-none items-center gap-2 rounded-lg px-3 py-2 pl-8 text-sm text-[color:var(--text-primary)] outline-none transition-colors duration-150",
       "hover:bg-[var(--control-hover)] focus:bg-[var(--control-hover)]",
       "data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
-      className
+      className,
     )}
     checked={checked}
     {...props}
@@ -122,7 +124,8 @@ const DropdownMenuCheckboxItem = React.forwardRef<
     {children}
   </DropdownMenuPrimitive.CheckboxItem>
 ));
-DropdownMenuCheckboxItem.displayName = DropdownMenuPrimitive.CheckboxItem.displayName;
+DropdownMenuCheckboxItem.displayName =
+  DropdownMenuPrimitive.CheckboxItem.displayName;
 
 const DropdownMenuRadioItem = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.RadioItem>,
@@ -134,7 +137,7 @@ const DropdownMenuRadioItem = React.forwardRef<
       "relative flex cursor-pointer select-none items-center gap-2 rounded-lg px-3 py-2 pl-8 text-sm text-[color:var(--text-primary)] outline-none transition-colors duration-150",
       "hover:bg-[var(--control-hover)] focus:bg-[var(--control-hover)]",
       "data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
-      className
+      className,
     )}
     {...props}
   >
@@ -159,7 +162,7 @@ const DropdownMenuLabel = React.forwardRef<
     className={cn(
       "px-3 py-2 text-xs font-semibold uppercase tracking-wide text-[color:var(--text-muted)]",
       inset && "pl-8",
-      className
+      className,
     )}
     {...props}
   />
@@ -178,10 +181,16 @@ const DropdownMenuSeparator = React.forwardRef<
 ));
 DropdownMenuSeparator.displayName = DropdownMenuPrimitive.Separator.displayName;
 
-const DropdownMenuShortcut = ({ className, ...props }: React.HTMLAttributes<HTMLSpanElement>) => {
+const DropdownMenuShortcut = ({
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLSpanElement>) => {
   return (
     <span
-      className={cn("ml-auto text-xs uppercase tracking-[0.2em] text-[color:var(--text-muted)]", className)}
+      className={cn(
+        "ml-auto text-xs uppercase tracking-[0.2em] text-[color:var(--text-muted)]",
+        className,
+      )}
       {...props}
     />
   );

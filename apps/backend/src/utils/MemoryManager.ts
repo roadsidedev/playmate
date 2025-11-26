@@ -14,7 +14,7 @@ export class MemoryManager {
   private readonly MIN_GC_INTERVAL_MS = 30000; // Minimum 30 seconds between forced GCs
   private readonly MEMORY_CHECK_INTERVAL_MS = 60000; // Check memory every minute
   private readonly CRITICAL_MEMORY_THRESHOLD = 0.85; // 85% heap usage is critical
-  private readonly WARNING_MEMORY_THRESHOLD = 0.70; // 70% heap usage is warning
+  private readonly WARNING_MEMORY_THRESHOLD = 0.7; // 70% heap usage is warning
 
   private constructor() {
     this.startMemoryMonitoring();
@@ -42,16 +42,16 @@ export class MemoryManager {
 
       if (heapPercentage > this.CRITICAL_MEMORY_THRESHOLD * 100) {
         logger.warn(
-          `🚨 CRITICAL memory usage: ${heapUsedMB}MB / ${heapTotalMB}MB (${Math.round(heapPercentage)}%)`
+          `🚨 CRITICAL memory usage: ${heapUsedMB}MB / ${heapTotalMB}MB (${Math.round(heapPercentage)}%)`,
         );
         this.emergencyCleanup();
       } else if (heapPercentage > this.WARNING_MEMORY_THRESHOLD * 100) {
         logger.warn(
-          `⚠️  High memory usage: ${heapUsedMB}MB / ${heapTotalMB}MB (${Math.round(heapPercentage)}%)`
+          `⚠️  High memory usage: ${heapUsedMB}MB / ${heapTotalMB}MB (${Math.round(heapPercentage)}%)`,
         );
       } else {
         logger.debug(
-          `✅ Memory usage OK: ${heapUsedMB}MB / ${heapTotalMB}MB (${Math.round(heapPercentage)}%)`
+          `✅ Memory usage OK: ${heapUsedMB}MB / ${heapTotalMB}MB (${Math.round(heapPercentage)}%)`,
         );
       }
     }, this.MEMORY_CHECK_INTERVAL_MS);
@@ -80,7 +80,9 @@ export class MemoryManager {
    */
   forceGC(): { freed: number; duration: number } {
     if (!global.gc) {
-      logger.warn("Garbage collection not exposed. Start Node with --expose-gc flag");
+      logger.warn(
+        "Garbage collection not exposed. Start Node with --expose-gc flag",
+      );
       return { freed: 0, duration: 0 };
     }
 
@@ -127,7 +129,9 @@ export class MemoryManager {
     // Check memory after cleanup
     const memUsage = process.memoryUsage();
     const heapPercentage = (memUsage.heapUsed / memUsage.heapTotal) * 100;
-    logger.info(`Memory after emergency cleanup: ${Math.round(heapPercentage)}%`);
+    logger.info(
+      `Memory after emergency cleanup: ${Math.round(heapPercentage)}%`,
+    );
   }
 
   /**

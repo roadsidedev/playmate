@@ -1,4 +1,4 @@
-export { ChessEngine, ChessGameResult, ApplyMoveResponse } from './engine';
+export { ChessEngine, ChessGameResult, ApplyMoveResponse } from "./engine";
 export {
   ChessBoardState,
   ChessPiece,
@@ -12,5 +12,5 @@ export {
   GameType,
   getGameTypeFromRule,
   isChessGame,
-  isChessBoardState
-} from '@onchain-checkers/shared-types';
+  isChessBoardState,
+} from "@onchain-checkers/shared-types";

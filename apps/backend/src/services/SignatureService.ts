@@ -15,7 +15,9 @@ export class SignatureService {
     }
 
     this.wallet = new ethers.Wallet(privateKey);
-    logger.info(`Signature service initialized with address: ${this.wallet.address}`);
+    logger.info(
+      `Signature service initialized with address: ${this.wallet.address}`,
+    );
   }
 
   /**
@@ -23,18 +25,18 @@ export class SignatureService {
    */
   async signWinnerReport(
     gameId: string,
-    winnerAddress: string
+    winnerAddress: string,
   ): Promise<WinnerSignature> {
     try {
       // Create message hash (same format as in smart contract)
       const messageHash = ethers.solidityPackedKeccak256(
         ["uint256", "address"],
-        [gameId, winnerAddress]
+        [gameId, winnerAddress],
       );
 
       // Sign the message
       const signature = await this.wallet.signMessage(
-        ethers.getBytes(messageHash)
+        ethers.getBytes(messageHash),
       );
 
       const result: WinnerSignature = {
@@ -44,7 +46,9 @@ export class SignatureService {
         timestamp: Date.now(),
       };
 
-      logger.info(`Signed winner report for game ${gameId}, winner: ${winnerAddress}`);
+      logger.info(
+        `Signed winner report for game ${gameId}, winner: ${winnerAddress}`,
+      );
 
       return result;
     } catch (error) {
@@ -59,20 +63,22 @@ export class SignatureService {
   async verifySignature(
     gameId: string,
     winner: string,
-    signature: string
+    signature: string,
   ): Promise<boolean> {
     try {
       const messageHash = ethers.solidityPackedKeccak256(
         ["uint256", "address"],
-        [gameId, winner]
+        [gameId, winner],
       );
 
       const recoveredAddress = ethers.verifyMessage(
         ethers.getBytes(messageHash),
-        signature
+        signature,
       );
 
-      return recoveredAddress.toLowerCase() === this.wallet.address.toLowerCase();
+      return (
+        recoveredAddress.toLowerCase() === this.wallet.address.toLowerCase()
+      );
     } catch (error) {
       logger.error("Error verifying signature:", error);
       return false;

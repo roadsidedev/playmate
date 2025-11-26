@@ -1,13 +1,13 @@
-import { ImageResponse } from 'next/og';
+import { ImageResponse } from "next/og";
 
-export const runtime = 'edge';
+export const runtime = "edge";
 
 export const size = {
   width: 180,
   height: 180,
 };
 
-export const contentType = 'image/png';
+export const contentType = "image/png";
 
 export default function AppleIcon() {
   return new ImageResponse(
@@ -15,13 +15,13 @@ export default function AppleIcon() {
       <div
         style={{
           fontSize: 120,
-          background: '#3b82f6',
-          width: '100%',
-          height: '100%',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          color: 'white',
+          background: "#3b82f6",
+          width: "100%",
+          height: "100%",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          color: "white",
           borderRadius: 40,
         }}
       >
@@ -30,6 +30,6 @@ export default function AppleIcon() {
     ),
     {
       ...size,
-    }
+    },
   );
 }

@@ -12,7 +12,8 @@ import { useFarcasterContext } from "@/lib/farcaster";
 function SocketInitializer({ children }: { children: React.ReactNode }) {
   const { address, isConnected } = useAccount();
   const { connectAsync, connectors } = useConnect();
-  const { isFarcaster, user, isReady, hasWalletProvider } = useFarcasterContext();
+  const { isFarcaster, user, isReady, hasWalletProvider } =
+    useFarcasterContext();
   const [isMounted, setIsMounted] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
   const attemptingRef = useRef(false);
@@ -46,7 +47,10 @@ function SocketInitializer({ children }: { children: React.ReactNode }) {
     window.addEventListener("unhandledrejection", handleUnhandledRejection);
 
     return () => {
-      window.removeEventListener("unhandledrejection", handleUnhandledRejection);
+      window.removeEventListener(
+        "unhandledrejection",
+        handleUnhandledRejection,
+      );
     };
   }, []);
 
@@ -109,17 +113,28 @@ function SocketInitializer({ children }: { children: React.ReactNode }) {
           const providerAny = provider as any;
           if (typeof providerAny?.request === "function") {
             try {
-              const accounts = await providerAny.request({ method: "eth_accounts" });
-              if ((!Array.isArray(accounts) || accounts.length === 0) && !cancelled) {
+              const accounts = await providerAny.request({
+                method: "eth_accounts",
+              });
+              if (
+                (!Array.isArray(accounts) || accounts.length === 0) &&
+                !cancelled
+              ) {
                 await providerAny.request({ method: "eth_requestAccounts" });
               }
             } catch (accountError) {
-              console.warn("Farcaster provider account warmup failed:", accountError);
+              console.warn(
+                "Farcaster provider account warmup failed:",
+                accountError,
+              );
             }
           }
         }
 
-        console.log("🎯 Farcaster detected, auto-connecting wallet for FID:", user.fid);
+        console.log(
+          "🎯 Farcaster detected, auto-connecting wallet for FID:",
+          user.fid,
+        );
         await connectAsync({ connector });
 
         if (!cancelled) {
@@ -129,7 +144,7 @@ function SocketInitializer({ children }: { children: React.ReactNode }) {
         if (!cancelled) {
           console.error(
             `Failed to auto-connect Farcaster wallet (attempt ${retryCount + 1}/${MAX_AUTO_CONNECT_RETRIES}):`,
-            error
+            error,
           );
 
           if (retryCount + 1 < MAX_AUTO_CONNECT_RETRIES) {
@@ -212,9 +227,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <QueryClientProvider client={queryClient}>
         <ThemeProvider>
           {isMounted ? (
-            <SocketInitializer>
-              {children}
-            </SocketInitializer>
+            <SocketInitializer>{children}</SocketInitializer>
           ) : (
             children
           )}

@@ -47,9 +47,9 @@ const io = new Server(httpServer, {
       if (!origin) {
         return callback(null, true);
       }
-      
+
       // Check if origin is in allowed list
-      const isAllowed = allowedOrigins.some(allowed => {
+      const isAllowed = allowedOrigins.some((allowed) => {
         if (allowed === "*") return true;
         // Handle wildcard subdomains
         if (allowed.startsWith("*.")) {
@@ -58,7 +58,7 @@ const io = new Server(httpServer, {
         }
         return origin === allowed;
       });
-      
+
       if (isAllowed) {
         callback(null, true);
       } else {
@@ -73,29 +73,29 @@ const io = new Server(httpServer, {
   },
   // Connection management settings - optimized for high concurrency
   allowEIO3: true,
-  pingTimeout: 60000,        // 60 seconds - wait this long for pong before disconnect
-  pingInterval: 25000,       // 25 seconds - send ping every 25s
-  connectTimeout: 20000,     // 20 seconds - fail faster for production
-  upgradeTimeout: 30000,     // 30 seconds - time to wait for transport upgrade
+  pingTimeout: 60000, // 60 seconds - wait this long for pong before disconnect
+  pingInterval: 25000, // 25 seconds - send ping every 25s
+  connectTimeout: 20000, // 20 seconds - fail faster for production
+  upgradeTimeout: 30000, // 30 seconds - time to wait for transport upgrade
   transports: ["websocket", "polling"], // Prefer WebSocket, fallback to polling
 
   // PERFORMANCE: Enable compression for reduced bandwidth (5-10x smaller payloads)
   perMessageDeflate: {
-    threshold: 1024,         // Only compress messages > 1KB
+    threshold: 1024, // Only compress messages > 1KB
     zlibDeflateOptions: {
-      level: 6,              // Balanced compression level (1=fast, 9=best compression)
+      level: 6, // Balanced compression level (1=fast, 9=best compression)
     },
   },
   httpCompression: {
-    threshold: 1024,         // Only compress responses > 1KB
+    threshold: 1024, // Only compress responses > 1KB
   },
 
   // PRODUCTION CRITICAL: Limits to prevent resource exhaustion
-  maxHttpBufferSize: 1e6,    // 1MB max payload size
+  maxHttpBufferSize: 1e6, // 1MB max payload size
 
   // PRODUCTION: Optimized for high throughput
-  cookie: false,             // Disable cookies to reduce overhead
-  serveClient: false,        // Don't serve client files (use CDN)
+  cookie: false, // Disable cookies to reduce overhead
+  serveClient: false, // Don't serve client files (use CDN)
 
   // Note: Socket.IO doesn't have built-in connection limits
   // Use OS-level limits (ulimit) or reverse proxy (nginx) for hard limits
@@ -113,11 +113,11 @@ app.use(
   cors({
     origin: allowedOrigins,
     credentials: true,
-  })
+  }),
 );
 
 // PRODUCTION: Parse JSON with size limit to prevent payload attacks
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({ limit: "1mb" }));
 
 // PRODUCTION: Rate limiting (DISABLED - CAUSING TIMEOUT ISSUES)
 // app.use('/api/metrics', healthRateLimitMiddleware);
@@ -188,10 +188,10 @@ async function startServer() {
   logger.info("🔧 Environment Configuration:", {
     nodeEnv: process.env.NODE_ENV,
     port: PORT,
-    heapLimit: process.env.NODE_OPTIONS?.includes('--max-old-space-size') ?
-      process.env.NODE_OPTIONS.match(/--max-old-space-size=(\d+)/)?.[1] + 'MB' :
-      '1024MB (default)',
-    aiConcurrency: process.env.AI_MOVE_CONCURRENCY || '5 (default)',
+    heapLimit: process.env.NODE_OPTIONS?.includes("--max-old-space-size")
+      ? process.env.NODE_OPTIONS.match(/--max-old-space-size=(\d+)/)?.[1] + "MB"
+      : "1024MB (default)",
+    aiConcurrency: process.env.AI_MOVE_CONCURRENCY || "5 (default)",
     corsOrigins: allowedOrigins.length,
   });
 
@@ -236,7 +236,9 @@ async function startServer() {
 
     // Log system resource usage on startup
     const memUsage = process.memoryUsage();
-    logger.info(`💾 Initial memory: ${Math.round(memUsage.heapUsed / 1024 / 1024)}MB / ${Math.round(memUsage.heapTotal / 1024 / 1024)}MB`);
+    logger.info(
+      `💾 Initial memory: ${Math.round(memUsage.heapUsed / 1024 / 1024)}MB / ${Math.round(memUsage.heapTotal / 1024 / 1024)}MB`,
+    );
   });
 }
 
@@ -244,7 +246,9 @@ startServer();
 
 // Graceful shutdown
 process.on("SIGTERM", async () => {
-  logger.info("SIGTERM signal received: closing HTTP server and database connections");
+  logger.info(
+    "SIGTERM signal received: closing HTTP server and database connections",
+  );
 
   httpServer.close(async () => {
     logger.info("HTTP server closed");
@@ -297,14 +301,18 @@ process.on("uncaughtException", async (error: Error) => {
   const dbHealthy = await checkDatabaseHealth();
 
   if (!dbHealthy) {
-    logger.error("⚠️ Database connection lost after uncaught exception - attempting to recover");
+    logger.error(
+      "⚠️ Database connection lost after uncaught exception - attempting to recover",
+    );
     // Database monitoring will attempt reconnection automatically
   } else {
     logger.info("✅ Database connection still healthy despite exception");
   }
 
   // Continue running - don't crash the server
-  logger.warn("⚠️ Continuing server operation despite exception (gameplay preserved)");
+  logger.warn(
+    "⚠️ Continuing server operation despite exception (gameplay preserved)",
+  );
 });
 
 export { io };

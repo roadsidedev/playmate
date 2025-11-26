@@ -1,8 +1,9 @@
-/**
- * INTEGRATION EXAMPLE: How to add settlement to GameRoom.tsx
- * 
- * This file shows how to integrate the SettlementButton into the game completion modal
- */
+/\*\*
+
+- INTEGRATION EXAMPLE: How to add settlement to GameRoom.tsx
+-
+- This file shows how to integrate the SettlementButton into the game completion modal
+  \*/
 
 // 1. Add import at the top of GameRoom.tsx:
 import { SettlementButton } from './SettlementButton';
@@ -10,8 +11,9 @@ import { SettlementButton } from './SettlementButton';
 // 2. In the game completion modal (around line 1201-1247), add the settlement button
 // for competitive games. Replace the existing modal content with:
 
-/*
+/\*
 {gameStatus === GameStatus.COMPLETED && (
+
   <div className="fixed inset-0 z-50 flex items-center justify-center bg-[color:var(--bg-overlay)] p-4 backdrop-blur-sm">
     <div className="w-full max-w-md rounded-[32px] border border-[color:var(--card-border)] bg-[color:var(--card)] px-6 py-8 text-center shadow-[0_35px_80px_rgba(0,0,0,0.3)]">
       <div className="space-y-4">
@@ -81,46 +83,47 @@ import { SettlementButton } from './SettlementButton';
         </div>
       </div>
     </div>
+
   </div>
 )}
 */
 
 // 3. That's it! The SettlementButton will:
-//    - Call the backend /api/games/:gameId/sign-result endpoint
-//    - Get the EIP-712 signature
-//    - Settle the game on-chain
-//    - Show loading states and success/error messages
-//    - Display transaction link on Base Sepolia
+// - Call the backend /api/games/:gameId/sign-result endpoint
+// - Get the EIP-712 signature
+// - Settle the game on-chain
+// - Show loading states and success/error messages
+// - Display transaction link on Base Sepolia
 
 // ALTERNATIVE: If you want more control, use the hook directly:
-/*
+/\*
 import { useGameSettlement } from '@/lib/useGameSettlement';
 
 function MyComponent() {
-  const {
-    settleGame,
-    isGettingSignature,
-    isSettling,
-    isConfirming,
-    isSuccess,
-    error,
-    txHash,
-  } = useGameSettlement();
+const {
+settleGame,
+isGettingSignature,
+isSettling,
+isConfirming,
+isSuccess,
+error,
+txHash,
+} = useGameSettlement();
 
-  const handleSettle = async () => {
-    await settleGame({
-      gameId: '12345',
-      winner: 'host', // or 'opponent' or 'draw'
-    });
-  };
+const handleSettle = async () => {
+await settleGame({
+gameId: '12345',
+winner: 'host', // or 'opponent' or 'draw'
+});
+};
 
-  return (
-    <button onClick={handleSettle} disabled={isGettingSignature || isSettling}>
-      {isGettingSignature && 'Getting signature...'}
-      {isSettling && 'Settling...'}
-      {isConfirming && 'Confirming...'}
-      {!isGettingSignature && !isSettling && !isConfirming && 'Settle Game'}
-    </button>
-  );
+return (
+<button onClick={handleSettle} disabled={isGettingSignature || isSettling}>
+{isGettingSignature && 'Getting signature...'}
+{isSettling && 'Settling...'}
+{isConfirming && 'Confirming...'}
+{!isGettingSignature && !isSettling && !isConfirming && 'Settle Game'}
+</button>
+);
 }
-*/
+\*/

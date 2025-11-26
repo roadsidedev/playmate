@@ -51,11 +51,11 @@ export function initializeBoard(config: RuleConfig): BoardState {
  */
 export function getPieceAt(
   board: BoardState,
-  position: Position
+  position: Position,
 ): Piece | null {
   return (
     board.pieces.find(
-      (p) => p.position.row === position.row && p.position.col === position.col
+      (p) => p.position.row === position.row && p.position.col === position.col,
     ) || null
   );
 }
@@ -65,7 +65,7 @@ export function getPieceAt(
  */
 export function removePieceAt(board: BoardState, position: Position): void {
   const index = board.pieces.findIndex(
-    (p) => p.position.row === position.row && p.position.col === position.col
+    (p) => p.position.row === position.row && p.position.col === position.col,
   );
   if (index !== -1) {
     board.pieces.splice(index, 1);
@@ -75,7 +75,10 @@ export function removePieceAt(board: BoardState, position: Position): void {
 /**
  * Check if position is within board bounds
  */
-export function isValidPosition(board: BoardState, position: Position): boolean {
+export function isValidPosition(
+  board: BoardState,
+  position: Position,
+): boolean {
   return (
     position.row >= 0 &&
     position.row < board.boardSize &&
@@ -87,10 +90,7 @@ export function isValidPosition(board: BoardState, position: Position): boolean 
 /**
  * Check if a piece should be promoted to king
  */
-export function shouldPromoteToKing(
-  piece: Piece,
-  boardSize: number
-): boolean {
+export function shouldPromoteToKing(piece: Piece, boardSize: number): boolean {
   if (piece.type === PieceType.KING) return false;
 
   if (piece.color === PlayerColor.RED) {
@@ -118,7 +118,7 @@ export function cloneBoard(board: BoardState): BoardState {
  */
 export function getPiecesByColor(
   board: BoardState,
-  color: PlayerColor
+  color: PlayerColor,
 ): Piece[] {
   return board.pieces.filter((p) => p.color === color);
 }
@@ -134,10 +134,7 @@ export function hasAnyPieces(board: BoardState, color: PlayerColor): boolean {
  * Calculate distance between two positions
  */
 export function getDistance(from: Position, to: Position): number {
-  return Math.max(
-    Math.abs(to.row - from.row),
-    Math.abs(to.col - from.col)
-  );
+  return Math.max(Math.abs(to.row - from.row), Math.abs(to.col - from.col));
 }
 
 /**
@@ -145,7 +142,7 @@ export function getDistance(from: Position, to: Position): number {
  */
 export function getDirection(
   from: Position,
-  to: Position
+  to: Position,
 ): { rowDir: number; colDir: number } {
   const rowDiff = to.row - from.row;
   const colDiff = to.col - from.col;
@@ -159,10 +156,7 @@ export function getDirection(
 /**
  * Get positions between two positions (for capture detection)
  */
-export function getPositionsBetween(
-  from: Position,
-  to: Position
-): Position[] {
+export function getPositionsBetween(from: Position, to: Position): Position[] {
   const positions: Position[] = [];
   const { rowDir, colDir } = getDirection(from, to);
 

@@ -20,7 +20,7 @@ const SelectTrigger = React.forwardRef<
       "flex h-11 w-full items-center justify-between gap-2 rounded-xl border border-[color:var(--card-border)] bg-[color:var(--surface-elevated)] px-4 text-sm font-medium text-[color:var(--text-primary)] shadow-sm transition-colors duration-200 ease-standard",
       "focus:outline-none focus:ring-2 focus:ring-[color:var(--focus-ring)] focus:border-[color:var(--outline-strong)]",
       "disabled:cursor-not-allowed disabled:opacity-60",
-      className
+      className,
     )}
     {...props}
   >
@@ -42,7 +42,7 @@ const SelectContent = React.forwardRef<
       className={cn(
         "z-50 min-w-[12rem] overflow-hidden rounded-2xl border border-[color:var(--card-border)] bg-[color:var(--card-bg)] text-[color:var(--text-primary)] shadow-popover backdrop-blur-xl animate-in fade-in-0 zoom-in-95",
         position === "popper" && "translate-y-1",
-        className
+        className,
       )}
       position={position}
       {...props}
@@ -67,7 +67,10 @@ const SelectLabel = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <SelectPrimitive.Label
     ref={ref}
-    className={cn("px-3 py-2 text-xs font-semibold uppercase tracking-wide text-[color:var(--text-muted)]", className)}
+    className={cn(
+      "px-3 py-2 text-xs font-semibold uppercase tracking-wide text-[color:var(--text-muted)]",
+      className,
+    )}
     {...props}
   />
 ));
@@ -84,7 +87,7 @@ const SelectItem = React.forwardRef<
       "hover:bg-[var(--control-hover)] focus:bg-[var(--control-hover)]",
       "data-[state=checked]:bg-[var(--tab-active-bg)] data-[state=checked]:text-[color:var(--text-primary)] data-[state=checked]:font-semibold",
       "data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
-      className
+      className,
     )}
     {...props}
   >

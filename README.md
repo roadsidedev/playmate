@@ -89,18 +89,23 @@ pnpm --filter @onchain-checkers/backend test
 ## 📦 Packages
 
 ### Frontend (`apps/frontend`)
+
 Next.js app with Farcaster Frame SDK, TailwindCSS, and wagmi for wallet integration.
 
 ### Backend (`apps/backend`)
+
 Express.js server with Socket.io for real-time gameplay, Farcaster auth, and smart contract monitoring.
 
 ### Contracts (`packages/contracts`)
+
 Solidity smart contract for USDC escrow, deployed on Base network.
 
 ### Game Engine (`packages/game-engine`)
+
 Rule configurations and move validation logic for all 6 checkers variants.
 
 ### Shared Types (`packages/shared-types`)
+
 TypeScript types shared across all packages.
 
 ## 🔐 Environment Variables
@@ -114,6 +119,7 @@ Onchain Checkers is configured as a Farcaster MiniApp. For detailed deployment i
 📖 **[FARCASTER_MINIAPP_DEPLOYMENT.md](./FARCASTER_MINIAPP_DEPLOYMENT.md)**
 
 Quick steps:
+
 1. Set `NEXT_PUBLIC_APP_URL` to your production HTTPS URL
 2. Deploy frontend and backend
 3. Register your app in Farcaster developer portal using `/public/logo.png`

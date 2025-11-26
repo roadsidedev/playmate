@@ -1,6 +1,6 @@
-import { NextResponse } from 'next/server';
+import { NextResponse } from "next/server";
 
-export const dynamic = 'force-static';
+export const dynamic = "force-static";
 
 /**
  * Farcaster Mini App Manifest
@@ -18,14 +18,15 @@ export const dynamic = 'force-static';
  * 6. Redeploy your app
  */
 export async function GET() {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://onchain-checkers.vercel.app';
+  const appUrl =
+    process.env.NEXT_PUBLIC_APP_URL || "https://onchain-checkers.vercel.app";
 
   // Account association - CRITICAL: Get these from Farcaster dashboard's "Generate account association" button
   // This is why you're seeing "account association invalid" error!
   const accountAssociation = {
-    header: process.env.FARCASTER_ACCOUNT_ASSOCIATION_HEADER || '',
-    payload: process.env.FARCASTER_ACCOUNT_ASSOCIATION_PAYLOAD || '',
-    signature: process.env.FARCASTER_ACCOUNT_ASSOCIATION_SIGNATURE || ''
+    header: process.env.FARCASTER_ACCOUNT_ASSOCIATION_HEADER || "",
+    payload: process.env.FARCASTER_ACCOUNT_ASSOCIATION_PAYLOAD || "",
+    signature: process.env.FARCASTER_ACCOUNT_ASSOCIATION_SIGNATURE || "",
   };
 
   const manifest = {
@@ -41,14 +42,14 @@ export async function GET() {
       primaryCategory: "games",
       description: "Skill-based real-money checkers on Base blockchain",
       splashImageUrl: `${appUrl}/splash-200.png`,
-      splashBackgroundColor: "#6B4226"
-    }
+      splashBackgroundColor: "#6B4226",
+    },
   };
 
   return NextResponse.json(manifest, {
     headers: {
-      'Content-Type': 'application/json',
-      'Cache-Control': 'public, max-age=3600',
+      "Content-Type": "application/json",
+      "Cache-Control": "public, max-age=3600",
     },
   });
 }

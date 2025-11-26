@@ -30,7 +30,7 @@ export function SwipeableSection({
 
   const scrollTo = useCallback(
     (index: number) => emblaApi && emblaApi.scrollTo(index),
-    [emblaApi]
+    [emblaApi],
   );
 
   const onSelect = useCallback(() => {
@@ -82,7 +82,7 @@ export function SwipeableSection({
               "flex-1 py-2.5 text-sm font-semibold transition-all sm:text-base",
               index === selectedIndex
                 ? "bg-white/20 text-white shadow-lg"
-                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
             )}
             aria-label={`Go to ${label}`}
             aria-current={index === selectedIndex ? "true" : "false"}

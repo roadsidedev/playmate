@@ -58,9 +58,14 @@ export class GameEngine {
   applyMove(
     board: BoardState,
     move: Move,
-    playerColor: PlayerColor
+    playerColor: PlayerColor,
   ): BoardState | null {
-    const result = this.applyMoveWithContinuation(board, move, playerColor, null);
+    const result = this.applyMoveWithContinuation(
+      board,
+      move,
+      playerColor,
+      null,
+    );
     return result.isValid ? result.newBoard : null;
   }
 
@@ -72,19 +77,19 @@ export class GameEngine {
     board: BoardState,
     move: Move,
     playerColor: PlayerColor,
-    activeCapturePosition: Position | null
+    activeCapturePosition: Position | null,
   ): ApplyMoveResponse {
     // Validate the move (with active capture position context)
     const validation = this.validator.validateMove(
       board,
       move,
       playerColor,
-      activeCapturePosition
+      activeCapturePosition,
     );
     if (!validation.isValid) {
       return {
         isValid: false,
-        reason: validation.reason || "Invalid move"
+        reason: validation.reason || "Invalid move",
       };
     }
 
@@ -96,11 +101,12 @@ export class GameEngine {
     if (!piece) {
       return {
         isValid: false,
-        reason: "No piece at source position"
+        reason: "No piece at source position",
       };
     }
 
-    const wasCapture = validation.move.captures && validation.move.captures.length > 0;
+    const wasCapture =
+      validation.move.captures && validation.move.captures.length > 0;
 
     // Remove captured pieces
     if (wasCapture) {
@@ -126,7 +132,7 @@ export class GameEngine {
         newBoard,
         piece.position,
         playerColor,
-        wasPromotion
+        wasPromotion,
       );
     }
 
@@ -183,7 +189,7 @@ export class GameEngine {
       const legalMoves = this.validator.getAllLegalMoves(
         board,
         piece.position,
-        playerColor
+        playerColor,
       );
       if (legalMoves.length > 0) {
         return true;
@@ -204,7 +210,7 @@ export class GameEngine {
       const pieceMoves = this.validator.getAllLegalMoves(
         board,
         piece.position,
-        playerColor
+        playerColor,
       );
       allMoves.push(...pieceMoves);
     }
@@ -218,7 +224,7 @@ export class GameEngine {
   getPieceMoves(
     board: BoardState,
     from: { row: number; col: number },
-    playerColor: PlayerColor
+    playerColor: PlayerColor,
   ): Move[] {
     return this.validator.getAllLegalMoves(board, from, playerColor);
   }
@@ -229,7 +235,7 @@ export class GameEngine {
   isValidMove(
     board: BoardState,
     move: Move,
-    playerColor: PlayerColor
+    playerColor: PlayerColor,
   ): boolean {
     const validation = this.validator.validateMove(board, move, playerColor);
     return validation.isValid;
@@ -243,7 +249,7 @@ export class GameEngine {
     board: BoardState,
     position: Position,
     playerColor: PlayerColor,
-    wasPromotion: boolean
+    wasPromotion: boolean,
   ): boolean {
     // If the piece was just promoted to king, it cannot continue capturing
     if (wasPromotion) {

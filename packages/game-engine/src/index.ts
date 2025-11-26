@@ -1,6 +1,11 @@
 // Main exports
 export { GameEngine } from "./engine";
-export type { GameResult, ApplyMoveResult, ApplyMoveError, ApplyMoveResponse } from "./engine";
+export type {
+  GameResult,
+  ApplyMoveResult,
+  ApplyMoveError,
+  ApplyMoveResponse,
+} from "./engine";
 export { MoveValidator } from "./validator";
 
 // Rule configurations
@@ -40,4 +45,9 @@ export type {
   ValidMove,
 } from "@onchain-checkers/shared-types";
 
-export { RuleType, PlayerColor, PlayerColor as Color, PieceType } from "@onchain-checkers/shared-types";
+export {
+  RuleType,
+  PlayerColor,
+  PlayerColor as Color,
+  PieceType,
+} from "@onchain-checkers/shared-types";

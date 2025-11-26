@@ -1,11 +1,13 @@
-const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://onchain-checkers.vercel.app";
+const appUrl =
+  process.env.NEXT_PUBLIC_APP_URL ?? "https://onchain-checkers.vercel.app";
 const normalizedAppUrl = appUrl.endsWith("/") ? appUrl.slice(0, -1) : appUrl;
 const previewImageUrl = `${normalizedAppUrl}/preview-1200x630.png`;
 const iconUrl = `${normalizedAppUrl}/icon-512.png`;
 
 export default function Head() {
   const title = "Onchain Checkers";
-  const description = "Skill-based real-money checkers on Base. Play for real money with USDC stakes.";
+  const description =
+    "Skill-based real-money checkers on Base. Play for real money with USDC stakes.";
 
   return (
     <>

@@ -6,7 +6,10 @@ import { Position, Move } from "@onchain-checkers/shared-types";
  * @param boardSize The size of the board (typically 8 or 10)
  * @returns true if the position is valid, false otherwise
  */
-export function validatePosition(position: Position, boardSize: number): boolean {
+export function validatePosition(
+  position: Position,
+  boardSize: number,
+): boolean {
   return (
     position.row >= 0 &&
     position.row < boardSize &&
@@ -22,7 +25,10 @@ export function validatePosition(position: Position, boardSize: number): boolean
  * @returns true if both positions are valid, false otherwise
  */
 export function validateMove(move: Move, boardSize: number): boolean {
-  return validatePosition(move.from, boardSize) && validatePosition(move.to, boardSize);
+  return (
+    validatePosition(move.from, boardSize) &&
+    validatePosition(move.to, boardSize)
+  );
 }
 
 /**
@@ -67,7 +73,10 @@ export function getDistance(from: Position, to: Position): number {
  * @param b Second position
  * @returns true if positions are identical, false otherwise
  */
-export function positionsEqual(a: Position | null, b: Position | null): boolean {
+export function positionsEqual(
+  a: Position | null,
+  b: Position | null,
+): boolean {
   if (!a || !b) return false;
   return a.row === b.row && a.col === b.col;
 }
@@ -82,7 +91,7 @@ export function positionsEqual(a: Position | null, b: Position | null): boolean 
 export function validateMoveCoordinates(
   move: Move,
   boardSize: number,
-  allowOrthogonal: boolean = false
+  allowOrthogonal: boolean = false,
 ): { isValid: boolean; reason?: string } {
   // Check bounds
   if (!validateMove(move, boardSize)) {
@@ -102,7 +111,10 @@ export function validateMoveCoordinates(
 
   // Check if move direction is valid
   if (allowOrthogonal) {
-    if (!isDiagonalMove(move.from, move.to) && !isOrthogonalMove(move.from, move.to)) {
+    if (
+      !isDiagonalMove(move.from, move.to) &&
+      !isOrthogonalMove(move.from, move.to)
+    ) {
       return {
         isValid: false,
         reason: "Move must be diagonal or orthogonal",

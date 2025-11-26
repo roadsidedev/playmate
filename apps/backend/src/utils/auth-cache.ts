@@ -46,10 +46,10 @@ class AuthCache {
   /**
    * Set user in cache with multiple keys (farcaster_id and wallet_address)
    */
-  set(user: Omit<CachedUser, 'timestamp'>): void {
+  set(user: Omit<CachedUser, "timestamp">): void {
     const entry: CachedUser = {
       ...user,
-      timestamp: Date.now()
+      timestamp: Date.now(),
     };
 
     // Store by multiple keys for flexible lookup
@@ -71,7 +71,10 @@ class AuthCache {
   /**
    * Invalidate cache entries for a user
    */
-  invalidate(farcaster_id?: string | null, wallet_address?: string | null): void {
+  invalidate(
+    farcaster_id?: string | null,
+    wallet_address?: string | null,
+  ): void {
     if (farcaster_id) {
       this.cache.delete(`fid:${farcaster_id}`);
     }
@@ -105,7 +108,7 @@ class AuthCache {
     return {
       size: this.cache.size,
       maxSize: this.MAX_SIZE,
-      ttl: this.TTL
+      ttl: this.TTL,
     };
   }
 

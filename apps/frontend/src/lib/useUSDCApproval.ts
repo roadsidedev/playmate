@@ -3,89 +3,99 @@
  * Handles USDC token approval for the CheckersEscrowV4 contract
  */
 
-import { useCallback, useEffect } from 'react';
-import { useAccount, useReadContract, useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
-import { erc20Abi, parseUnits } from 'viem';
+import { useCallback, useEffect } from "react";
+import {
+  useAccount,
+  useReadContract,
+  useWriteContract,
+  useWaitForTransactionReceipt,
+} from "wagmi";
+import { erc20Abi, parseUnits } from "viem";
 
 const USDC_ADDRESS = process.env.NEXT_PUBLIC_USDC_ADDRESS as `0x${string}`;
-const ESCROW_ADDRESS = process.env.NEXT_PUBLIC_CHECKERS_ESCROW_ADDRESS as `0x${string}`;
+const ESCROW_ADDRESS = process.env
+  .NEXT_PUBLIC_CHECKERS_ESCROW_ADDRESS as `0x${string}`;
 
 export function useUSDCApproval(amountUSDC?: number) {
-    const { address } = useAccount();
+  const { address } = useAccount();
 
-    // Convert USDC amount to base units (6 decimals)
-    const amount = amountUSDC ? parseUnits(amountUSDC.toString(), 6) : 0n;
+  // Convert USDC amount to base units (6 decimals)
+  const amount = amountUSDC ? parseUnits(amountUSDC.toString(), 6) : 0n;
 
-    // Check current allowance
-    const { data: allowance, refetch: refetchAllowance, isLoading: isCheckingAllowance } = useReadContract({
-        address: USDC_ADDRESS,
-        abi: erc20Abi,
-        functionName: 'allowance',
-        args: address && ESCROW_ADDRESS ? [address, ESCROW_ADDRESS] : undefined,
-        query: {
-            enabled: !!address && !!ESCROW_ADDRESS && amount > 0n,
-        },
+  // Check current allowance
+  const {
+    data: allowance,
+    refetch: refetchAllowance,
+    isLoading: isCheckingAllowance,
+  } = useReadContract({
+    address: USDC_ADDRESS,
+    abi: erc20Abi,
+    functionName: "allowance",
+    args: address && ESCROW_ADDRESS ? [address, ESCROW_ADDRESS] : undefined,
+    query: {
+      enabled: !!address && !!ESCROW_ADDRESS && amount > 0n,
+    },
+  });
+
+  // Approve transaction
+  const {
+    data: approvalHash,
+    writeContract,
+    isPending: isApproving,
+    error: approvalError,
+  } = useWriteContract();
+
+  // Wait for approval confirmation
+  const { isLoading: isConfirming, isSuccess: isApprovalConfirmed } =
+    useWaitForTransactionReceipt({
+      hash: approvalHash,
     });
 
-    // Approve transaction
-    const {
-        data: approvalHash,
-        writeContract,
-        isPending: isApproving,
-        error: approvalError,
-    } = useWriteContract();
+  // Memoized approve function that doesn't change unless dependencies change
+  const approve = useCallback(() => {
+    if (!address || !ESCROW_ADDRESS || amount === 0n) {
+      console.error("Cannot approve: missing address, escrow, or amount");
+      return;
+    }
 
-    // Wait for approval confirmation
-    const { isLoading: isConfirming, isSuccess: isApprovalConfirmed } =
-        useWaitForTransactionReceipt({
-            hash: approvalHash,
-        });
+    // Use unlimited approval (max uint256) for better UX after first approval
+    const approvalAmount = parseUnits("1000000", 6); // 1 million USDC
 
-    // Memoized approve function that doesn't change unless dependencies change
-    const approve = useCallback(() => {
-        if (!address || !ESCROW_ADDRESS || amount === 0n) {
-            console.error('Cannot approve: missing address, escrow, or amount');
-            return;
-        }
+    writeContract({
+      address: USDC_ADDRESS,
+      abi: erc20Abi,
+      functionName: "approve",
+      args: [ESCROW_ADDRESS, approvalAmount],
+    });
+  }, [address, amount, writeContract]);
 
-        // Use unlimited approval (max uint256) for better UX after first approval
-        const approvalAmount = parseUnits('1000000', 6); // 1 million USDC
+  // Refetch allowance after a successful approval
+  useEffect(() => {
+    if (isApprovalConfirmed) {
+      refetchAllowance();
+    }
+  }, [isApprovalConfirmed, refetchAllowance]);
 
-        writeContract({
-            address: USDC_ADDRESS,
-            abi: erc20Abi,
-            functionName: 'approve',
-            args: [ESCROW_ADDRESS, approvalAmount],
-        });
-    }, [address, amount, writeContract]);
+  const needsApproval = (allowance || 0n) < amount;
 
-    // Refetch allowance after a successful approval
-    useEffect(() => {
-        if (isApprovalConfirmed) {
-            refetchAllowance();
-        }
-    }, [isApprovalConfirmed, refetchAllowance]);
+  return {
+    // State
+    allowance: allowance || 0n,
+    needsApproval,
 
-    const needsApproval = (allowance || 0n) < amount;
+    // Actions
+    approve,
+    refetchAllowance,
 
-    return {
-        // State
-        allowance: allowance || 0n,
-        needsApproval,
+    // Loading states
+    isApproving,
+    isConfirming,
+    isApprovalConfirmed,
 
-        // Actions
-        approve,
-        refetchAllowance,
+    // Errors
+    approvalError,
 
-        // Loading states
-        isApproving,
-        isConfirming,
-        isApprovalConfirmed,
-
-        // Errors
-        approvalError,
-
-        // Transaction hash
-        approvalHash,
-    };
+    // Transaction hash
+    approvalHash,
+  };
 }

@@ -130,7 +130,7 @@ export function useExistingSocket() {
     setIsConnected(isSocketConnected());
 
     const manager = getSocketManagerInstance();
-    if (manager && 'getState' in manager) {
+    if (manager && "getState" in manager) {
       const state = (manager as any).getState();
       if (state?.lastError) {
         setError(state.lastError);

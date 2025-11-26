@@ -1,11 +1,22 @@
 "use client";
 
 import { useState } from "react";
-import { AIDifficulty, GameMode, MatchmakingType, RuleType } from "@onchain-checkers/shared-types";
+import {
+  AIDifficulty,
+  GameMode,
+  MatchmakingType,
+  RuleType,
+} from "@onchain-checkers/shared-types";
 
 import { useExistingSocket } from "@/lib/useSocket";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
@@ -18,19 +29,22 @@ const DIFFICULTY_OPTIONS = [
     value: AIDifficulty.EASY,
     label: "Easy",
     description: "Great for learning chess basics.",
-    selectedClass: "bg-green-500 text-white shadow-lg shadow-green-500/40 hover:bg-green-500/90",
+    selectedClass:
+      "bg-green-500 text-white shadow-lg shadow-green-500/40 hover:bg-green-500/90",
   },
   {
     value: AIDifficulty.MEDIUM,
     label: "Medium",
     description: "A balanced challenge for casual players.",
-    selectedClass: "bg-yellow-500 text-white shadow-lg shadow-yellow-500/40 hover:bg-yellow-500/90",
+    selectedClass:
+      "bg-yellow-500 text-white shadow-lg shadow-yellow-500/40 hover:bg-yellow-500/90",
   },
   {
     value: AIDifficulty.HARD,
     label: "Hard",
     description: "Test yourself against our strongest AI.",
-    selectedClass: "bg-red-500 text-white shadow-lg shadow-red-500/40 hover:bg-red-500/90",
+    selectedClass:
+      "bg-red-500 text-white shadow-lg shadow-red-500/40 hover:bg-red-500/90",
   },
 ];
 
@@ -40,7 +54,9 @@ export function ChessFreePlayLobby({ onGameCreated }: ChessFreePlayLobbyProps) {
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const activeDifficulty = DIFFICULTY_OPTIONS.find((option) => option.value === difficulty);
+  const activeDifficulty = DIFFICULTY_OPTIONS.find(
+    (option) => option.value === difficulty,
+  );
 
   const handleCreateGame = () => {
     if (!socket) {
@@ -105,7 +121,9 @@ export function ChessFreePlayLobby({ onGameCreated }: ChessFreePlayLobbyProps) {
 
       {error && (
         <Card className="border border-error/60">
-          <CardContent className="py-3 text-sm font-medium text-error">{error}</CardContent>
+          <CardContent className="py-3 text-sm font-medium text-error">
+            {error}
+          </CardContent>
         </Card>
       )}
 
@@ -126,7 +144,7 @@ export function ChessFreePlayLobby({ onGameCreated }: ChessFreePlayLobbyProps) {
                       "inline-flex flex-1 items-center justify-center rounded-full py-1.5 px-3 text-xs font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--surface-base)]",
                       isSelected
                         ? option.selectedClass
-                        : "bg-[color:var(--surface-muted)] text-[color:var(--text-secondary)] shadow-none hover:bg-[color:var(--surface-muted)]/80"
+                        : "bg-[color:var(--surface-muted)] text-[color:var(--text-secondary)] shadow-none hover:bg-[color:var(--surface-muted)]/80",
                     )}
                     onClick={() => setDifficulty(option.value)}
                   >

@@ -3,7 +3,12 @@
  * Implements LRU cache with localStorage persistence
  */
 
-import { BoardState, Game, GameStatus, PlayerColor } from "@onchain-checkers/shared-types";
+import {
+  BoardState,
+  Game,
+  GameStatus,
+  PlayerColor,
+} from "@onchain-checkers/shared-types";
 
 interface CachedGameState {
   game: Game;
@@ -28,8 +33,8 @@ class GameStateCache {
 
   constructor() {
     // Check if we're running in the browser
-    this.isClient = typeof window !== 'undefined';
-    
+    this.isClient = typeof window !== "undefined";
+
     if (this.isClient) {
       this.loadFromStorage();
       this.startCleanupInterval();
@@ -41,7 +46,7 @@ class GameStateCache {
    */
   saveState(gameId: string, state: CachedGameState): void {
     const now = Date.now();
-    
+
     // Update or create cache entry
     const entry: CacheEntry = {
       data: {
@@ -66,7 +71,7 @@ class GameStateCache {
    */
   getState(gameId: string): CachedGameState | null {
     const entry = this.cache.get(gameId);
-    
+
     if (!entry) {
       return null;
     }
@@ -120,7 +125,7 @@ class GameStateCache {
     const entries = Array.from(this.cache.entries()).sort((a, b) => {
       const [, entryA] = a;
       const [, entryB] = b;
-      
+
       // Prioritize by last accessed time, then by access count
       if (entryA.lastAccessed !== entryB.lastAccessed) {
         return entryA.lastAccessed - entryB.lastAccessed;
@@ -138,7 +143,7 @@ class GameStateCache {
    */
   private loadFromStorage(): void {
     if (!this.isClient) return;
-    
+
     try {
       const stored = localStorage.getItem(this.storageKey);
       if (!stored) return;
@@ -167,10 +172,10 @@ class GameStateCache {
    */
   private persistToStorage = this.throttle(() => {
     if (!this.isClient) return;
-    
+
     try {
       const serializable: Record<string, CacheEntry> = {};
-      
+
       // Only persist games that are still active
       this.cache.forEach((entry, gameId) => {
         const status = entry.data.game.status;
@@ -184,7 +189,7 @@ class GameStateCache {
       console.warn("Failed to persist game cache to storage:", error);
 
       // If quota exceeded, use LRU eviction instead of clearing everything
-      if (error instanceof Error && error.name === 'QuotaExceededError') {
+      if (error instanceof Error && error.name === "QuotaExceededError") {
         this.evictOldestGames(5); // Remove 5 oldest games
 
         // Retry save after eviction
@@ -197,9 +202,14 @@ class GameStateCache {
               retrySerializable[gameId] = entry;
             }
           });
-          localStorage.setItem(this.storageKey, JSON.stringify(retrySerializable));
+          localStorage.setItem(
+            this.storageKey,
+            JSON.stringify(retrySerializable),
+          );
         } catch (retryError) {
-          console.error("Storage still full after eviction. Clearing all cache.");
+          console.error(
+            "Storage still full after eviction. Clearing all cache.",
+          );
           this.clearStorage();
         }
       }
@@ -217,9 +227,12 @@ class GameStateCache {
       .sort((a, b) => a[1].lastAccessed - b[1].lastAccessed)
       .slice(0, count);
 
-    console.warn(`Evicting ${sortedGames.length} oldest games due to storage quota`, {
-      evicted: sortedGames.map(([id]) => id)
-    });
+    console.warn(
+      `Evicting ${sortedGames.length} oldest games due to storage quota`,
+      {
+        evicted: sortedGames.map(([id]) => id),
+      },
+    );
 
     sortedGames.forEach(([gameId]) => {
       this.cache.delete(gameId);
@@ -245,32 +258,35 @@ class GameStateCache {
    */
   private startCleanupInterval(): void {
     if (!this.isClient) return;
-    
-    setInterval(() => {
-      const now = Date.now();
-      const idsToRemove: string[] = [];
 
-      this.cache.forEach((entry, gameId) => {
-        const age = now - entry.data.lastUpdated;
-        const status = entry.data.game.status;
-        
-        // Remove completed games older than 1 hour
-        if (status === GameStatus.COMPLETED && age > 60 * 60 * 1000) {
-          idsToRemove.push(gameId);
-        }
-        
-        // Remove stale games older than maxStorageAge
-        if (age > this.maxStorageAge) {
-          idsToRemove.push(gameId);
-        }
-      });
+    setInterval(
+      () => {
+        const now = Date.now();
+        const idsToRemove: string[] = [];
 
-      idsToRemove.forEach(id => this.cache.delete(id));
-      
-      if (idsToRemove.length > 0) {
-        this.persistToStorage();
-      }
-    }, 5 * 60 * 1000); // Run every 5 minutes
+        this.cache.forEach((entry, gameId) => {
+          const age = now - entry.data.lastUpdated;
+          const status = entry.data.game.status;
+
+          // Remove completed games older than 1 hour
+          if (status === GameStatus.COMPLETED && age > 60 * 60 * 1000) {
+            idsToRemove.push(gameId);
+          }
+
+          // Remove stale games older than maxStorageAge
+          if (age > this.maxStorageAge) {
+            idsToRemove.push(gameId);
+          }
+        });
+
+        idsToRemove.forEach((id) => this.cache.delete(id));
+
+        if (idsToRemove.length > 0) {
+          this.persistToStorage();
+        }
+      },
+      5 * 60 * 1000,
+    ); // Run every 5 minutes
   }
 
   /**
@@ -278,7 +294,7 @@ class GameStateCache {
    */
   private throttle<T extends (...args: any[]) => void>(
     func: T,
-    delay: number
+    delay: number,
   ): (...args: Parameters<T>) => void {
     let timeoutId: NodeJS.Timeout | null = null;
     let lastArgs: Parameters<T> | null = null;

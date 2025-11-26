@@ -24,7 +24,7 @@ export class MatchmakingService {
   constructor(
     private readonly gameService: GameService,
     private readonly io: Server,
-    private readonly onActiveGamesChange?: () => void
+    private readonly onActiveGamesChange?: () => void,
   ) {
     this.startPeriodicProcessing();
   }
@@ -43,7 +43,7 @@ export class MatchmakingService {
     ruleType: RuleType,
     stake: string,
     socketId: string,
-    userId: string
+    userId: string,
   ): Promise<void> {
     const queueKey = ruleType;
 
@@ -64,7 +64,7 @@ export class MatchmakingService {
     queue.push(entry);
 
     logger.info(
-      `Game ${gameId} added to queue. Rule: ${ruleType}, Stake: ${stake}, Queue size: ${queue.length}`
+      `Game ${gameId} added to queue. Rule: ${ruleType}, Stake: ${stake}, Queue size: ${queue.length}`,
     );
 
     await this.tryMatchInQueue(queueKey);
@@ -89,7 +89,9 @@ export class MatchmakingService {
    */
   removeEntriesForSocket(socketId: string): void {
     for (const [key, queue] of this.queue.entries()) {
-      const removedEntries = queue.filter((entry) => entry.socketId === socketId);
+      const removedEntries = queue.filter(
+        (entry) => entry.socketId === socketId,
+      );
       if (removedEntries.length === 0) {
         continue;
       }
@@ -98,18 +100,23 @@ export class MatchmakingService {
       this.queue.set(key, filtered);
 
       logger.info(
-        `Removed ${removedEntries.length} queue entries for socket ${socketId} (queue ${key})`
+        `Removed ${removedEntries.length} queue entries for socket ${socketId} (queue ${key})`,
       );
 
       for (const entry of removedEntries) {
         this.gameService
           .cancelGame(entry.gameId)
           .then(() => {
-            logger.info(`Cancelled queued game ${entry.gameId} after disconnect`);
+            logger.info(
+              `Cancelled queued game ${entry.gameId} after disconnect`,
+            );
             this.notifyActiveGamesChange();
           })
           .catch((err) =>
-            logger.warn(`Failed to cancel queued game ${entry.gameId} after disconnect:`, err)
+            logger.warn(
+              `Failed to cancel queued game ${entry.gameId} after disconnect:`,
+              err,
+            ),
           );
       }
     }
@@ -125,7 +132,8 @@ export class MatchmakingService {
     const minStake = stake1 < stake2 ? stake1 : stake2;
     const maxStake = stake1 > stake2 ? stake1 : stake2;
 
-    const tolerance = (minStake * BigInt(Math.floor(this.STAKE_TOLERANCE * 100))) / BigInt(100);
+    const tolerance =
+      (minStake * BigInt(Math.floor(this.STAKE_TOLERANCE * 100))) / BigInt(100);
 
     const difference = maxStake - minStake;
     return difference <= tolerance;
@@ -161,7 +169,10 @@ export class MatchmakingService {
         const candidateEntry = queue[j];
 
         if (this.isStakeCompatible(primaryEntry.stake, candidateEntry.stake)) {
-          const difference = this.getStakeDifference(primaryEntry.stake, candidateEntry.stake);
+          const difference = this.getStakeDifference(
+            primaryEntry.stake,
+            candidateEntry.stake,
+          );
 
           if (difference < bestMatchDifference) {
             bestMatchIndex = j;
@@ -191,7 +202,10 @@ export class MatchmakingService {
   /**
    * Perform the actual matching logic
    */
-  private async performMatch(game1Entry: QueueEntry, game2Entry: QueueEntry): Promise<void> {
+  private async performMatch(
+    game1Entry: QueueEntry,
+    game2Entry: QueueEntry,
+  ): Promise<void> {
     try {
       const [game1, game2] = await Promise.all([
         this.gameService.getGame(game1Entry.gameId),
@@ -199,13 +213,17 @@ export class MatchmakingService {
       ]);
 
       if (!game1 || game1.status !== "waiting") {
-        logger.warn(`Game ${game1Entry.gameId} is no longer available for matching`);
+        logger.warn(
+          `Game ${game1Entry.gameId} is no longer available for matching`,
+        );
         await this.handleStaleEntry(game2Entry, game2);
         return;
       }
 
       if (!game2 || game2.status !== "waiting") {
-        logger.warn(`Game ${game2Entry.gameId} is no longer available for matching`);
+        logger.warn(
+          `Game ${game2Entry.gameId} is no longer available for matching`,
+        );
         await this.handleStaleEntry(game1Entry, game1);
         return;
       }
@@ -215,7 +233,7 @@ export class MatchmakingService {
 
       if (!player1Socket || !player2Socket) {
         logger.warn(
-          `Unable to complete match. Missing sockets - player1: ${!!player1Socket}, player2: ${!!player2Socket}`
+          `Unable to complete match. Missing sockets - player1: ${!!player1Socket}, player2: ${!!player2Socket}`,
         );
 
         if (!player1Socket) {
@@ -234,7 +252,7 @@ export class MatchmakingService {
       }
 
       logger.info(
-        `Matching games: ${game1.id} (stake: ${game1Entry.stake}) and ${game2.id} (stake: ${game2Entry.stake})`
+        `Matching games: ${game1.id} (stake: ${game1Entry.stake}) and ${game2.id} (stake: ${game2Entry.stake})`,
       );
 
       const matchedGame = await this.gameService.joinGame(game2Entry.userId, {
@@ -256,7 +274,7 @@ export class MatchmakingService {
       await this.gameService.cancelGame(game2.id);
 
       logger.info(
-        `Match completed: Player ${game2.player1_id} joined game ${matchedGame.id}, game ${game2.id} cancelled`
+        `Match completed: Player ${game2.player1_id} joined game ${matchedGame.id}, game ${game2.id} cancelled`,
       );
       this.notifyActiveGamesChange();
     } catch (error) {
@@ -266,7 +284,10 @@ export class MatchmakingService {
     }
   }
 
-  private async handleStaleEntry(entry: QueueEntry, game: any | null): Promise<void> {
+  private async handleStaleEntry(
+    entry: QueueEntry,
+    game: any | null,
+  ): Promise<void> {
     if (game && game.status === "waiting") {
       this.requeueEntry({ ...entry, timestamp: Date.now() });
     } else {
@@ -279,13 +300,19 @@ export class MatchmakingService {
     }
   }
 
-  private async handleDisconnectedPlayer(entry: QueueEntry, game: any | null): Promise<void> {
+  private async handleDisconnectedPlayer(
+    entry: QueueEntry,
+    game: any | null,
+  ): Promise<void> {
     if (game) {
       try {
         await this.gameService.cancelGame(entry.gameId);
         this.notifyActiveGamesChange();
       } catch (err) {
-        logger.warn(`Failed to cancel game ${entry.gameId} after disconnect:`, err);
+        logger.warn(
+          `Failed to cancel game ${entry.gameId} after disconnect:`,
+          err,
+        );
       }
     }
   }
@@ -313,7 +340,7 @@ export class MatchmakingService {
     }, this.MATCHING_INTERVAL);
 
     logger.info(
-      `Started periodic queue processing (matching: ${this.MATCHING_INTERVAL}ms, cleanup: ${this.CLEANUP_INTERVAL}ms)`
+      `Started periodic queue processing (matching: ${this.MATCHING_INTERVAL}ms, cleanup: ${this.CLEANUP_INTERVAL}ms)`,
     );
   }
 
@@ -335,16 +362,20 @@ export class MatchmakingService {
     const now = Date.now();
 
     for (const [key, queue] of this.queue.entries()) {
-      const expiredEntries = queue.filter((entry) => now - entry.timestamp >= maxAgeMs);
+      const expiredEntries = queue.filter(
+        (entry) => now - entry.timestamp >= maxAgeMs,
+      );
       if (expiredEntries.length === 0) {
         continue;
       }
 
-      const filtered = queue.filter((entry) => now - entry.timestamp < maxAgeMs);
+      const filtered = queue.filter(
+        (entry) => now - entry.timestamp < maxAgeMs,
+      );
       this.queue.set(key, filtered);
 
       logger.info(
-        `Cleaned up ${expiredEntries.length} old entries from queue ${key}`
+        `Cleaned up ${expiredEntries.length} old entries from queue ${key}`,
       );
 
       for (const entry of expiredEntries) {
@@ -355,7 +386,10 @@ export class MatchmakingService {
             this.notifyActiveGamesChange();
           })
           .catch((err) =>
-            logger.warn(`Failed to cancel stale queued game ${entry.gameId}:`, err)
+            logger.warn(
+              `Failed to cancel stale queued game ${entry.gameId}:`,
+              err,
+            ),
           );
       }
     }

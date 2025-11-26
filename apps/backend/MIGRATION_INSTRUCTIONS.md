@@ -5,6 +5,7 @@
 This migration adds critical performance indexes and ensures wallet_address uniqueness.
 
 ### Changes:
+
 1. ✅ Makes `wallet_address` UNIQUE (primary identifier for users)
 2. ✅ Adds 8 performance indexes for faster queries
 3. ✅ Improves matchmaking and game lookup performance by 50-80%

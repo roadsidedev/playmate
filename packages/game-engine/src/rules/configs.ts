@@ -96,7 +96,9 @@ export const RULE_CONFIGS: Partial<Record<RuleType, RuleConfig>> = {
 export function getRuleConfig(ruleType: RuleType): RuleConfig {
   const config = RULE_CONFIGS[ruleType];
   if (!config) {
-    throw new Error(`Rule type ${ruleType} is not supported by the checkers engine`);
+    throw new Error(
+      `Rule type ${ruleType} is not supported by the checkers engine`,
+    );
   }
   return config;
 }

@@ -1,7 +1,13 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import sdk from '@farcaster/miniapp-sdk';
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  ReactNode,
+} from "react";
+import sdk from "@farcaster/miniapp-sdk";
 
 interface FarcasterUser {
   fid: number;
@@ -20,7 +26,9 @@ interface FarcasterContextType {
   signOut: () => void;
 }
 
-const FarcasterContext = createContext<FarcasterContextType | undefined>(undefined);
+const FarcasterContext = createContext<FarcasterContextType | undefined>(
+  undefined,
+);
 
 export function FarcasterProvider({ children }: { children: ReactNode }) {
   const [isInFarcaster, setIsInFarcaster] = useState(false);
@@ -34,9 +42,10 @@ export function FarcasterProvider({ children }: { children: ReactNode }) {
     const checkFarcasterEnvironment = async () => {
       try {
         // Detect if running inside Farcaster
-        const isFC = typeof window !== 'undefined' &&
-                     (window.parent !== window ||
-                      navigator.userAgent.includes('Farcaster'));
+        const isFC =
+          typeof window !== "undefined" &&
+          (window.parent !== window ||
+            navigator.userAgent.includes("Farcaster"));
 
         setIsInFarcaster(isFC);
 
@@ -64,14 +73,16 @@ export function FarcasterProvider({ children }: { children: ReactNode }) {
           setIsReady(true);
         }
       } catch (err) {
-        console.error('Error initializing Farcaster:', err);
-        setError(err instanceof Error ? err.message : 'Failed to initialize Farcaster');
+        console.error("Error initializing Farcaster:", err);
+        setError(
+          err instanceof Error ? err.message : "Failed to initialize Farcaster",
+        );
         // Call ready even on error to prevent infinite loading
         if (isInFarcaster) {
           try {
             sdk.actions.ready();
           } catch (readyErr) {
-            console.error('Failed to call sdk.actions.ready():', readyErr);
+            console.error("Failed to call sdk.actions.ready():", readyErr);
           }
         }
         setIsReady(true); // Still mark as ready to not block the app
@@ -122,7 +133,7 @@ export function FarcasterProvider({ children }: { children: ReactNode }) {
 export function useFarcaster() {
   const context = useContext(FarcasterContext);
   if (context === undefined) {
-    throw new Error('useFarcaster must be used within a FarcasterProvider');
+    throw new Error("useFarcaster must be used within a FarcasterProvider");
   }
   return context;
 }
