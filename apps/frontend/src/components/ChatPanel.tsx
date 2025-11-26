@@ -59,7 +59,10 @@ export function ChatPanel({
       // Scroll the input into view to ensure it's visible
       if (inputRef.current && document.activeElement === inputRef.current) {
         setTimeout(() => {
-          inputRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          inputRef.current?.scrollIntoView({
+            behavior: "smooth",
+            block: "nearest",
+          });
         }, 100);
       }
     };
@@ -117,7 +120,10 @@ export function ChatPanel({
 
     const viewportHeight = window.innerHeight;
     const dragPercentage = (dragOffset / viewportHeight) * 100;
-    const effectiveHeight = Math.max(30, Math.min(75, currentHeight + dragPercentage));
+    const effectiveHeight = Math.max(
+      30,
+      Math.min(75, currentHeight + dragPercentage),
+    );
     return `${effectiveHeight}vh`;
   };
 
@@ -143,11 +149,13 @@ export function ChatPanel({
           className={cn(
             "fixed z-[60] border border-[color:var(--card-border)] bg-[color:var(--card)] shadow-[0_20px_50px_rgba(0,0,0,0.3)] backdrop-blur-sm",
             "flex flex-col",
-            isDragging ? "transition-none" : "transition-all duration-300 ease-in-out",
+            isDragging
+              ? "transition-none"
+              : "transition-all duration-300 ease-in-out",
             // Mobile: compact bottom sheet with dynamic height
             "bottom-0 left-0 right-0 max-h-[75vh] min-h-[280px] rounded-t-3xl",
             // Desktop: side panel on right (fixed height)
-            "md:bottom-6 md:right-6 md:left-auto md:h-[420px] md:w-[350px] md:rounded-3xl"
+            "md:bottom-6 md:right-6 md:left-auto md:h-[420px] md:w-[350px] md:rounded-3xl",
           )}
           style={{
             height: window.innerWidth < 768 ? getEffectiveHeight() : undefined,
@@ -157,7 +165,7 @@ export function ChatPanel({
           <div
             className={cn(
               "md:hidden pt-2 pb-1 flex items-center justify-center cursor-grab active:cursor-grabbing",
-              isDragging && "bg-[color:var(--muted)]/30"
+              isDragging && "bg-[color:var(--muted)]/30",
             )}
             onTouchStart={handleTouchStart}
             onTouchMove={handleTouchMove}
@@ -168,7 +176,7 @@ export function ChatPanel({
             <div
               className={cn(
                 "w-12 h-1 rounded-full bg-[color:var(--border)] transition-opacity",
-                isDragging ? "opacity-100" : "opacity-50"
+                isDragging ? "opacity-100" : "opacity-50",
               )}
             ></div>
           </div>
@@ -177,7 +185,9 @@ export function ChatPanel({
           <div className="flex items-center justify-between border-b border-[color:var(--border)] px-4 py-3 flex-shrink-0">
             <div className="flex items-center gap-2">
               <MessageCircle className="h-5 w-5 text-[color:var(--primary)]" />
-              <span className="font-semibold text-[color:var(--text-primary)]">Chat</span>
+              <span className="font-semibold text-[color:var(--text-primary)]">
+                Chat
+              </span>
             </div>
             <Button
               type="button"
@@ -208,7 +218,7 @@ export function ChatPanel({
                     key={msg.id}
                     className={cn(
                       "flex flex-col gap-1",
-                      isMe ? "items-end" : "items-start"
+                      isMe ? "items-end" : "items-start",
                     )}
                   >
                     <div
@@ -216,7 +226,7 @@ export function ChatPanel({
                         "max-w-[80%] rounded-2xl px-3 py-2 text-sm",
                         isMe
                           ? "bg-[color:var(--primary)] text-white"
-                          : "bg-[color:var(--muted)] text-[color:var(--text-primary)]"
+                          : "bg-[color:var(--muted)] text-[color:var(--text-primary)]",
                       )}
                     >
                       {!isMe && (
@@ -224,7 +234,9 @@ export function ChatPanel({
                           {msg.sender_name}
                         </div>
                       )}
-                      <div className="whitespace-pre-wrap break-words">{msg.message}</div>
+                      <div className="whitespace-pre-wrap break-words">
+                        {msg.message}
+                      </div>
                     </div>
                     <div className="text-xs text-[color:var(--text-muted)] px-1">
                       {new Date(msg.timestamp).toLocaleTimeString([], {

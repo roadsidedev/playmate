@@ -11,6 +11,7 @@ Place the following audio file in this directory:
 ## Notes
 
 The background music component will automatically:
+
 - Auto-play at app launch (after login)
 - Set volume between 0.15-0.25 (currently 0.2)
 - Apply a 1.5-second fade-in effect

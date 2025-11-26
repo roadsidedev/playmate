@@ -20,7 +20,9 @@ let socketManager: SocketManager | null = null;
 /**
  * Initialize Socket.IO connection with authentication
  */
-export async function initializeSocket(auth: SocketAuthData): Promise<TypedSocket | null> {
+export async function initializeSocket(
+  auth: SocketAuthData,
+): Promise<TypedSocket | null> {
   const SOCKET_URL =
     process.env.NEXT_PUBLIC_SOCKET_URL || "http://localhost:3001";
 
@@ -71,7 +73,9 @@ export function isSocketConnected(): boolean {
 /**
  * Subscribe to socket state changes
  */
-export function onSocketStateChange(callback: (state: any) => void): () => void {
+export function onSocketStateChange(
+  callback: (state: any) => void,
+): () => void {
   if (!socketManager) {
     socketManager = getSocketManager();
   }

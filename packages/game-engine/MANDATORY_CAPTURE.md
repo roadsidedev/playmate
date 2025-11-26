@@ -61,12 +61,13 @@ if (wasCapture && this.config.multipleCaptures) {
     newBoard,
     piece.position,
     playerColor,
-    wasPromotion
+    wasPromotion,
   );
 }
 ```
 
 If continuation captures are available:
+
 - The `active_capture_position` is set to the piece's new position
 - The turn remains with the same player
 - The next move MUST be from that position
@@ -77,8 +78,10 @@ When there's an active capture position, the validator ensures the move continue
 
 ```typescript
 if (activeCapturePosition) {
-  if (move.from.row !== activeCapturePosition.row ||
-      move.from.col !== activeCapturePosition.col) {
+  if (
+    move.from.row !== activeCapturePosition.row ||
+    move.from.col !== activeCapturePosition.col
+  ) {
     return {
       move,
       isValid: false,
@@ -131,6 +134,7 @@ Comprehensive tests are available in `/packages/game-engine/src/__tests__/mandat
 - ✅ Flying kings multi-capture
 
 Run tests with:
+
 ```bash
 cd packages/game-engine
 pnpm test mandatory-capture.test.ts

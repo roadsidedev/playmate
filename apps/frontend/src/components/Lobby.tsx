@@ -2,9 +2,10 @@
 
 import { useEffect, useState, useCallback, useRef } from "react";
 import { MatchmakingType, RuleType } from "@onchain-checkers/shared-types";
-import { useCreateGame, useJoinGame, useTransactionConfirmation, ZERO_ADDRESS, parseUSDC } from "@/lib/contracts/useEscrowV4";
-import { useUSDCApproval } from "@/lib/useUSDCApproval";
+import { ZERO_ADDRESS } from "@/lib/contracts/useEscrowV4";
 import { useExistingSocket } from "@/lib/useSocket";
+import { useCreateCompetitiveGame } from "@/lib/useCreateCompetitiveGame";
+import { useJoinCompetitiveGame } from "@/lib/useJoinCompetitiveGame";
 import { InviteCodeDisplay } from "./InviteCodeDisplay";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -47,46 +48,49 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
   const [ruleType, setRuleType] = useState<RuleType>(RuleType.INTERNATIONAL);
   const [stake, setStake] = useState("10");
   const [isCustomStake, setIsCustomStake] = useState(false);
-  const [matchmakingType, setMatchmakingType] = useState<MatchmakingType>(MatchmakingType.AUTO);
+  const [matchmakingType, setMatchmakingType] = useState<MatchmakingType>(
+    MatchmakingType.AUTO,
+  );
   const [inviteCode, setInviteCode] = useState("");
-  const [isCreating, setIsCreating] = useState(false);
-  const [isJoining, setIsJoining] = useState(false);
   const [error, setError] = useState<string>("");
-  const [createdGame, setCreatedGame] = useState<{ id: string; invite_code?: string } | null>(null);
+  const [createdGame, setCreatedGame] = useState<{
+    id: string;
+    invite_code?: string;
+  } | null>(null);
 
   // Join game state
-  const [gameToJoin, setGameToJoin] = useState<any | null>(null);
-  const [joinContractStep, setJoinContractStep] = useState<'idle' | 'fetching' | 'approving' | 'joining' | 'notifying'>('idle');
-  const [joinStakeAmount, setJoinStakeAmount] = useState<number>(0);
+  const [joinInviteCode, setJoinInviteCode] = useState("");
 
-  // USDC Approval hook for joining games
+  // Create competitive game hook
   const {
-    needsApproval: needsJoinApproval,
-    approve: approveJoin,
-    isApproving: isApprovingJoin,
-    isConfirming: isApprovingJoinConfirming,
-    isApprovalConfirmed: isJoinApprovalConfirmed,
-    refetchAllowance: refetchJoinAllowance,
-  } = useUSDCApproval(joinStakeAmount);
+    createCompetitiveGame,
+    step: createStep,
+    isProcessing: isCreatingProcessing,
+    needsApproval: createsNeedsApproval,
+    isApproving: isCreatingApproving,
+    isCreating: isCreatingOnChain,
+    isComplete: isCreateComplete,
+    error: createError,
+  } = useCreateCompetitiveGame();
 
-  // Contract game joining hook
+  // Join competitive game hook
   const {
-    joinGame: joinGameOnChain,
-    hash: joinGameHash,
-    isPending: isJoiningOnChain,
-  } = useJoinGame();
-
-  const {
-    isLoading: isWaitingForJoin,
-    isSuccess: isGameJoinedOnChain
-  } = useTransactionConfirmation(joinGameHash);
+    joinCompetitiveGame,
+    step: joinStep,
+    isProcessing: isJoiningProcessing,
+    needsApproval: joinNeedsApproval,
+    isApproving: isJoiningApproving,
+    isJoining: isJoiningOnChain,
+    isComplete: isJoinComplete,
+    error: joinError,
+  } = useJoinCompetitiveGame();
 
   useEffect(() => {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       const inviteParam = params.get("invite");
       if (inviteParam) {
-        setInviteCode(inviteParam.toUpperCase());
+        setJoinInviteCode(inviteParam.toUpperCase());
         window.history.replaceState({}, "", window.location.pathname);
       }
     }
@@ -103,30 +107,24 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
     socketRef.current = socket;
   }, [socket]);
 
+  // Listen for game creation/matching events
   useEffect(() => {
     const currentSocket = socketRef.current;
     if (!currentSocket || !isConnected) return;
 
     const handleGameCreated = (game: any) => {
-      // Only clear isCreating for invite games - automatch games should wait for matching
+      // Store created game for invite mode
       if (game.matchmaking_type === "invite" && game.invite_code) {
-        setIsCreating(false);
         setCreatedGame({ id: game.id, invite_code: game.invite_code });
       }
-      // For automatch games, keep isCreating true and show "Searching for opponent..." state
-      // Don't navigate until game_matched event is received
     };
 
     const handleGameMatched = (game: any) => {
-      setIsCreating(false);
-      setIsJoining(false);
       onGameJoined(game.id);
     };
 
     const handleSocketError = (socketError: any) => {
       setError(socketError.message || "An error occurred");
-      setIsCreating(false);
-      setIsJoining(false);
     };
 
     currentSocket.on("game_created", handleGameCreated);
@@ -138,67 +136,52 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
       currentSocket.off("game_matched", handleGameMatched);
       currentSocket.off("error", handleSocketError);
     };
-  }, [isConnected, onGameCreated, onGameJoined]);
+  }, [isConnected, onGameJoined]);
 
-  // Effect: After join approval confirmed, join game on contract
+  // Monitor create game flow and emit socket event after on-chain creation
   useEffect(() => {
-    if (isJoinApprovalConfirmed && joinContractStep === 'approving' && gameToJoin && address) {
-      setJoinContractStep('joining');
-      joinGameOnChain(BigInt(gameToJoin.contract_game_id));
+    if (isCreateComplete && socket) {
+      console.log("🎮 Create game complete, emitting to backend...");
+
+      const normalizedStake = Math.max(parseFloat(stake) || 0, 1);
+      const stakeInSmallestUnit = (normalizedStake * 1_000_000).toString();
+
+      socket.emit("create_game", {
+        rule_type: ruleType,
+        stake: stakeInSmallestUnit,
+        matchmaking_type: matchmakingType,
+      });
+
+      // Timeout handler - reset state if no response in 10 seconds
+      const timeoutId = setTimeout(() => {
+        setError("Server took too long to respond. Please try again.");
+      }, 10000);
+
+      socket.once("game_created", () => clearTimeout(timeoutId));
+      socket.once("error", () => clearTimeout(timeoutId));
     }
-  }, [isJoinApprovalConfirmed, joinContractStep, gameToJoin, address, joinGameOnChain]);
+  }, [isCreateComplete, socket, stake, ruleType, matchmakingType]);
 
-  // Effect: After joined on-chain, notify backend
+  // Monitor join game flow
   useEffect(() => {
-    if (isGameJoinedOnChain && joinContractStep === 'joining' && gameToJoin && socket) {
-      setJoinContractStep('notifying');
+    if (isJoinComplete && socket && joinInviteCode) {
+      console.log("🎮 Join game complete, notifying backend...");
 
-      // SECURITY FIX: Store transaction hash in local storage for recovery
-      if (joinGameHash) {
-        try {
-          localStorage.setItem(`join_tx_${gameToJoin.id}`, joinGameHash);
-          localStorage.setItem(`join_tx_time_${gameToJoin.id}`, Date.now().toString());
-        } catch (e) {
-          console.warn('Failed to store transaction hash', e);
-        }
-      }
-
-      // Notify backend that player joined (with tx hash for audit trail)
       socket.emit("join_game", {
-        invite_code: inviteCode,
-        contract_game_id: gameToJoin.contract_game_id,
-        transaction_hash: joinGameHash, // Added for audit trail
+        invite_code: joinInviteCode,
       });
 
       // Timeout handler
       const timeoutId = setTimeout(() => {
-        setIsJoining(false);
-        setJoinContractStep('idle');
-        setGameToJoin(null);
-        setError("Server took too long to respond. Your on-chain join succeeded. Please refresh and try again.");
+        setError(
+          "Server took too long to respond. Your on-chain join succeeded. Please refresh and try again.",
+        );
       }, 10000);
 
-      socket.once("game_matched", () => {
-        clearTimeout(timeoutId);
-        setJoinContractStep('idle');
-        setGameToJoin(null);
-        // Clear stored transaction hash on success
-        if (gameToJoin?.id) {
-          try {
-            localStorage.removeItem(`join_tx_${gameToJoin.id}`);
-            localStorage.removeItem(`join_tx_time_${gameToJoin.id}`);
-          } catch (e) {
-            console.warn('Failed to clear transaction hash', e);
-          }
-        }
-      });
-      socket.once("error", () => {
-        clearTimeout(timeoutId);
-        setJoinContractStep('idle');
-        setGameToJoin(null);
-      });
+      socket.once("game_matched", () => clearTimeout(timeoutId));
+      socket.once("error", () => clearTimeout(timeoutId));
     }
-  }, [isGameJoinedOnChain, joinContractStep, gameToJoin, socket, inviteCode, joinGameHash]);
+  }, [isJoinComplete, socket, joinInviteCode]);
 
   const handleCreateGame = useCallback(() => {
     if (!socket) {
@@ -211,40 +194,42 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
       return;
     }
 
+    if (!address) {
+      setError("Please connect your wallet first.");
+      return;
+    }
+
     try {
       setError("");
-      setIsCreating(true);
 
       const normalizedStake = Math.max(parseFloat(stake) || 0, 1);
-      const stakeInSmallestUnit = (normalizedStake * 1_000_000).toString();
 
-      console.log("🎮 Creating game with params:", {
-        rule_type: ruleType,
-        stake: stakeInSmallestUnit,
-        matchmaking_type: matchmakingType,
+      console.log("🎮 Starting competitive game creation...", {
+        ruleType,
+        stake: normalizedStake,
+        matchmakingType,
       });
 
-      socket.emit("create_game", {
-        rule_type: ruleType,
-        stake: stakeInSmallestUnit,
-        matchmaking_type: matchmakingType,
+      // Trigger the competitive game creation flow (with approval + contract)
+      createCompetitiveGame({
+        stakeUSDC: normalizedStake,
+        isPrivate: false,
+        ruleType,
+        matchmakingType,
       });
-
-      // Timeout handler - reset state if no response in 10 seconds
-      const timeoutId = setTimeout(() => {
-        setIsCreating(false);
-        setError("Server took too long to respond. Please try again.");
-      }, 10000);
-
-      // Clear timeout when we get a response
-      socket.once("game_created", () => clearTimeout(timeoutId));
-      socket.once("error", () => clearTimeout(timeoutId));
     } catch (err) {
       console.error("Error creating game", err);
       setError("Failed to create game. Please try again.");
-      setIsCreating(false);
     }
-  }, [socket, isConnected, stake, ruleType, matchmakingType]);
+  }, [
+    socket,
+    isConnected,
+    address,
+    stake,
+    ruleType,
+    matchmakingType,
+    createCompetitiveGame,
+  ]);
 
   const handleJoinWithCode = useCallback(async () => {
     if (!socket) {
@@ -262,66 +247,67 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
       return;
     }
 
-    if (inviteCode.length !== 8) {
+    if (joinInviteCode.length !== 8) {
       setError("Invite code must be 8 characters");
       return;
     }
 
     try {
       setError("");
-      setIsJoining(true);
-      setJoinContractStep('fetching');
 
-      console.log("🎮 Fetching game details for invite code:", inviteCode);
+      console.log(
+        "🎮 Starting competitive game join for code:",
+        joinInviteCode,
+      );
 
-      // Step 1: Fetch game details from backend
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
-      const response = await fetch(`${apiUrl}/api/games/by-invite/${inviteCode}`);
+      // Fetch game details from backend
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
+      const response = await fetch(
+        `${apiUrl}/api/games/by-invite/${joinInviteCode}`,
+      );
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.error?.message || 'Game not found');
+        throw new Error(errorData.error?.message || "Game not found");
       }
 
       const data = await response.json();
       const gameDetails = data.data;
 
-      console.log("📋 Game details:", gameDetails);
+      console.log("📋 Game details retrieved:", gameDetails);
 
-      // Store game details and stake amount
-      setGameToJoin(gameDetails);
-      setJoinStakeAmount(gameDetails.stakeUSDC);
-
-      // Refetch allowance for the join stake amount
-      await refetchJoinAllowance();
-
-      // Step 2: Check if USDC approval is needed
-      if (needsJoinApproval) {
-        setJoinContractStep('approving');
-        approveJoin();
-        return;
-      }
-
-      // Step 3: If already approved, join game on contract
-      setJoinContractStep('joining');
-      joinGameOnChain(BigInt(gameDetails.contract_game_id));
-
+      // Trigger the competitive game join flow (with approval + contract + backend)
+      joinCompetitiveGame({
+        contractGameId: gameDetails.contract_game_id,
+        stakeUSDC: gameDetails.stakeUSDC,
+      });
     } catch (err) {
       console.error("Error joining game", err);
-      setError(err instanceof Error ? err.message : "Failed to join game. Please try again.");
-      setIsJoining(false);
-      setJoinContractStep('idle');
-      setGameToJoin(null);
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Failed to join game. Please try again.",
+      );
     }
-  }, [socket, isConnected, address, inviteCode, needsJoinApproval, approveJoin, joinGameOnChain, refetchJoinAllowance]);
+  }, [socket, isConnected, address, joinInviteCode, joinCompetitiveGame]);
+
+  // Combine all errors
+  const allErrors = [error, createError, joinError].filter(Boolean);
+  const displayError = allErrors[0] || "";
+
+  // Create game is processing when: needs approval, is approving, is creating, or completed
+  const isCreateProcessing = isCreatingProcessing || isCreateComplete;
+
+  // Join game is processing when: needs approval, is approving, is joining, or completed
+  const isJoinProcessing = isJoiningProcessing || isJoinComplete;
 
   return (
     <div className="space-y-4">
-      {error && (
+      {displayError && (
         <Card className="border border-[var(--error)]/60">
           <CardContent className="flex items-center gap-3 py-3 text-sm font-medium text-white">
             <span className="flex h-2 w-2 rounded-full bg-red-400 animate-pulse" />
-            {error}
+            {displayError}
           </CardContent>
         </Card>
       )}
@@ -332,7 +318,10 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
           <CardTitle className="text-sm">Game Rules</CardTitle>
         </CardHeader>
         <CardContent className="pt-0">
-          <Select value={ruleType} onValueChange={(value) => setRuleType(value as RuleType)}>
+          <Select
+            value={ruleType}
+            onValueChange={(value) => setRuleType(value as RuleType)}
+          >
             <SelectTrigger className="h-9">
               <SelectValue placeholder="Select rule set" />
             </SelectTrigger>
@@ -366,7 +355,9 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
                 }}
                 className={cn(
                   "font-semibold text-sm transition-all",
-                  !isCustomStake && parseFloat(stake) === amount && SOLID_SELECTED_BUTTON_CLASSES
+                  !isCustomStake &&
+                    parseFloat(stake) === amount &&
+                    SOLID_SELECTED_BUTTON_CLASSES,
                 )}
               >
                 ${amount}
@@ -407,7 +398,8 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
               onClick={() => setMatchmakingType(MatchmakingType.AUTO)}
               className={cn(
                 "h-auto flex-col gap-1 py-2.5 transition-all",
-                matchmakingType === MatchmakingType.AUTO && SOLID_SELECTED_BUTTON_CLASSES
+                matchmakingType === MatchmakingType.AUTO &&
+                  SOLID_SELECTED_BUTTON_CLASSES,
               )}
             >
               <Users className="h-4 w-4" />
@@ -419,7 +411,8 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
               onClick={() => setMatchmakingType(MatchmakingType.INVITE)}
               className={cn(
                 "h-auto flex-col gap-1 py-2.5 transition-all",
-                matchmakingType === MatchmakingType.INVITE && SOLID_SELECTED_BUTTON_CLASSES
+                matchmakingType === MatchmakingType.INVITE &&
+                  SOLID_SELECTED_BUTTON_CLASSES,
               )}
             >
               <UserPlus className="h-4 w-4" />
@@ -430,14 +423,17 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
           {matchmakingType === MatchmakingType.AUTO && (
             <Button
               onClick={handleCreateGame}
-              disabled={isCreating || !isConnected}
+              disabled={isCreateProcessing || !isConnected}
               size="lg"
               className={cn("w-full font-bold", SOLID_SELECTED_BUTTON_CLASSES)}
             >
-              {isCreating ? (
+              {isCreateProcessing ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Searching...
+                  {createStep === "approving" && "Approving..."}
+                  {createStep === "creating" && "Creating..."}
+                  {createStep === "complete" && "Notifying..."}
+                  {(createStep === "idle" || !createStep) && "Searching..."}
                 </>
               ) : (
                 "Find Match"
@@ -448,14 +444,17 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
           {matchmakingType === MatchmakingType.INVITE && !createdGame && (
             <Button
               onClick={handleCreateGame}
-              disabled={isCreating || !isConnected}
+              disabled={isCreateProcessing || !isConnected}
               size="lg"
               className={cn("w-full font-bold", SOLID_SELECTED_BUTTON_CLASSES)}
             >
-              {isCreating ? (
+              {isCreateProcessing ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Creating...
+                  {createStep === "approving" && "Approving..."}
+                  {createStep === "creating" && "Creating..."}
+                  {createStep === "complete" && "Notifying..."}
+                  {(createStep === "idle" || !createStep) && "Creating..."}
                 </>
               ) : (
                 "Create Invite"
@@ -463,9 +462,10 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
             </Button>
           )}
 
-          {matchmakingType === MatchmakingType.INVITE && createdGame?.invite_code && (
-            <InviteCodeDisplay inviteCode={createdGame.invite_code} />
-          )}
+          {matchmakingType === MatchmakingType.INVITE &&
+            createdGame?.invite_code && (
+              <InviteCodeDisplay inviteCode={createdGame.invite_code} />
+            )}
         </CardContent>
       </Card>
 
@@ -478,28 +478,31 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
           <div className="flex gap-2">
             <Input
               type="text"
-              value={inviteCode}
-              onChange={(e) => setInviteCode(e.target.value.toUpperCase().slice(0, 8))}
+              value={joinInviteCode}
+              onChange={(e) =>
+                setJoinInviteCode(e.target.value.toUpperCase().slice(0, 8))
+              }
               placeholder="ABCD1234"
               maxLength={8}
               className="font-mono text-center tracking-wider uppercase h-9 text-sm"
             />
             <Button
               onClick={handleJoinWithCode}
-              disabled={isJoining || inviteCode.length !== 8 || !isConnected}
+              disabled={
+                isJoinProcessing || joinInviteCode.length !== 8 || !isConnected
+              }
               size="sm"
               className="shrink-0"
             >
-              {isJoining ? (
+              {isJoinProcessing ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin mr-1" />
-                  {joinContractStep === 'fetching' && 'Loading...'}
-                  {joinContractStep === 'approving' && 'Approve'}
-                  {joinContractStep === 'joining' && 'Joining'}
-                  {joinContractStep === 'notifying' && 'Done'}
-                  {joinContractStep === 'idle' && 'Join'}
+                  {joinStep === "approving" && "Approve"}
+                  {joinStep === "joining" && "Joining"}
+                  {joinStep === "complete" && "Done"}
+                  {(joinStep === "idle" || !joinStep) && "Join"}
                 </>
-              ) : needsJoinApproval && gameToJoin ? (
+              ) : joinNeedsApproval ? (
                 "Approve & Join"
               ) : (
                 "Join"

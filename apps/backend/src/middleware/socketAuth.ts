@@ -19,7 +19,8 @@ interface SocketAuthData {
 /**
  * Authenticated Socket with user data attached
  */
-export interface AuthenticatedSocket extends Socket<ClientToServerEvents, ServerToClientEvents> {
+export interface AuthenticatedSocket
+  extends Socket<ClientToServerEvents, ServerToClientEvents> {
   userId: string;
   farcasterID: string | null;
   walletAddress: string;
@@ -33,7 +34,7 @@ export interface AuthenticatedSocket extends Socket<ClientToServerEvents, Server
  */
 export async function socketAuthMiddleware(
   socket: Socket,
-  next: (err?: Error) => void
+  next: (err?: Error) => void,
 ) {
   try {
     const auth = socket.handshake.auth as SocketAuthData;
@@ -44,26 +45,30 @@ export async function socketAuthMiddleware(
     }
 
     // Validate wallet address format if provided (Ethereum address: 0x + 40 hex chars)
-    const isValidWallet = auth.wallet_address &&
-                          typeof auth.wallet_address === 'string' &&
-                          /^0x[a-fA-F0-9]{40}$/.test(auth.wallet_address);
+    const isValidWallet =
+      auth.wallet_address &&
+      typeof auth.wallet_address === "string" &&
+      /^0x[a-fA-F0-9]{40}$/.test(auth.wallet_address);
 
     // Validate Farcaster ID if provided
-    const isValidFarcaster = auth.farcaster_id &&
-                             typeof auth.farcaster_id === 'string' &&
-                             auth.farcaster_id.trim().length > 0;
+    const isValidFarcaster =
+      auth.farcaster_id &&
+      typeof auth.farcaster_id === "string" &&
+      auth.farcaster_id.trim().length > 0;
 
     // Require at least one valid authentication method
     if (!isValidFarcaster && !isValidWallet) {
       logger.warn(`Socket connection rejected: Invalid auth credentials`, {
         hasFarcaster: !!auth.farcaster_id,
         hasWallet: !!auth.wallet_address,
-        walletFormat: auth.wallet_address ? 'invalid' : 'missing'
+        walletFormat: auth.wallet_address ? "invalid" : "missing",
       });
       return next(new Error("Invalid authentication credentials"));
     }
 
-    const walletAddress = isValidWallet ? auth.wallet_address!.toLowerCase() : null;
+    const walletAddress = isValidWallet
+      ? auth.wallet_address!.toLowerCase()
+      : null;
 
     // Check cache first to avoid database queries
     const cacheKey = isValidFarcaster
@@ -123,8 +128,8 @@ export async function socketAuthMiddleware(
         .returning();
 
       logger.info(`New user created: ${user.id}`, {
-        farcaster: auth.farcaster_id || 'none',
-        wallet: walletAddress || 'none'
+        farcaster: auth.farcaster_id || "none",
+        wallet: walletAddress || "none",
       });
     } else {
       // Update user data if changed
@@ -166,7 +171,7 @@ export async function socketAuthMiddleware(
       wallet_address: user.wallet_address,
       username: user.username,
       display_name: user.display_name,
-      pfp_url: user.pfp_url
+      pfp_url: user.pfp_url,
     });
 
     // Attach user data to socket (type-safe via AuthenticatedSocket interface)

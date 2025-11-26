@@ -3,16 +3,16 @@ import { createLogger } from "./logger";
 const logger = createLogger("CircuitBreaker");
 
 export enum CircuitState {
-  CLOSED = "CLOSED",     // Normal operation
-  OPEN = "OPEN",         // Failing - reject requests
-  HALF_OPEN = "HALF_OPEN" // Testing - allow limited requests
+  CLOSED = "CLOSED", // Normal operation
+  OPEN = "OPEN", // Failing - reject requests
+  HALF_OPEN = "HALF_OPEN", // Testing - allow limited requests
 }
 
 interface CircuitBreakerOptions {
-  failureThreshold: number;  // Number of failures before opening
-  successThreshold: number;  // Number of successes in half-open before closing
-  timeout: number;           // ms to wait before trying half-open
-  monitoringPeriod: number;  // ms window for failure counting
+  failureThreshold: number; // Number of failures before opening
+  successThreshold: number; // Number of successes in half-open before closing
+  timeout: number; // ms to wait before trying half-open
+  monitoringPeriod: number; // ms window for failure counting
 }
 
 /**
@@ -42,23 +42,30 @@ export class CircuitBreaker {
       successThreshold: 2,
       timeout: 60000, // 1 minute
       monitoringPeriod: 120000, // 2 minutes
-    }
+    },
   ) {}
 
-  async execute<T>(operation: () => Promise<T>, fallback?: () => T): Promise<T> {
+  async execute<T>(
+    operation: () => Promise<T>,
+    fallback?: () => T,
+  ): Promise<T> {
     // Check circuit state
     if (this.state === CircuitState.OPEN) {
       const now = Date.now();
 
       if (now < this.nextAttemptTime) {
-        logger.debug(`Circuit breaker ${this.name} is OPEN - rejecting request`);
+        logger.debug(
+          `Circuit breaker ${this.name} is OPEN - rejecting request`,
+        );
 
         if (fallback) {
           logger.debug(`Using fallback for ${this.name}`);
           return fallback();
         }
 
-        throw new Error(`Circuit breaker ${this.name} is OPEN - service unavailable`);
+        throw new Error(
+          `Circuit breaker ${this.name} is OPEN - service unavailable`,
+        );
       }
 
       // Transition to half-open
@@ -103,7 +110,9 @@ export class CircuitBreaker {
     if (this.state === CircuitState.HALF_OPEN) {
       this.state = CircuitState.OPEN;
       this.nextAttemptTime = Date.now() + this.options.timeout;
-      logger.warn(`Circuit breaker ${this.name} reopened during half-open test`);
+      logger.warn(
+        `Circuit breaker ${this.name} reopened during half-open test`,
+      );
       return;
     }
 
@@ -111,7 +120,7 @@ export class CircuitBreaker {
       this.state = CircuitState.OPEN;
       this.nextAttemptTime = Date.now() + this.options.timeout;
       logger.error(
-        `Circuit breaker ${this.name} OPENED after ${this.failureCount} failures`
+        `Circuit breaker ${this.name} OPENED after ${this.failureCount} failures`,
       );
     }
   }

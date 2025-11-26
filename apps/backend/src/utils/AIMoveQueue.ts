@@ -45,7 +45,9 @@ export class AIMoveQueue {
       return;
     }
 
-    const existingIndex = this.queue.findIndex(entry => entry.gameId === gameId);
+    const existingIndex = this.queue.findIndex(
+      (entry) => entry.gameId === gameId,
+    );
     if (existingIndex !== -1) {
       logger.debug(`Game ${gameId} already in queue, skipping duplicate`);
       return;
@@ -70,16 +72,18 @@ export class AIMoveQueue {
       });
 
       logger.debug(
-        `AI move queued for game ${gameId} (queue size: ${this.queue.length}, processing: ${this.processing.size})`
+        `AI move queued for game ${gameId} (queue size: ${this.queue.length}, processing: ${this.processing.size})`,
       );
 
       // Set timeout for queue wait
       const timeoutId = setTimeout(() => {
-        const index = this.queue.findIndex(e => e.gameId === gameId);
+        const index = this.queue.findIndex((e) => e.gameId === gameId);
         if (index !== -1) {
           this.queue.splice(index, 1);
           reject(new Error(`AI move queue timeout for game ${gameId}`));
-          logger.warn(`AI move queue timeout for game ${gameId} after ${this.queueTimeout}ms`);
+          logger.warn(
+            `AI move queue timeout for game ${gameId} after ${this.queueTimeout}ms`,
+          );
         }
       }, this.queueTimeout);
 
@@ -106,7 +110,7 @@ export class AIMoveQueue {
   complete(gameId: string): void {
     this.processing.delete(gameId);
     logger.debug(
-      `AI move completed for game ${gameId} (processing: ${this.processing.size})`
+      `AI move completed for game ${gameId} (processing: ${this.processing.size})`,
     );
     this.processNext();
   }
@@ -131,7 +135,7 @@ export class AIMoveQueue {
 
     const waitTime = Date.now() - entry.addedAt;
     logger.info(
-      `Processing AI move for game ${entry.gameId} (waited ${waitTime}ms, queue: ${this.queue.length}, active: ${this.processing.size})`
+      `Processing AI move for game ${entry.gameId} (waited ${waitTime}ms, queue: ${this.queue.length}, active: ${this.processing.size})`,
     );
 
     // Resolve promise to allow AI move to proceed
@@ -151,7 +155,9 @@ export class AIMoveQueue {
       queueLength: this.queue.length,
       processing: this.processing.size,
       maxConcurrent: this.maxConcurrent,
-      utilizationPercent: Math.round((this.processing.size / this.maxConcurrent) * 100),
+      utilizationPercent: Math.round(
+        (this.processing.size / this.maxConcurrent) * 100,
+      ),
     };
   }
 
@@ -159,7 +165,7 @@ export class AIMoveQueue {
    * Remove game from queue (e.g., if game was cancelled)
    */
   remove(gameId: string): void {
-    const index = this.queue.findIndex(entry => entry.gameId === gameId);
+    const index = this.queue.findIndex((entry) => entry.gameId === gameId);
     if (index !== -1) {
       const entry = this.queue.splice(index, 1)[0];
       entry.reject(new Error(`AI move cancelled for game ${gameId}`));
@@ -178,16 +184,16 @@ export class AIMoveQueue {
    */
   clear(): void {
     for (const entry of this.queue) {
-      entry.reject(new Error('AI move queue cleared'));
+      entry.reject(new Error("AI move queue cleared"));
     }
     this.queue = [];
     this.processing.clear();
-    logger.info('AI move queue cleared');
+    logger.info("AI move queue cleared");
   }
 }
 
 // Export singleton instance
 export const aiMoveQueue = new AIMoveQueue(
-  parseInt(process.env.AI_MOVE_CONCURRENCY || '2'),
-  parseInt(process.env.AI_MOVE_QUEUE_TIMEOUT || '30000')
+  parseInt(process.env.AI_MOVE_CONCURRENCY || "2"),
+  parseInt(process.env.AI_MOVE_QUEUE_TIMEOUT || "30000"),
 );

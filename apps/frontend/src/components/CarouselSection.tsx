@@ -1,7 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@/components/ui/carousel";
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  type CarouselApi,
+} from "@/components/ui/carousel";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -21,7 +26,7 @@ export function CarouselSection({
 
   const scrollTo = useCallback(
     (index: number) => api && api.scrollTo(index),
-    [api]
+    [api],
   );
 
   useEffect(() => {
@@ -49,7 +54,7 @@ export function CarouselSection({
               "flex-1 py-3 text-sm font-bold transition-all duration-300 sm:text-base rounded-xl",
               index === selectedIndex
                 ? "bg-gradient-to-br from-background to-background border border-border/30 text-[color:var(--text-primary)] shadow-[0_4px_12px_rgba(0,0,0,0.08),inset_0_1px_2px_rgba(255,255,255,0.15)] dark:shadow-[0_4px_12px_rgba(0,0,0,0.4),inset_0_1px_2px_rgba(255,255,255,0.1)] scale-105"
-                : "text-[color:var(--text-muted)] hover:text-[color:var(--text-primary)] hover:bg-background/30"
+                : "text-[color:var(--text-muted)] hover:text-[color:var(--text-primary)] hover:bg-background/30",
             )}
             aria-label={`Go to ${label}`}
             aria-current={index === selectedIndex ? "true" : "false"}
@@ -64,13 +69,8 @@ export function CarouselSection({
       <Carousel setApi={setApi} className="flex-1">
         <CarouselContent className="h-full">
           {sections.map((section, index) => (
-            <CarouselItem
-              key={index}
-              className="h-full"
-            >
-              <div className="h-full overflow-y-auto">
-                {section}
-              </div>
+            <CarouselItem key={index} className="h-full">
+              <div className="h-full overflow-y-auto">{section}</div>
             </CarouselItem>
           ))}
         </CarouselContent>
@@ -90,7 +90,7 @@ export function CarouselSection({
               "h-2 rounded-full transition-all",
               index === selectedIndex
                 ? "w-8 bg-[color:var(--text-accent)]"
-                : "w-2 bg-[color:var(--text-muted)]/40"
+                : "w-2 bg-[color:var(--text-muted)]/40",
             )}
             aria-label={`Go to ${sectionLabels[index]}`}
             aria-selected={index === selectedIndex}

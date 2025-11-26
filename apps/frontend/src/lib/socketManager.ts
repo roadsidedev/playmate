@@ -50,7 +50,7 @@ class SocketManager {
    */
   async initialize(
     auth: any,
-    socketUrl: string = "http://localhost:3001"
+    socketUrl: string = "http://localhost:3001",
   ): Promise<TypedSocket | null> {
     // Return existing socket if already connected
     if (this.socket?.connected) {
@@ -73,7 +73,7 @@ class SocketManager {
    */
   private async createConnection(
     auth: any,
-    socketUrl: string
+    socketUrl: string,
   ): Promise<TypedSocket | null> {
     try {
       // Disconnect existing socket if any
@@ -102,7 +102,8 @@ class SocketManager {
       return await this.waitForConnection(10000);
     } catch (error) {
       console.error("Failed to create socket connection:", error);
-      this.state.lastError = error instanceof Error ? error : new Error(String(error));
+      this.state.lastError =
+        error instanceof Error ? error : new Error(String(error));
       this.notifyListeners();
       return null;
     }
@@ -165,7 +166,10 @@ class SocketManager {
       this.notifyListeners();
 
       // Don't reconnect if disconnect was intentional
-      if (reason === "io client namespace disconnect" || reason === "namespace disconnect") {
+      if (
+        reason === "io client namespace disconnect" ||
+        reason === "namespace disconnect"
+      ) {
         return;
       }
 
@@ -181,9 +185,15 @@ class SocketManager {
       const errorMessage = error.message.toLowerCase();
       if (errorMessage.includes("cors")) {
         console.error("CORS Error: Check backend CORS configuration");
-      } else if (errorMessage.includes("unauthorized") || errorMessage.includes("auth")) {
+      } else if (
+        errorMessage.includes("unauthorized") ||
+        errorMessage.includes("auth")
+      ) {
         console.error("Authentication Error: Check credentials");
-      } else if (errorMessage.includes("database") || errorMessage.includes("timeout")) {
+      } else if (
+        errorMessage.includes("database") ||
+        errorMessage.includes("timeout")
+      ) {
         console.warn("Server temporarily unavailable, retrying...");
       }
 
@@ -195,7 +205,8 @@ class SocketManager {
     // Socket-level error
     this.socket.on("error", (error) => {
       console.error("🔴 Socket error:", error);
-      this.state.lastError = error instanceof Error ? error : new Error(String(error));
+      this.state.lastError =
+        error instanceof Error ? error : new Error(String(error));
       this.notifyListeners();
     });
 
@@ -227,14 +238,17 @@ class SocketManager {
 
     // Exponential backoff with jitter
     const baseDelay = Math.min(
-      this.config.initialReconnectDelay * Math.pow(2, this.state.reconnectAttempts),
-      this.config.maxReconnectDelay
+      this.config.initialReconnectDelay *
+        Math.pow(2, this.state.reconnectAttempts),
+      this.config.maxReconnectDelay,
     );
 
     const jitter = baseDelay * this.config.reconnectJitter * Math.random();
     const delay = Math.floor(baseDelay + jitter);
 
-    console.log(`Reconnecting in ${delay}ms (attempt ${this.state.reconnectAttempts + 1}/${this.config.maxReconnectAttempts})`);
+    console.log(
+      `Reconnecting in ${delay}ms (attempt ${this.state.reconnectAttempts + 1}/${this.config.maxReconnectAttempts})`,
+    );
 
     this.disconnectTimeout = setTimeout(() => {
       this.disconnectTimeout = null;
@@ -354,11 +368,13 @@ class SocketManager {
    */
   on<T extends keyof ServerToClientEvents>(
     event: T,
-    handler: (...args: any[]) => void
+    handler: (...args: any[]) => void,
   ): () => void {
     if (!this.socket) {
-      console.warn(`Cannot register listener for "${String(event)}" - no socket`);
-      return () => { };
+      console.warn(
+        `Cannot register listener for "${String(event)}" - no socket`,
+      );
+      return () => {};
     }
 
     try {
@@ -381,8 +397,11 @@ class SocketManager {
         }
       };
     } catch (error) {
-      console.error(`Error registering listener for "${String(event)}":`, error);
-      return () => { };
+      console.error(
+        `Error registering listener for "${String(event)}":`,
+        error,
+      );
+      return () => {};
     }
   }
 
@@ -391,10 +410,10 @@ class SocketManager {
    */
   once<T extends keyof ServerToClientEvents>(
     event: T,
-    handler: (...args: any[]) => void
+    handler: (...args: any[]) => void,
   ): () => void {
     if (!this.socket) {
-      return () => { };
+      return () => {};
     }
 
     const wrappedHandler = (...args: any[]) => {

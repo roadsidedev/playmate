@@ -11,9 +11,9 @@ export const config = createConfig({
     injected({
       target() {
         return {
-          id: 'farcaster',
-          name: 'Farcaster Wallet',
-          provider: typeof window !== 'undefined' ? window.ethereum : undefined,
+          id: "farcaster",
+          name: "Farcaster Wallet",
+          provider: typeof window !== "undefined" ? window.ethereum : undefined,
         };
       },
     }),

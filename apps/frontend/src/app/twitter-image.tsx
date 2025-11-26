@@ -1,14 +1,14 @@
-import { ImageResponse } from 'next/og';
+import { ImageResponse } from "next/og";
 
-export const runtime = 'edge';
+export const runtime = "edge";
 
-export const alt = 'Onchain Checkers - Play for Real Money';
+export const alt = "Onchain Checkers - Play for Real Money";
 export const size = {
   width: 1200,
   height: 630,
 };
 
-export const contentType = 'image/png';
+export const contentType = "image/png";
 
 export default async function Image() {
   return new ImageResponse(
@@ -16,22 +16,22 @@ export default async function Image() {
       <div
         style={{
           fontSize: 60,
-          background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)',
-          width: '100%',
-          height: '100%',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          color: 'white',
-          fontFamily: 'system-ui',
+          background: "linear-gradient(135deg, #0f172a 0%, #1e293b 100%)",
+          width: "100%",
+          height: "100%",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          color: "white",
+          fontFamily: "system-ui",
         }}
       >
         <div
           style={{
-            display: 'flex',
+            display: "flex",
             fontSize: 80,
-            fontWeight: 'bold',
+            fontWeight: "bold",
             marginBottom: 20,
           }}
         >
@@ -39,20 +39,20 @@ export default async function Image() {
         </div>
         <div
           style={{
-            display: 'flex',
+            display: "flex",
             fontSize: 40,
-            color: '#94a3b8',
+            color: "#94a3b8",
           }}
         >
           Skill-based Real-Money Checkers on Base
         </div>
         <div
           style={{
-            display: 'flex',
+            display: "flex",
             marginTop: 40,
             fontSize: 30,
-            padding: '15px 30px',
-            background: '#3b82f6',
+            padding: "15px 30px",
+            background: "#3b82f6",
             borderRadius: 10,
           }}
         >
@@ -62,6 +62,6 @@ export default async function Image() {
     ),
     {
       ...size,
-    }
+    },
   );
 }

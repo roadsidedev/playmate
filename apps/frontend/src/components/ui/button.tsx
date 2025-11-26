@@ -11,20 +11,16 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default:
-          "bg-primary text-primary-foreground hover:bg-primary/90",
-        primary:
-          "bg-primary text-primary-foreground hover:bg-primary/90",
+        default: "bg-primary text-primary-foreground hover:bg-primary/90",
+        primary: "bg-primary text-primary-foreground hover:bg-primary/90",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         outline:
           "border border-input bg-background hover:bg-accent hover:text-accent-foreground",
         glass:
           "border border-[color:var(--glass-border)] bg-[color:var(--glass-bg)] backdrop-blur-xl shadow-[var(--glass-shadow)] hover:bg-[color:var(--glass-bg)]/90 hover:shadow-[0_12px_40px_rgba(0,0,0,0.15)] transition-shadow",
-        ghost:
-          "hover:bg-accent hover:text-accent-foreground",
-        success:
-          "bg-success text-white hover:opacity-90",
+        ghost: "hover:bg-accent hover:text-accent-foreground",
+        success: "bg-success text-white hover:opacity-90",
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-destructive/90",
       },
@@ -39,7 +35,7 @@ const buttonVariants = cva(
       variant: "default",
       size: "default",
     },
-  }
+  },
 );
 
 export interface ButtonProps
@@ -59,7 +55,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         {...props}
       />
     );
-  }
+  },
 );
 
 Button.displayName = "Button";

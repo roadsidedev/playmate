@@ -50,7 +50,9 @@ function countPieces(game: any): number {
 async function makeAIMove(io: Server, gameId: string) {
   // Prevent duplicate AI moves for same game
   if (activeAIMoves.has(gameId)) {
-    logger.warn(`⚠️ DUPLICATE AI MOVE ATTEMPT BLOCKED for game ${gameId} - already in progress`);
+    logger.warn(
+      `⚠️ DUPLICATE AI MOVE ATTEMPT BLOCKED for game ${gameId} - already in progress`,
+    );
     return activeAIMoves.get(gameId);
   }
 
@@ -60,7 +62,9 @@ async function makeAIMove(io: Server, gameId: string) {
       // PRODUCTION OPTIMIZATION: Queue AI moves to prevent server overload
       // Wait for queue slot before computing AI move
       await aiMoveQueue.enqueue(gameId, 0);
-      logger.info(`🎯 AI move dequeued for game ${gameId} - starting computation`);
+      logger.info(
+        `🎯 AI move dequeued for game ${gameId} - starting computation`,
+      );
     } catch (error) {
       logger.error(`AI move queue error for game ${gameId}:`, error);
       activeAIMoves.delete(gameId);
@@ -89,15 +93,16 @@ async function makeAIMove(io: Server, gameId: string) {
 
       // Dynamic delay calculation based on difficulty
       const delays: Record<string, number> = {
-        'easy': 300,
-        'medium': 600,
-        'hard': 900
+        easy: 300,
+        medium: 600,
+        hard: 900,
       };
       const baseDelay = delays[aiDifficulty as string] || 600;
 
       // Add random variation (±20%) for more natural feel
       const variation = baseDelay * 0.2;
-      const randomDelay = baseDelay + (Math.random() * variation * 2 - variation);
+      const randomDelay =
+        baseDelay + (Math.random() * variation * 2 - variation);
 
       // Add complexity factor (more pieces = longer thinking)
       const pieceCount = countPieces(game);
@@ -110,12 +115,21 @@ async function makeAIMove(io: Server, gameId: string) {
 
       // Re-fetch game to ensure it's still in valid state after delay
       const currentGame = await gameService.getGame(gameId);
-      if (!currentGame || currentGame.status !== "playing" || currentGame.current_turn !== "black") {
+      if (
+        !currentGame ||
+        currentGame.status !== "playing" ||
+        currentGame.current_turn !== "black"
+      ) {
         return;
       }
 
-      const engine = gameService.getGameEngine(gameId, game.rule_type as RuleType, game.game_mode as GameMode);
-      const isChess = getGameTypeFromRule(game.rule_type as RuleType) === GameType.CHESS;
+      const engine = gameService.getGameEngine(
+        gameId,
+        game.rule_type as RuleType,
+        game.game_mode as GameMode,
+      );
+      const isChess =
+        getGameTypeFromRule(game.rule_type as RuleType) === GameType.CHESS;
 
       // Get AI move based on game type
       let aiMove: Move | ChessMove | null;
@@ -125,14 +139,14 @@ async function makeAIMove(io: Server, gameId: string) {
           engine as ChessEngine,
           game.board_state as ChessBoardState,
           "black" as PlayerColor,
-          aiDifficulty as AIDifficulty
+          aiDifficulty as AIDifficulty,
         );
       } else {
         aiMove = aiService.getAIMove(
           engine as GameEngine,
           game.board_state as BoardState,
           "black" as PlayerColor,
-          aiDifficulty as AIDifficulty
+          aiDifficulty as AIDifficulty,
         );
       }
 
@@ -148,7 +162,7 @@ async function makeAIMove(io: Server, gameId: string) {
       const result = await gameService.makeAIMove(
         gameId,
         aiMove,
-        "black" as PlayerColor
+        "black" as PlayerColor,
       );
 
       if (!result.isValid) {
@@ -164,7 +178,9 @@ async function makeAIMove(io: Server, gameId: string) {
       if (result.gameEnded) {
         const endedGame = await gameService.endGame(gameId, result.winner!);
         io.to(`game:${gameId}`).emit("game_ended", endedGame);
-        logger.info(`🏁 Free play game ${gameId} ended. Winner: ${result.winner}`);
+        logger.info(
+          `🏁 Free play game ${gameId} ended. Winner: ${result.winner}`,
+        );
       }
     } catch (error) {
       logger.error(`❌ Error making AI move for game ${gameId}:`, error);
@@ -219,7 +235,7 @@ export function setupSocketHandlers(io: Server) {
   const matchmakingService = new MatchmakingService(
     gameService,
     io,
-    scheduleActiveGamesBroadcast
+    scheduleActiveGamesBroadcast,
   );
 
   io.on("connection", (socketConnection: TypedSocket) => {
@@ -289,7 +305,7 @@ export function setupSocketHandlers(io: Server) {
             data.rule_type,
             data.stake,
             socket.id,
-            sessionUserId
+            sessionUserId,
           );
         }
 
@@ -340,9 +356,13 @@ export function setupSocketHandlers(io: Server) {
           logger.info(`Game ${game.id} started via invite code`);
 
           // Trigger AI move if it's AI's turn in free play mode
-          if (startedGame.game_mode === "free_play" &&
-            startedGame.current_turn === "black") {
-            logger.info(`Triggering initial AI move for free play game ${startedGame.id}`);
+          if (
+            startedGame.game_mode === "free_play" &&
+            startedGame.current_turn === "black"
+          ) {
+            logger.info(
+              `Triggering initial AI move for free play game ${startedGame.id}`,
+            );
             makeAIMove(io, startedGame.id);
           }
 
@@ -404,13 +424,17 @@ export function setupSocketHandlers(io: Server) {
 
         // Reduced logging: Only log rejoins for competitive games to reduce log volume
         if (existingGame.game_mode === "competitive") {
-          logger.info(`Player ${sessionUserId} rejoined competitive game ${existingGame.id}`);
+          logger.info(
+            `Player ${sessionUserId} rejoined competitive game ${existingGame.id}`,
+          );
         }
 
         // Notify other players in competitive mode that opponent reconnected
         if (existingGame.game_mode === "competitive") {
           // Broadcast to all OTHER players in the room (not the reconnecting player)
-          socket.to(`game:${existingGame.id}`).emit("player_reconnected", sessionUserId);
+          socket
+            .to(`game:${existingGame.id}`)
+            .emit("player_reconnected", sessionUserId);
           // Reduced logging: Removed reconnection notification log to reduce log volume
         }
 
@@ -419,9 +443,13 @@ export function setupSocketHandlers(io: Server) {
 
           // Trigger AI move if it's AI's turn and game is free play
           // This handles reconnection cases where AI was mid-turn
-          if (existingGame.game_mode === "free_play" &&
-            existingGame.current_turn === "black") {
-            logger.info(`🎯 Reconnection: Triggering AI move for game ${existingGame.id} (AI's turn)`);
+          if (
+            existingGame.game_mode === "free_play" &&
+            existingGame.current_turn === "black"
+          ) {
+            logger.info(
+              `🎯 Reconnection: Triggering AI move for game ${existingGame.id} (AI's turn)`,
+            );
             makeAIMove(io, existingGame.id);
           }
         }
@@ -458,7 +486,7 @@ export function setupSocketHandlers(io: Server) {
         const result = await gameService.makeMove(
           data.game_id,
           sessionUserId,
-          data.move
+          data.move,
         );
 
         if (!result.isValid) {
@@ -471,7 +499,7 @@ export function setupSocketHandlers(io: Server) {
         if (result.gameEnded) {
           const endedGame = await gameService.endGame(
             data.game_id,
-            result.winner!
+            result.winner!,
           );
           io.to(`game:${data.game_id}`).emit("game_ended", endedGame);
           scheduleActiveGamesBroadcast();
@@ -502,7 +530,10 @@ export function setupSocketHandlers(io: Server) {
           return;
         }
 
-        const pausedGame = await gameService.pauseGame(data.game_id, sessionUserId);
+        const pausedGame = await gameService.pauseGame(
+          data.game_id,
+          sessionUserId,
+        );
         io.to(`game:${data.game_id}`).emit("game_paused", pausedGame);
         scheduleActiveGamesBroadcast();
 
@@ -528,7 +559,10 @@ export function setupSocketHandlers(io: Server) {
           return;
         }
 
-        const resumedGame = await gameService.resumeGame(data.game_id, sessionUserId);
+        const resumedGame = await gameService.resumeGame(
+          data.game_id,
+          sessionUserId,
+        );
         io.to(`game:${data.game_id}`).emit("game_resumed", resumedGame);
         scheduleActiveGamesBroadcast();
 
@@ -560,7 +594,9 @@ export function setupSocketHandlers(io: Server) {
           offered_by: sessionUserId,
         });
 
-        logger.info(`Draw offered in game ${data.game_id} by user ${sessionUserId}`);
+        logger.info(
+          `Draw offered in game ${data.game_id} by user ${sessionUserId}`,
+        );
       } catch (error: any) {
         logger.error("Error offering draw:", error);
         socket.emit("error", {
@@ -586,7 +622,9 @@ export function setupSocketHandlers(io: Server) {
         io.to(`game:${data.game_id}`).emit("draw_accepted", game);
         scheduleActiveGamesBroadcast();
 
-        logger.info(`Draw accepted in game ${data.game_id} by user ${sessionUserId}`);
+        logger.info(
+          `Draw accepted in game ${data.game_id} by user ${sessionUserId}`,
+        );
       } catch (error: any) {
         logger.error("Error accepting draw:", error);
         socket.emit("error", {
@@ -613,7 +651,9 @@ export function setupSocketHandlers(io: Server) {
           game_id: data.game_id,
         });
 
-        logger.info(`Draw declined in game ${data.game_id} by user ${sessionUserId}`);
+        logger.info(
+          `Draw declined in game ${data.game_id} by user ${sessionUserId}`,
+        );
       } catch (error: any) {
         logger.error("Error declining draw:", error);
         socket.emit("error", {
@@ -654,7 +694,10 @@ export function setupSocketHandlers(io: Server) {
         }
 
         // Verify user is a player in this game
-        if (game.player1_id !== sessionUserId && game.player2_id !== sessionUserId) {
+        if (
+          game.player1_id !== sessionUserId &&
+          game.player2_id !== sessionUserId
+        ) {
           socket.emit("error", {
             code: "REMATCH_ERROR",
             message: "You are not a player in this game",
@@ -670,7 +713,9 @@ export function setupSocketHandlers(io: Server) {
           stake: game.stake,
         });
 
-        logger.info(`Rematch requested in game ${data.game_id} by user ${sessionUserId}`);
+        logger.info(
+          `Rematch requested in game ${data.game_id} by user ${sessionUserId}`,
+        );
       } catch (error: any) {
         logger.error("Error requesting rematch:", error);
         socket.emit("error", {
@@ -702,7 +747,10 @@ export function setupSocketHandlers(io: Server) {
         }
 
         // Verify user is a player in this game
-        if (oldGame.player1_id !== sessionUserId && oldGame.player2_id !== sessionUserId) {
+        if (
+          oldGame.player1_id !== sessionUserId &&
+          oldGame.player2_id !== sessionUserId
+        ) {
           socket.emit("error", {
             code: "REMATCH_ERROR",
             message: "You are not a player in this game",
@@ -711,7 +759,10 @@ export function setupSocketHandlers(io: Server) {
         }
 
         // Determine the opponent
-        const opponentId = oldGame.player1_id === sessionUserId ? oldGame.player2_id : oldGame.player1_id;
+        const opponentId =
+          oldGame.player1_id === sessionUserId
+            ? oldGame.player2_id
+            : oldGame.player1_id;
         if (!opponentId) {
           socket.emit("error", {
             code: "REMATCH_ERROR",
@@ -735,10 +786,10 @@ export function setupSocketHandlers(io: Server) {
 
         // Get sockets for both players
         const player1Socket = Array.from(io.sockets.sockets.values()).find(
-          s => (s as AuthenticatedSocket).userId === oldGame.player1_id
+          (s) => (s as AuthenticatedSocket).userId === oldGame.player1_id,
         );
         const player2Socket = Array.from(io.sockets.sockets.values()).find(
-          s => (s as AuthenticatedSocket).userId === opponentId
+          (s) => (s as AuthenticatedSocket).userId === opponentId,
         );
 
         // Have both players join the new game room
@@ -760,7 +811,9 @@ export function setupSocketHandlers(io: Server) {
 
         scheduleActiveGamesBroadcast();
 
-        logger.info(`Rematch accepted for game ${data.game_id}, new game created: ${matchedGame.id}`);
+        logger.info(
+          `Rematch accepted for game ${data.game_id}, new game created: ${matchedGame.id}`,
+        );
       } catch (error: any) {
         logger.error("Error accepting rematch:", error);
         socket.emit("error", {
@@ -792,7 +845,10 @@ export function setupSocketHandlers(io: Server) {
         }
 
         // Verify user is a player in this game
-        if (game.player1_id !== sessionUserId && game.player2_id !== sessionUserId) {
+        if (
+          game.player1_id !== sessionUserId &&
+          game.player2_id !== sessionUserId
+        ) {
           socket.emit("error", {
             code: "REMATCH_ERROR",
             message: "You are not a player in this game",
@@ -804,7 +860,9 @@ export function setupSocketHandlers(io: Server) {
           game_id: data.game_id,
         });
 
-        logger.info(`Rematch declined in game ${data.game_id} by user ${sessionUserId}`);
+        logger.info(
+          `Rematch declined in game ${data.game_id} by user ${sessionUserId}`,
+        );
       } catch (error: any) {
         logger.error("Error declining rematch:", error);
         socket.emit("error", {
@@ -831,13 +889,18 @@ export function setupSocketHandlers(io: Server) {
 
         if (!game) {
           logger.error(`Forfeit failed: Game ${data.game_id} not found`);
-          socket.emit("error", { code: "GAME_NOT_FOUND", message: "Game not found" });
+          socket.emit("error", {
+            code: "GAME_NOT_FOUND",
+            message: "Game not found",
+          });
           return;
         }
 
         // Only allow forfeits for competitive games in playing status
         if (game.game_mode !== "competitive" || game.status !== "playing") {
-          logger.warn(`Forfeit rejected: Game ${data.game_id} is not a competitive game in play (mode: ${game.game_mode}, status: ${game.status})`);
+          logger.warn(
+            `Forfeit rejected: Game ${data.game_id} is not a competitive game in play (mode: ${game.game_mode}, status: ${game.status})`,
+          );
           return;
         }
 
@@ -850,164 +913,204 @@ export function setupSocketHandlers(io: Server) {
         } else if (game.player2_id === forfeitingPlayerId) {
           winnerId = game.player1_id;
         } else {
-          logger.error(`Forfeit failed: User ${userId} is not a player in game ${data.game_id}`);
-          socket.emit("error", { code: "NOT_A_PLAYER", message: "You are not a player in this game" });
+          logger.error(
+            `Forfeit failed: User ${userId} is not a player in game ${data.game_id}`,
+          );
+          socket.emit("error", {
+            code: "NOT_A_PLAYER",
+            message: "You are not a player in this game",
+          });
           return;
         }
 
         // End the game with opponent as winner
         const updatedGame = await gameService.endGame(data.game_id, winnerId);
-        logger.info(`Game ${data.game_id} forfeited by ${forfeitingPlayerId}, winner: ${winnerId}`);
+        logger.info(
+          `Game ${data.game_id} forfeited by ${forfeitingPlayerId}, winner: ${winnerId}`,
+        );
 
         // Notify all players in the game room that the game has ended
         io.to(`game:${data.game_id}`).emit("game_ended", updatedGame);
 
         // Leave the game room
         await socket.leave(`game:${data.game_id}`);
-
       } catch (error: any) {
         logger.error("Error forfeiting game:", error);
-        socket.emit("error", { code: "FORFEIT_ERROR", message: "Failed to forfeit game" });
+        socket.emit("error", {
+          code: "FORFEIT_ERROR",
+          message: "Failed to forfeit game",
+        });
       }
     });
 
     // Chat message (competitive mode only)
-    socket.on("chat_message", async (data: { game_id: string; message: string }) => {
-      try {
-        const game = await gameService.getGame(data.game_id);
+    socket.on(
+      "chat_message",
+      async (data: { game_id: string; message: string }) => {
+        try {
+          const game = await gameService.getGame(data.game_id);
 
-        if (!game) {
-          logger.error(`Chat message failed: Game ${data.game_id} not found`);
-          return;
+          if (!game) {
+            logger.error(`Chat message failed: Game ${data.game_id} not found`);
+            return;
+          }
+
+          // Only allow chat in competitive games
+          if (game.game_mode !== "competitive") {
+            logger.warn(
+              `Chat message rejected: Game ${data.game_id} is not competitive`,
+            );
+            return;
+          }
+
+          // Verify user is a player in this game
+          if (game.player1_id !== userId && game.player2_id !== userId) {
+            logger.warn(
+              `Chat message rejected: User ${userId} is not a player in game ${data.game_id}`,
+            );
+            return;
+          }
+
+          // Sanitize and validate message
+          const sanitizedMessage = data.message.trim().substring(0, 500);
+          if (!sanitizedMessage) {
+            return;
+          }
+
+          // Get sender name (use first 8 chars of user ID as fallback)
+          const senderName = userId.substring(0, 8);
+
+          // Broadcast message to all players in the game room
+          const chatMessage = {
+            id: `${Date.now()}-${userId}`,
+            sender_id: userId,
+            sender_name: senderName,
+            message: sanitizedMessage,
+            timestamp: Date.now(),
+          };
+
+          io.to(`game:${data.game_id}`).emit("chat_message", chatMessage);
+          logger.info(`Chat message sent in game ${data.game_id} by ${userId}`);
+        } catch (error: any) {
+          logger.error("Error handling chat message:", error);
         }
-
-        // Only allow chat in competitive games
-        if (game.game_mode !== "competitive") {
-          logger.warn(`Chat message rejected: Game ${data.game_id} is not competitive`);
-          return;
-        }
-
-        // Verify user is a player in this game
-        if (game.player1_id !== userId && game.player2_id !== userId) {
-          logger.warn(`Chat message rejected: User ${userId} is not a player in game ${data.game_id}`);
-          return;
-        }
-
-        // Sanitize and validate message
-        const sanitizedMessage = data.message.trim().substring(0, 500);
-        if (!sanitizedMessage) {
-          return;
-        }
-
-        // Get sender name (use first 8 chars of user ID as fallback)
-        const senderName = userId.substring(0, 8);
-
-        // Broadcast message to all players in the game room
-        const chatMessage = {
-          id: `${Date.now()}-${userId}`,
-          sender_id: userId,
-          sender_name: senderName,
-          message: sanitizedMessage,
-          timestamp: Date.now(),
-        };
-
-        io.to(`game:${data.game_id}`).emit("chat_message", chatMessage);
-        logger.info(`Chat message sent in game ${data.game_id} by ${userId}`);
-
-      } catch (error: any) {
-        logger.error("Error handling chat message:", error);
-      }
-    });
+      },
+    );
 
     // Handle game created on-chain notification from frontend
-    socket.on("game_created_on_chain", async (data: { game_id: string; tx_hash: string }) => {
-      try {
-        const sessionUserId = socket.userId;
-        if (!sessionUserId) {
-          logger.warn("game_created_on_chain without authentication");
-          return;
-        }
+    socket.on(
+      "game_created_on_chain",
+      async (data: { game_id: string; tx_hash: string }) => {
+        try {
+          const sessionUserId = socket.userId;
+          if (!sessionUserId) {
+            logger.warn("game_created_on_chain without authentication");
+            return;
+          }
 
-        logger.info(`Game created on-chain: ${data.game_id} | tx_hash: ${data.tx_hash}`);
+          logger.info(
+            `Game created on-chain: ${data.game_id} | tx_hash: ${data.tx_hash}`,
+          );
 
-        // Fetch the game to validate it exists and user is a player
-        const game = await gameService.getGame(data.game_id);
-        if (!game) {
-          logger.warn(`Game not found for on-chain creation: ${data.game_id}`);
+          // Fetch the game to validate it exists and user is a player
+          const game = await gameService.getGame(data.game_id);
+          if (!game) {
+            logger.warn(
+              `Game not found for on-chain creation: ${data.game_id}`,
+            );
+            socket.emit("error", {
+              code: "GAME_NOT_FOUND",
+              message: "Game not found",
+            });
+            return;
+          }
+
+          // Validate user is a player in this game
+          if (
+            game.player1_id !== sessionUserId &&
+            game.player2_id !== sessionUserId
+          ) {
+            logger.warn(
+              `User ${sessionUserId} not authorized for game ${data.game_id}`,
+            );
+            socket.emit("error", {
+              code: "UNAUTHORIZED",
+              message: "User not authorized for this game",
+            });
+            return;
+          }
+
+          // Update game with contract game ID and transaction hash
+          game.contract_game_id = data.game_id;
+          // Note: Storing tx_hash may require a database schema update
+          logger.info(
+            `Game ${data.game_id} registered on-chain with tx_hash: ${data.tx_hash}`,
+          );
+        } catch (error: any) {
+          logger.error("Error handling game_created_on_chain:", error);
           socket.emit("error", {
-            code: "GAME_NOT_FOUND",
-            message: "Game not found",
+            code: "ON_CHAIN_CREATION_ERROR",
+            message:
+              error.message || "Failed to register on-chain game creation",
           });
-          return;
         }
-
-        // Validate user is a player in this game
-        if (game.player1_id !== sessionUserId && game.player2_id !== sessionUserId) {
-          logger.warn(`User ${sessionUserId} not authorized for game ${data.game_id}`);
-          socket.emit("error", {
-            code: "UNAUTHORIZED",
-            message: "User not authorized for this game",
-          });
-          return;
-        }
-
-        // Update game with contract game ID and transaction hash
-        game.contract_game_id = data.game_id;
-        // Note: Storing tx_hash may require a database schema update
-        logger.info(`Game ${data.game_id} registered on-chain with tx_hash: ${data.tx_hash}`);
-
-      } catch (error: any) {
-        logger.error("Error handling game_created_on_chain:", error);
-        socket.emit("error", {
-          code: "ON_CHAIN_CREATION_ERROR",
-          message: error.message || "Failed to register on-chain game creation",
-        });
-      }
-    });
+      },
+    );
 
     // Handle game joined on-chain notification from frontend
-    socket.on("game_joined_on_chain", async (data: { game_id: string; tx_hash: string }) => {
-      try {
-        const sessionUserId = socket.userId;
-        if (!sessionUserId) {
-          logger.warn("game_joined_on_chain without authentication");
-          return;
-        }
+    socket.on(
+      "game_joined_on_chain",
+      async (data: { game_id: string; tx_hash: string }) => {
+        try {
+          const sessionUserId = socket.userId;
+          if (!sessionUserId) {
+            logger.warn("game_joined_on_chain without authentication");
+            return;
+          }
 
-        logger.info(`Game joined on-chain: ${data.game_id} | tx_hash: ${data.tx_hash}`);
+          logger.info(
+            `Game joined on-chain: ${data.game_id} | tx_hash: ${data.tx_hash}`,
+          );
 
-        // Fetch the game to validate it exists and user is a player
-        const game = await gameService.getGame(data.game_id);
-        if (!game) {
-          logger.warn(`Game not found for on-chain join: ${data.game_id}`);
+          // Fetch the game to validate it exists and user is a player
+          const game = await gameService.getGame(data.game_id);
+          if (!game) {
+            logger.warn(`Game not found for on-chain join: ${data.game_id}`);
+            socket.emit("error", {
+              code: "GAME_NOT_FOUND",
+              message: "Game not found",
+            });
+            return;
+          }
+
+          // Validate user is a player in this game
+          if (
+            game.player1_id !== sessionUserId &&
+            game.player2_id !== sessionUserId
+          ) {
+            logger.warn(
+              `User ${sessionUserId} not authorized for game ${data.game_id}`,
+            );
+            socket.emit("error", {
+              code: "UNAUTHORIZED",
+              message: "User not authorized for this game",
+            });
+            return;
+          }
+
+          // Note: Storing tx_hash may require a database schema update
+          logger.info(
+            `Game ${data.game_id} join registered on-chain with tx_hash: ${data.tx_hash}`,
+          );
+        } catch (error: any) {
+          logger.error("Error handling game_joined_on_chain:", error);
           socket.emit("error", {
-            code: "GAME_NOT_FOUND",
-            message: "Game not found",
+            code: "ON_CHAIN_JOIN_ERROR",
+            message: error.message || "Failed to register on-chain game join",
           });
-          return;
         }
-
-        // Validate user is a player in this game
-        if (game.player1_id !== sessionUserId && game.player2_id !== sessionUserId) {
-          logger.warn(`User ${sessionUserId} not authorized for game ${data.game_id}`);
-          socket.emit("error", {
-            code: "UNAUTHORIZED",
-            message: "User not authorized for this game",
-          });
-          return;
-        }
-
-        // Note: Storing tx_hash may require a database schema update
-        logger.info(`Game ${data.game_id} join registered on-chain with tx_hash: ${data.tx_hash}`);
-
-      } catch (error: any) {
-        logger.error("Error handling game_joined_on_chain:", error);
-        socket.emit("error", {
-          code: "ON_CHAIN_JOIN_ERROR",
-          message: error.message || "Failed to register on-chain game join",
-        });
-      }
-    });
+      },
+    );
 
     // Disconnect with proper cleanup
     socket.on("disconnect", async (reason) => {
@@ -1021,7 +1124,9 @@ export function setupSocketHandlers(io: Server) {
 
         // Notify other players in competitive games that this player disconnected
         // Socket.rooms contains all rooms this socket is in (including game rooms)
-        const gameRooms = Array.from(socket.rooms).filter(room => room.startsWith("game:"));
+        const gameRooms = Array.from(socket.rooms).filter((room) =>
+          room.startsWith("game:"),
+        );
 
         for (const room of gameRooms) {
           const gameId = room.replace("game:", "");
@@ -1030,13 +1135,19 @@ export function setupSocketHandlers(io: Server) {
             const game = await gameService.getGame(gameId);
 
             // Only notify for competitive games that are still active
-            if (game && game.game_mode === "competitive" &&
-              (game.status === "playing" || game.status === "matched")) {
+            if (
+              game &&
+              game.game_mode === "competitive" &&
+              (game.status === "playing" || game.status === "matched")
+            ) {
               // Broadcast to all OTHER players in the room
               socket.to(room).emit("player_disconnected", userId);
             }
           } catch (error) {
-            logger.error(`Error notifying player disconnect for game ${gameId}:`, error);
+            logger.error(
+              `Error notifying player disconnect for game ${gameId}:`,
+              error,
+            );
           }
         }
 
@@ -1051,7 +1162,10 @@ export function setupSocketHandlers(io: Server) {
           }
         }
       } catch (error) {
-        logger.error(`Error during socket disconnect cleanup: ${socket.id}`, error);
+        logger.error(
+          `Error during socket disconnect cleanup: ${socket.id}`,
+          error,
+        );
       }
     });
   });

@@ -6,7 +6,8 @@ import { useCallback } from "react";
 export function useSoundEffects() {
   const playMoveSound = useCallback(() => {
     try {
-      const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const audioContext = new (window.AudioContext ||
+        (window as any).webkitAudioContext)();
       const oscillator = audioContext.createOscillator();
       const gainNode = audioContext.createGain();
 
@@ -17,7 +18,10 @@ export function useSoundEffects() {
       oscillator.type = "sine";
 
       gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
-      gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+      gainNode.gain.exponentialRampToValueAtTime(
+        0.01,
+        audioContext.currentTime + 0.1,
+      );
 
       oscillator.start(audioContext.currentTime);
       oscillator.stop(audioContext.currentTime + 0.1);
@@ -28,7 +32,8 @@ export function useSoundEffects() {
 
   const playCaptureSound = useCallback(() => {
     try {
-      const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const audioContext = new (window.AudioContext ||
+        (window as any).webkitAudioContext)();
       const oscillator = audioContext.createOscillator();
       const gainNode = audioContext.createGain();
 
@@ -39,7 +44,10 @@ export function useSoundEffects() {
       oscillator.type = "square";
 
       gainNode.gain.setValueAtTime(0.4, audioContext.currentTime);
-      gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.15);
+      gainNode.gain.exponentialRampToValueAtTime(
+        0.01,
+        audioContext.currentTime + 0.15,
+      );
 
       oscillator.start(audioContext.currentTime);
       oscillator.stop(audioContext.currentTime + 0.15);
@@ -50,7 +58,8 @@ export function useSoundEffects() {
 
   const playKingSound = useCallback(() => {
     try {
-      const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const audioContext = new (window.AudioContext ||
+        (window as any).webkitAudioContext)();
 
       // Create a series of notes for a triumphant sound
       const notes = [523, 659, 784]; // C5, E5, G5
@@ -65,7 +74,7 @@ export function useSoundEffects() {
         oscillator.frequency.value = freq;
         oscillator.type = "triangle";
 
-        const startTime = audioContext.currentTime + (index * 0.1);
+        const startTime = audioContext.currentTime + index * 0.1;
         gainNode.gain.setValueAtTime(0.3, startTime);
         gainNode.gain.exponentialRampToValueAtTime(0.01, startTime + 0.2);
 
@@ -79,7 +88,8 @@ export function useSoundEffects() {
 
   const playClickSound = useCallback(() => {
     try {
-      const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const audioContext = new (window.AudioContext ||
+        (window as any).webkitAudioContext)();
       const oscillator = audioContext.createOscillator();
       const gainNode = audioContext.createGain();
 
@@ -90,7 +100,10 @@ export function useSoundEffects() {
       oscillator.type = "sine";
 
       gainNode.gain.setValueAtTime(0.2, audioContext.currentTime);
-      gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.05);
+      gainNode.gain.exponentialRampToValueAtTime(
+        0.01,
+        audioContext.currentTime + 0.05,
+      );
 
       oscillator.start(audioContext.currentTime);
       oscillator.stop(audioContext.currentTime + 0.05);
@@ -110,25 +123,25 @@ export function useSoundEffects() {
 // Haptic feedback utility
 export function useHapticFeedback() {
   const vibrateLight = useCallback(() => {
-    if ('vibrate' in navigator) {
+    if ("vibrate" in navigator) {
       navigator.vibrate(50);
     }
   }, []);
 
   const vibrateMedium = useCallback(() => {
-    if ('vibrate' in navigator) {
+    if ("vibrate" in navigator) {
       navigator.vibrate(100);
     }
   }, []);
 
   const vibrateHeavy = useCallback(() => {
-    if ('vibrate' in navigator) {
+    if ("vibrate" in navigator) {
       navigator.vibrate([30, 10, 30]);
     }
   }, []);
 
   const vibrateError = useCallback(() => {
-    if ('vibrate' in navigator) {
+    if ("vibrate" in navigator) {
       navigator.vibrate([50, 50, 50]);
     }
   }, []);

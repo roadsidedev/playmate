@@ -108,17 +108,14 @@ apiRouter.get("/users/:address/stats", async (req, res, next) => {
     const recentGames = await db
       .select()
       .from(games)
-      .where(
-        or(
-          eq(games.player1_id, user.id),
-          eq(games.player2_id, user.id)
-        )
-      )
+      .where(or(eq(games.player1_id, user.id), eq(games.player2_id, user.id)))
       .orderBy(desc(games.created_at))
       .limit(10);
 
     // Filter out free play games from stats
-    const competitiveGames = recentGames.filter(game => game.game_mode !== "free_play");
+    const competitiveGames = recentGames.filter(
+      (game) => game.game_mode !== "free_play",
+    );
 
     const totalGames = user.total_games;
     const totalWins = user.total_wins;
@@ -241,9 +238,9 @@ apiRouter.get("/games/:gameId", async (req, res, next) => {
 
     // Optimized: Single query with JOINs instead of N+1 queries
     // Uses aliases to join users table twice (for player1 and player2)
-    const { alias } = await import('drizzle-orm/pg-core');
-    const player1 = alias(users, 'player1');
-    const player2 = alias(users, 'player2');
+    const { alias } = await import("drizzle-orm/pg-core");
+    const player1 = alias(users, "player1");
+    const player2 = alias(users, "player2");
 
     const result = await db
       .select({
@@ -333,7 +330,7 @@ apiRouter.post("/games/:gameId/sign-winner", async (req, res, next) => {
     // Sign the winner report
     const signature = await signatureService.signWinnerReport(
       game.contract_game_id!,
-      winner_address
+      winner_address,
     );
 
     res.json({ success: true, data: serializeBigInts(signature) });
@@ -366,7 +363,10 @@ apiRouter.get("/games/by-invite/:code", async (req, res, next) => {
 
     // Check if game is joinable
     if (game.status !== "waiting") {
-      throw new AppError(400, `Game is not available to join (status: ${game.status})`);
+      throw new AppError(
+        400,
+        `Game is not available to join (status: ${game.status})`,
+      );
     }
 
     // Convert stake to USDC format (divide by 1,000,000)
@@ -388,7 +388,7 @@ apiRouter.get("/games/by-invite/:code", async (req, res, next) => {
     res.json({
       success: true,
       data: serializeBigInts(gameDetails),
-      timestamp: Date.now()
+      timestamp: Date.now(),
     });
   } catch (error) {
     logger.error("Error fetching game by invite code:", error);
@@ -398,7 +398,7 @@ apiRouter.get("/games/by-invite/:code", async (req, res, next) => {
 
 /**
  * Request EIP-712 signature for game result (CheckersEscrowV4)
- * 
+ *
  * POST /api/games/:gameId/sign-result
  * Body: { outcome: "host" | "opponent" | "draw" }
  * Headers: x-api-key (optional but recommended)
@@ -430,63 +430,81 @@ apiRouter.post("/games/:gameId/sign-result", async (req, res, next) => {
     // SECURITY: Validate contract_game_id matches on-chain game state
     // This prevents malicious users from modifying database to steal funds
     try {
-      const { createPublicClient, http } = await import('viem');
-      const { baseSepolia } = await import('viem/chains');
-      const { CHECKERS_ESCROW_V4_ABI } = await import('@onchain-checkers/shared-types');
+      const { createPublicClient, http } = await import("viem");
+      const { baseSepolia } = await import("viem/chains");
+      const { CHECKERS_ESCROW_V4_ABI } = await import(
+        "@onchain-checkers/shared-types"
+      );
 
       const client = createPublicClient({
         chain: baseSepolia,
         transport: http(),
       });
 
-      const onChainGame = await client.readContract({
+      const onChainGame = (await client.readContract({
         address: process.env.CONTRACT_ADDRESS as `0x${string}`,
         abi: CHECKERS_ESCROW_V4_ABI,
-        functionName: 'games',
+        functionName: "games",
         args: [BigInt(game.contract_game_id)],
-      }) as any;
+      })) as any;
 
       // Verify host address matches
-      const [player1] = await db.select().from(users).where(eq(users.id, game.player1_id));
+      const [player1] = await db
+        .select()
+        .from(users)
+        .where(eq(users.id, game.player1_id));
       if (!player1) {
         throw new AppError(404, "Player 1 not found");
       }
 
-      if (onChainGame.host.toLowerCase() !== player1.wallet_address.toLowerCase()) {
-        logger.error('Contract game ID mismatch', {
+      if (
+        onChainGame.host.toLowerCase() !== player1.wallet_address.toLowerCase()
+      ) {
+        logger.error("Contract game ID mismatch", {
           gameId: game.id,
           contractGameId: game.contract_game_id,
           expectedHost: player1.wallet_address,
           actualHost: onChainGame.host,
         });
-        throw new AppError(400, "Contract game ID validation failed - host mismatch");
+        throw new AppError(
+          400,
+          "Contract game ID validation failed - host mismatch",
+        );
       }
 
       // Verify game is in PLAYING state on-chain
-      if (onChainGame.state !== 2) { // 2 = PLAYING
-        throw new AppError(400, `Game is not in PLAYING state on-chain (state: ${onChainGame.state})`);
+      if (onChainGame.state !== 2) {
+        // 2 = PLAYING
+        throw new AppError(
+          400,
+          `Game is not in PLAYING state on-chain (state: ${onChainGame.state})`,
+        );
       }
 
-      logger.info('Contract game ID validated successfully', {
+      logger.info("Contract game ID validated successfully", {
         gameId: game.id,
         contractGameId: game.contract_game_id,
         host: onChainGame.host,
       });
     } catch (error) {
       if (error instanceof AppError) throw error;
-      logger.error('Failed to validate contract game ID', { error });
-      throw new AppError(500, 'Failed to validate on-chain game state');
+      logger.error("Failed to validate contract game ID", { error });
+      throw new AppError(500, "Failed to validate on-chain game state");
     }
 
     // Import GameResultSigner dynamically to avoid circular dependencies
-    const { GameResultSigner, GameOutcome } = await import('../services/GameResultSigner');
+    const { GameResultSigner, GameOutcome } = await import(
+      "../services/GameResultSigner"
+    );
 
     // Create signer instance
     const config = {
-      chainId: parseInt(process.env.CHAIN_ID || '84532'),
-      contractAddress: process.env.CONTRACT_ADDRESS || '',
-      signerPrivateKey: process.env.SIGNER_PRIVATE_KEY || '',
-      signatureValidityMinutes: parseInt(process.env.SIGNATURE_VALIDITY_MINUTES || '30'),
+      chainId: parseInt(process.env.CHAIN_ID || "84532"),
+      contractAddress: process.env.CONTRACT_ADDRESS || "",
+      signerPrivateKey: process.env.SIGNER_PRIVATE_KEY || "",
+      signatureValidityMinutes: parseInt(
+        process.env.SIGNATURE_VALIDITY_MINUTES || "30",
+      ),
       redisUrl: process.env.REDIS_URL,
     };
 
@@ -495,15 +513,15 @@ apiRouter.post("/games/:gameId/sign-result", async (req, res, next) => {
 
     try {
       // Map outcome string to enum
-      let outcomeEnum: typeof GameOutcome[keyof typeof GameOutcome];
+      let outcomeEnum: (typeof GameOutcome)[keyof typeof GameOutcome];
       switch (outcome) {
-        case 'host':
+        case "host":
           outcomeEnum = GameOutcome.HOST_WINS;
           break;
-        case 'opponent':
+        case "opponent":
           outcomeEnum = GameOutcome.OPPONENT_WINS;
           break;
-        case 'draw':
+        case "draw":
           outcomeEnum = GameOutcome.DRAW;
           break;
         default:
@@ -513,7 +531,7 @@ apiRouter.post("/games/:gameId/sign-result", async (req, res, next) => {
       // Sign the game result with EIP-712
       const signedResult = await gameResultSigner.signGameResult(
         game.contract_game_id,
-        outcomeEnum
+        outcomeEnum,
       );
 
       res.json({
@@ -522,7 +540,9 @@ apiRouter.post("/games/:gameId/sign-result", async (req, res, next) => {
           gameId: signedResult.gameId,
           outcome: outcome,
           deadline: signedResult.deadline,
-          deadlineDate: new Date(parseInt(signedResult.deadline) * 1000).toISOString(),
+          deadlineDate: new Date(
+            parseInt(signedResult.deadline) * 1000,
+          ).toISOString(),
           signature: signedResult.signature,
           signer: signedResult.signer,
         },
@@ -536,7 +556,6 @@ apiRouter.post("/games/:gameId/sign-result", async (req, res, next) => {
     next(error);
   }
 });
-
 
 /**
  * Health check
@@ -559,7 +578,9 @@ apiRouter.get("/metrics/memory", (req, res) => {
   const memUsage = process.memoryUsage();
   const heapUsedMB = Math.round(memUsage.heapUsed / 1024 / 1024);
   const heapTotalMB = Math.round(memUsage.heapTotal / 1024 / 1024);
-  const heapPercentage = Math.round((memUsage.heapUsed / memUsage.heapTotal) * 100);
+  const heapPercentage = Math.round(
+    (memUsage.heapUsed / memUsage.heapTotal) * 100,
+  );
   const rssUsedMB = Math.round(memUsage.rss / 1024 / 1024);
   const externalMB = Math.round(memUsage.external / 1024 / 1024);
 
@@ -580,7 +601,12 @@ apiRouter.get("/metrics/memory", (req, res) => {
         rss: rssUsedMB,
         external: externalMB,
       },
-      status: heapPercentage > 80 ? "CRITICAL" : heapPercentage > 70 ? "WARNING" : "OK",
+      status:
+        heapPercentage > 80
+          ? "CRITICAL"
+          : heapPercentage > 70
+            ? "WARNING"
+            : "OK",
       uptime: `${uptimeHours}h ${uptimeMinutes}m`,
       timestamp: new Date().toISOString(),
     },
@@ -596,10 +622,14 @@ apiRouter.get("/metrics/health", async (req, res) => {
     const { isDatabaseHealthy } = await import("../db");
     const { redisService } = await import("../services/RedisService");
     const { aiMoveQueue } = await import("../utils/AIMoveQueue");
-    const { databaseCircuitBreaker, redisCircuitBreaker } = await import("../utils/circuitBreaker");
+    const { databaseCircuitBreaker, redisCircuitBreaker } = await import(
+      "../utils/circuitBreaker"
+    );
 
     const memUsage = process.memoryUsage();
-    const heapPercentage = Math.round((memUsage.heapUsed / memUsage.heapTotal) * 100);
+    const heapPercentage = Math.round(
+      (memUsage.heapUsed / memUsage.heapTotal) * 100,
+    );
 
     const dbHealthy = isDatabaseHealthy();
     const redisHealthy = redisService.isReady();

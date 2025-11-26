@@ -1,8 +1,19 @@
-import { db, games, moves, users, type Game as DBGame, type Move as DBMove } from "../db";
+import {
+  db,
+  games,
+  moves,
+  users,
+  type Game as DBGame,
+  type Move as DBMove,
+} from "../db";
 import { desc, eq, or, sql, max } from "drizzle-orm";
 import { GameEngine, getRuleConfig } from "@onchain-checkers/game-engine";
 import { ChessEngine } from "@onchain-checkers/chess-engine";
-import { GameMode, GameType, getGameTypeFromRule } from "@onchain-checkers/shared-types";
+import {
+  GameMode,
+  GameType,
+  getGameTypeFromRule,
+} from "@onchain-checkers/shared-types";
 import type {
   Game,
   Move,
@@ -32,11 +43,15 @@ function getErrorMessage(error: unknown): string {
 }
 
 // Helper to safely get error properties
-function getErrorProperties(error: unknown): { message: string; code?: string; stack?: string } {
+function getErrorProperties(error: unknown): {
+  message: string;
+  code?: string;
+  stack?: string;
+} {
   if (error instanceof Error) {
     return {
       message: error.message,
-      code: 'code' in error ? String(error.code) : undefined,
+      code: "code" in error ? String(error.code) : undefined,
       stack: error.stack,
     };
   }
@@ -85,7 +100,7 @@ export class GameService {
     }, this.ENGINE_CLEANUP_INTERVAL_MS);
 
     // Ensure cleanup stops on process exit
-    process.on('beforeExit', () => {
+    process.on("beforeExit", () => {
       if (this.cleanupInterval) {
         clearInterval(this.cleanupInterval);
       }
@@ -112,8 +127,9 @@ export class GameService {
 
     // Aggressive cleanup if we have too many engines (LRU eviction)
     if (this.gameEngines.size > this.MAX_ENGINES_IN_MEMORY) {
-      const sortedEntries = Array.from(this.gameEngines.entries())
-        .sort((a, b) => a[1].lastAccessed - b[1].lastAccessed);
+      const sortedEntries = Array.from(this.gameEngines.entries()).sort(
+        (a, b) => a[1].lastAccessed - b[1].lastAccessed,
+      );
 
       const toRemove = this.gameEngines.size - this.MAX_ENGINES_IN_MEMORY;
       for (let i = 0; i < toRemove; i++) {
@@ -123,13 +139,15 @@ export class GameService {
     }
 
     if (removedCount > 0) {
-      logger.info(`🧹 Cleaned up ${removedCount} idle game engines (${beforeCount} -> ${this.gameEngines.size})`);
+      logger.info(
+        `🧹 Cleaned up ${removedCount} idle game engines (${beforeCount} -> ${this.gameEngines.size})`,
+      );
     }
 
     // Always log memory usage to track patterns
     const memUsage = process.memoryUsage();
     // Use v8.getHeapStatistics() for accurate limit if available, otherwise fallback to 1GB or configured limit
-    const v8 = require('v8');
+    const v8 = require("v8");
     const heapStats = v8.getHeapStatistics();
     const heapLimit = heapStats.heap_size_limit;
 
@@ -140,29 +158,36 @@ export class GameService {
     // Calculate percentage against the ACTUAL limit, not the current allocated heap
     const heapPercentage = Math.round((memUsage.heapUsed / heapLimit) * 100);
 
-    logger.info(`💾 Memory: ${heapUsedMB}MB / ${heapLimitMB}MB (${heapPercentage}%) [Allocated: ${heapTotalMB}MB] | Engines: ${this.gameEngines.size}`);
+    logger.info(
+      `💾 Memory: ${heapUsedMB}MB / ${heapLimitMB}MB (${heapPercentage}%) [Allocated: ${heapTotalMB}MB] | Engines: ${this.gameEngines.size}`,
+    );
 
     // WARNING: If heap usage is above 85% of the LIMIT, trigger aggressive cleanup
     if (heapPercentage > 85) {
-      logger.warn(`⚠️ HIGH MEMORY USAGE (${heapPercentage}%) - Triggering aggressive cleanup`);
+      logger.warn(
+        `⚠️ HIGH MEMORY USAGE (${heapPercentage}%) - Triggering aggressive cleanup`,
+      );
 
       // Force garbage collection if available
       if (global.gc) {
         global.gc();
-        logger.info('🗑️ Forced garbage collection');
+        logger.info("🗑️ Forced garbage collection");
       }
 
       // Remove 50% of engines immediately (LRU eviction)
       const toRemove = Math.ceil(this.gameEngines.size / 2);
       if (toRemove > 0) {
-        const sortedEntries = Array.from(this.gameEngines.entries())
-          .sort((a, b) => a[1].lastAccessed - b[1].lastAccessed);
+        const sortedEntries = Array.from(this.gameEngines.entries()).sort(
+          (a, b) => a[1].lastAccessed - b[1].lastAccessed,
+        );
 
         for (let i = 0; i < toRemove; i++) {
           this.gameEngines.delete(sortedEntries[i][0]);
         }
 
-        logger.warn(`🚨 Emergency cleanup: Removed ${toRemove} engines due to memory pressure`);
+        logger.warn(
+          `🚨 Emergency cleanup: Removed ${toRemove} engines due to memory pressure`,
+        );
       }
     }
   }
@@ -186,7 +211,11 @@ export class GameService {
   /**
    * Get or create a game engine with proper caching and memory management
    */
-  private getOrCreateEngine(gameId: string, ruleType: RuleType, gameMode: GameMode = GameMode.COMPETITIVE): GameEngine | ChessEngine {
+  private getOrCreateEngine(
+    gameId: string,
+    ruleType: RuleType,
+    gameMode: GameMode = GameMode.COMPETITIVE,
+  ): GameEngine | ChessEngine {
     // OPTIMIZATION: For competitive games (stateless moves), do NOT cache the engine
     // This prevents memory leaks and heap exhaustion during high load
     if (gameMode === GameMode.COMPETITIVE) {
@@ -257,17 +286,18 @@ export class GameService {
       rule_type: ruleType,
       game_type: getGameTypeFromRule(ruleType),
       stake: dbGame.stake.toString(),
-      status: dbGame.status as Game['status'],
+      status: dbGame.status as Game["status"],
       player1_id: dbGame.player1_id,
       player2_id: dbGame.player2_id,
       winner_id: dbGame.winner_id,
-      current_turn: dbGame.current_turn as Game['current_turn'],
-      board_state: dbGame.board_state as Game['board_state'],
-      active_capture_position: (dbGame.active_capture_position as Position) || null,
+      current_turn: dbGame.current_turn as Game["current_turn"],
+      board_state: dbGame.board_state as Game["board_state"],
+      active_capture_position:
+        (dbGame.active_capture_position as Position) || null,
       must_continue_capture: dbGame.must_continue_capture === 1,
       contract_game_id: dbGame.contract_game_id,
       invite_code: dbGame.invite_code,
-      matchmaking_type: dbGame.matchmaking_type as Game['matchmaking_type'],
+      matchmaking_type: dbGame.matchmaking_type as Game["matchmaking_type"],
       game_mode: (dbGame.game_mode || "competitive") as GameMode,
       ai_difficulty: (dbGame.ai_difficulty || null) as AIDifficulty | null,
       paused_by: dbGame.paused_by,
@@ -313,7 +343,7 @@ export class GameService {
             WHERE table_schema = 'public'
               AND table_name = 'games'
               AND column_name IN ('game_mode', 'ai_difficulty')
-          `
+          `,
         );
 
         const columnRows: { column_name: string }[] = Array.isArray(result)
@@ -321,7 +351,7 @@ export class GameService {
           : ((result as { rows?: { column_name: string }[] }).rows ?? []);
 
         const columnNames = new Set(
-          columnRows.map((row: { column_name: string }) => row.column_name)
+          columnRows.map((row: { column_name: string }) => row.column_name),
         );
         const missingGameMode = !columnNames.has("game_mode");
         const missingAIDifficulty = !columnNames.has("ai_difficulty");
@@ -331,10 +361,13 @@ export class GameService {
           return;
         }
 
-        logger.warn("Detected missing free play columns - applying fallback migration", {
-          missingGameMode,
-          missingAIDifficulty,
-        });
+        logger.warn(
+          "Detected missing free play columns - applying fallback migration",
+          {
+            missingGameMode,
+            missingAIDifficulty,
+          },
+        );
 
         const dollar = "$" + "$";
 
@@ -343,7 +376,7 @@ export class GameService {
             CREATE TYPE "game_mode" AS ENUM('competitive', 'free_play');
           EXCEPTION
             WHEN duplicate_object THEN null;
-          END ${dollar};`)
+          END ${dollar};`),
         );
 
         await db.execute(
@@ -351,29 +384,32 @@ export class GameService {
             CREATE TYPE "ai_difficulty" AS ENUM('easy', 'medium', 'hard');
           EXCEPTION
             WHEN duplicate_object THEN null;
-          END ${dollar};`)
+          END ${dollar};`),
         );
 
         if (missingGameMode) {
           await db.execute(
             sql.raw(
-              `ALTER TABLE "games" ADD COLUMN IF NOT EXISTS "game_mode" "game_mode" DEFAULT 'competitive' NOT NULL;`
-            )
+              `ALTER TABLE "games" ADD COLUMN IF NOT EXISTS "game_mode" "game_mode" DEFAULT 'competitive' NOT NULL;`,
+            ),
           );
         }
 
         if (missingAIDifficulty) {
           await db.execute(
             sql.raw(
-              `ALTER TABLE "games" ADD COLUMN IF NOT EXISTS "ai_difficulty" "ai_difficulty";`
-            )
+              `ALTER TABLE "games" ADD COLUMN IF NOT EXISTS "ai_difficulty" "ai_difficulty";`,
+            ),
           );
         }
 
         this.hasEnsuredFreePlayColumns = true;
         logger.info("Successfully ensured free play columns exist");
       } catch (error: unknown) {
-        logger.error("Failed to ensure free play columns", getErrorProperties(error));
+        logger.error(
+          "Failed to ensure free play columns",
+          getErrorProperties(error),
+        );
         throw error;
       }
     })();
@@ -386,9 +422,11 @@ export class GameService {
   }
 
   private isFreePlaySchemaError(error: unknown): boolean {
-    if (!error || typeof error !== 'object') return false;
-    const code = 'code' in error ? error.code : undefined;
-    const message = String('message' in error ? error.message : "").toLowerCase();
+    if (!error || typeof error !== "object") return false;
+    const code = "code" in error ? error.code : undefined;
+    const message = String(
+      "message" in error ? error.message : "",
+    ).toLowerCase();
 
     if (
       (code === "42703" || code === "42704") &&
@@ -409,24 +447,24 @@ export class GameService {
   /**
    * Create a new game
    */
-  async createGame(
-    userId: string,
-    data: CreateGameRequest
-  ): Promise<Game> {
+  async createGame(userId: string, data: CreateGameRequest): Promise<Game> {
     return this.createGameInternal(userId, data, true);
   }
 
   private async createGameInternal(
     userId: string,
     data: CreateGameRequest,
-    allowRetry: boolean
+    allowRetry: boolean,
   ): Promise<Game> {
     try {
       if (!this.hasEnsuredFreePlayColumns) {
         try {
           await this.ensureFreePlaySchema();
         } catch (schemaError: unknown) {
-          logger.warn("Unable to verify free play columns before game creation", getErrorProperties(schemaError));
+          logger.warn(
+            "Unable to verify free play columns before game creation",
+            getErrorProperties(schemaError),
+          );
         }
       }
 
@@ -475,7 +513,10 @@ export class GameService {
         // Generate unique contract game ID: timestamp (ms) + random component
         const timestampMs = Date.now();
         const randomComponent = Math.floor(Math.random() * 1_000_000);
-        contractGameId = (BigInt(timestampMs) * 1_000_000n + BigInt(randomComponent)).toString();
+        contractGameId = (
+          BigInt(timestampMs) * 1_000_000n +
+          BigInt(randomComponent)
+        ).toString();
       } else if (data.contract_game_id) {
         contractGameId = data.contract_game_id;
       }
@@ -516,14 +557,17 @@ export class GameService {
       if (allowRetry && this.isFreePlaySchemaError(error)) {
         logger.warn(
           "Encountered missing free play schema during game creation - attempting automatic remediation",
-          getErrorProperties(error)
+          getErrorProperties(error),
         );
 
         try {
           await this.ensureFreePlaySchema();
           return this.createGameInternal(userId, data, false);
         } catch (schemaError: unknown) {
-          logger.error("Automatic remediation for free play schema failed", getErrorProperties(schemaError));
+          logger.error(
+            "Automatic remediation for free play schema failed",
+            getErrorProperties(schemaError),
+          );
         }
       }
 
@@ -532,17 +576,17 @@ export class GameService {
         userId,
         data,
       });
-      throw new AppError(500, `Failed to create game: ${getErrorMessage(error)}`);
+      throw new AppError(
+        500,
+        `Failed to create game: ${getErrorMessage(error)}`,
+      );
     }
   }
 
   /**
    * Join an existing game
    */
-  async joinGame(
-    userId: string,
-    data: JoinGameRequest
-  ): Promise<Game> {
+  async joinGame(userId: string, data: JoinGameRequest): Promise<Game> {
     try {
       let game;
 
@@ -550,13 +594,10 @@ export class GameService {
         // Join by game ID with retry
         [game] = await withTimeoutAndRetry(
           async () =>
-            db
-              .select()
-              .from(games)
-              .where(eq(games.id, data.game_id!)),
+            db.select().from(games).where(eq(games.id, data.game_id!)),
           5000,
           { maxAttempts: 3 },
-          "Join game by ID"
+          "Join game by ID",
         );
       } else if (data.invite_code) {
         // Join by invite code with retry
@@ -568,7 +609,7 @@ export class GameService {
               .where(eq(games.invite_code, data.invite_code!)),
           5000,
           { maxAttempts: 3 },
-          "Join game by invite code"
+          "Join game by invite code",
         );
       } else {
         throw new AppError(400, "Game ID or invite code required");
@@ -603,12 +644,16 @@ export class GameService {
             .returning(),
         5000,
         { maxAttempts: 3 },
-        "Update game with player2"
+        "Update game with player2",
       );
 
       // Initialize game engine if not exists - use helper for proper memory management
       if (!this.gameEngines.has(game.id)) {
-        this.getOrCreateEngine(game.id, game.rule_type as RuleType, game.game_mode as GameMode);
+        this.getOrCreateEngine(
+          game.id,
+          game.rule_type as RuleType,
+          game.game_mode as GameMode,
+        );
       }
 
       logger.info(`Player ${userId} joined game ${game.id}`);
@@ -640,7 +685,7 @@ export class GameService {
           .returning(),
       5000,
       { maxAttempts: 3 },
-      "Start game"
+      "Start game",
     );
 
     // Invalidate caches since game state changed
@@ -655,7 +700,7 @@ export class GameService {
   async makeMove(
     gameId: string,
     userId: string,
-    move: Move
+    move: Move,
   ): Promise<MoveResult> {
     try {
       // Get game with retry - increased timeout for network latency
@@ -663,7 +708,7 @@ export class GameService {
         async () => db.select().from(games).where(eq(games.id, gameId)),
         10000, // Increased from 5s to 10s
         { maxAttempts: 3 },
-        "Get game for move"
+        "Get game for move",
       );
 
       if (!game) {
@@ -702,16 +747,21 @@ export class GameService {
       }
 
       // Get game engine with proper memory management
-      const engine = this.getOrCreateEngine(gameId, game.rule_type as RuleType, game.game_mode as GameMode);
+      const engine = this.getOrCreateEngine(
+        gameId,
+        game.rule_type as RuleType,
+        game.game_mode as GameMode,
+      );
       const isChess = this.isChessRuleType(game.rule_type as RuleType);
 
       // Apply move with continuation tracking
       const boardState = game.board_state as BoardState | ChessBoardState;
-      const activeCapturePosition = game.active_capture_position as Position | null;
+      const activeCapturePosition =
+        game.active_capture_position as Position | null;
 
       // Reduced logging to prevent memory pressure (was 500 logs/sec)
       // Only log in development or on errors
-      if (process.env.NODE_ENV === 'development') {
+      if (process.env.NODE_ENV === "development") {
         logger.debug(`[GameService] Making move for game ${gameId}`, {
           activeCapturePosition,
           from: move.from,
@@ -733,15 +783,18 @@ export class GameService {
           boardState as ChessBoardState,
           move,
           playerColor,
-          activeCapturePosition
+          activeCapturePosition,
         );
 
         if (!chessMoveResult.success) {
-          logger.warn(`[GameService] Chess move validation failed: ${chessMoveResult.error}`, {
-            gameId,
-            playerColor,
-            move,
-          });
+          logger.warn(
+            `[GameService] Chess move validation failed: ${chessMoveResult.error}`,
+            {
+              gameId,
+              playerColor,
+              move,
+            },
+          );
           return {
             isValid: false,
             reason: chessMoveResult.error,
@@ -754,9 +807,10 @@ export class GameService {
         if (chessMoveResult.gameResult?.isGameOver) {
           gameEnded = true;
           if (chessMoveResult.gameResult.winner) {
-            winnerId = chessMoveResult.gameResult.winner === "red"
-              ? game.player1_id
-              : game.player2_id || undefined;
+            winnerId =
+              chessMoveResult.gameResult.winner === "red"
+                ? game.player1_id
+                : game.player2_id || undefined;
           }
         }
       } else {
@@ -766,15 +820,18 @@ export class GameService {
           boardState as BoardState,
           move,
           playerColor,
-          activeCapturePosition
+          activeCapturePosition,
         );
 
         if (!moveResult.isValid) {
-          logger.warn(`[GameService] Move validation failed: ${moveResult.reason}`, {
-            gameId,
-            playerColor,
-            move,
-          });
+          logger.warn(
+            `[GameService] Move validation failed: ${moveResult.reason}`,
+            {
+              gameId,
+              playerColor,
+              move,
+            },
+          );
           return {
             isValid: false,
             reason: moveResult.reason,
@@ -796,7 +853,7 @@ export class GameService {
             .where(eq(moves.game_id, gameId)),
         10000, // Increased from 3s to 10s for network latency
         { maxAttempts: 3 }, // Increased retries from 2 to 3
-        "Get move sequence"
+        "Get move sequence",
       );
 
       const moveSequence = (maxSequenceResult[0]?.maxSeq ?? 0) + 1;
@@ -819,10 +876,14 @@ export class GameService {
 
             // Update game state
             // Only switch turns if there are no continuation captures
-            const nextTurn = capturesAvailable ? playerColor : (playerColor === "red" ? "black" : "red");
+            const nextTurn = capturesAvailable
+              ? playerColor
+              : playerColor === "red"
+                ? "black"
+                : "red";
 
             // Reduced logging - only in development
-            if (process.env.NODE_ENV === 'development') {
+            if (process.env.NODE_ENV === "development") {
               logger.debug(`[GameService] Updating game state`, {
                 gameId,
                 nextTurn,
@@ -844,7 +905,7 @@ export class GameService {
           }),
         15000, // Increased from 8s to 15s - critical gameplay transaction needs more time
         { maxAttempts: 3 },
-        "Save move transaction"
+        "Save move transaction",
       );
 
       const { savedMove, nextTurn } = result;
@@ -865,7 +926,10 @@ export class GameService {
       // Check for game end (checkers only - chess is checked above)
       if (!isChess) {
         const checkersEngine = engine as GameEngine;
-        const gameResult = checkersEngine.checkGameEnd(newBoardState as BoardState, nextTurn as PlayerColor);
+        const gameResult = checkersEngine.checkGameEnd(
+          newBoardState as BoardState,
+          nextTurn as PlayerColor,
+        );
 
         if (gameResult.winner || gameResult.isDraw) {
           return {
@@ -918,7 +982,7 @@ export class GameService {
           if (!isFreePlay) {
             // Calculate winner's earnings: total stakes (stake * 2) minus 0.5% platform fee
             const totalStakes = updatedGame.stake * BigInt(2);
-            const platformFee = totalStakes * BigInt(5) / BigInt(1000); // 0.5% fee
+            const platformFee = (totalStakes * BigInt(5)) / BigInt(1000); // 0.5% fee
             const winnerEarnings = totalStakes - platformFee;
 
             // Update player1's stats
@@ -936,7 +1000,10 @@ export class GameService {
               .where(eq(users.id, updatedGame.player1_id));
 
             // Update player2's stats
-            if (updatedGame.player2_id && updatedGame.player2_id !== updatedGame.player1_id) {
+            if (
+              updatedGame.player2_id &&
+              updatedGame.player2_id !== updatedGame.player1_id
+            ) {
               const isPlayer2Winner = winnerId === updatedGame.player2_id;
               await tx
                 .update(users)
@@ -956,14 +1023,18 @@ export class GameService {
         }),
       15000, // Increased from 8s to 15s - end game has multiple updates
       { maxAttempts: 3 },
-      "End game transaction"
+      "End game transaction",
     );
 
     // Clean up engine from memory
     this.removeEngine(gameId);
 
     // Invalidate all caches related to this game (game, active games, and user stats)
-    await redisService.invalidateGameRelated(gameId, game.player1_id, game.player2_id || undefined);
+    await redisService.invalidateGameRelated(
+      gameId,
+      game.player1_id,
+      game.player2_id || undefined,
+    );
 
     return this.toGame(game);
   }
@@ -980,7 +1051,7 @@ export class GameService {
       return cached;
     }
 
-    const { and } = await import('drizzle-orm');
+    const { and } = await import("drizzle-orm");
 
     const activeGames = await withTimeoutAndRetry(
       async () =>
@@ -994,15 +1065,15 @@ export class GameService {
               or(
                 eq(games.status, "waiting"),
                 eq(games.status, "matched"),
-                eq(games.status, "playing")
-              )
-            )
+                eq(games.status, "playing"),
+              ),
+            ),
           )
           .orderBy(desc(games.created_at))
           .limit(limit),
       10000, // Increased from 5s to 10s - can be called during reconnection storms
       { maxAttempts: 3 },
-      "Get active competitive games"
+      "Get active competitive games",
     );
 
     // No need to filter in JavaScript anymore - done at DB level
@@ -1029,7 +1100,7 @@ export class GameService {
       async () => db.select().from(games).where(eq(games.id, gameId)),
       5000,
       { maxAttempts: 3 },
-      "Get game by ID"
+      "Get game by ID",
     );
 
     const result = game ? this.toGame(game) : null;
@@ -1045,7 +1116,10 @@ export class GameService {
   /**
    * Update user statistics
    */
-  private async updateUserStats(userId: string, isWinner: boolean): Promise<void> {
+  private async updateUserStats(
+    userId: string,
+    isWinner: boolean,
+  ): Promise<void> {
     const [user] = await db.select().from(users).where(eq(users.id, userId));
 
     if (user) {
@@ -1162,7 +1236,10 @@ export class GameService {
 
       // Check if this is practice mode
       if (game.game_mode === "free_play") {
-        throw new AppError(400, "Draw offers are not available in practice mode");
+        throw new AppError(
+          400,
+          "Draw offers are not available in practice mode",
+        );
       }
 
       // Check if a draw is already offered
@@ -1211,7 +1288,10 @@ export class GameService {
 
       // Check if this is practice mode
       if (game.game_mode === "free_play") {
-        throw new AppError(400, "Draw acceptance is not available in practice mode");
+        throw new AppError(
+          400,
+          "Draw acceptance is not available in practice mode",
+        );
       }
 
       // Check if a draw was offered
@@ -1315,7 +1395,7 @@ export class GameService {
           .returning(),
       5000,
       { maxAttempts: 3 },
-      "Cancel game"
+      "Cancel game",
     );
 
     // Clean up engine from memory
@@ -1332,7 +1412,7 @@ export class GameService {
   async makeAIMove(
     gameId: string,
     move: Move,
-    aiColor: PlayerColor
+    aiColor: PlayerColor,
   ): Promise<MoveResult> {
     try {
       // Get game with retry
@@ -1340,7 +1420,7 @@ export class GameService {
         async () => db.select().from(games).where(eq(games.id, gameId)),
         10000, // Increased from 5s to 10s
         { maxAttempts: 3 },
-        "Get game for AI move"
+        "Get game for AI move",
       );
 
       if (!game) {
@@ -1366,7 +1446,11 @@ export class GameService {
       }
 
       // Get game engine with proper memory management
-      const engine = this.getOrCreateEngine(gameId, game.rule_type as RuleType, game.game_mode as GameMode);
+      const engine = this.getOrCreateEngine(
+        gameId,
+        game.rule_type as RuleType,
+        game.game_mode as GameMode,
+      );
       const isChess = this.isChessRuleType(game.rule_type as RuleType);
 
       let newBoardState: BoardState | ChessBoardState;
@@ -1381,7 +1465,7 @@ export class GameService {
           boardState,
           chessMove,
           aiColor,
-          null
+          null,
         );
 
         if (!result.success) {
@@ -1404,7 +1488,7 @@ export class GameService {
                 .where(eq(moves.game_id, gameId)),
             10000,
             { maxAttempts: 3 },
-            "Get AI move sequence"
+            "Get AI move sequence",
           );
 
           const moveSequence = (maxSequenceResult[0]?.maxSeq ?? 0) + 1;
@@ -1424,15 +1508,16 @@ export class GameService {
                 .returning(),
             10000,
             { maxAttempts: 3 },
-            "Save AI chess move"
+            "Save AI chess move",
           );
 
           // Determine winner
           let winnerId: string | undefined;
           if (result.gameResult.winner) {
-            winnerId = result.gameResult.winner === "red"
-              ? game.player1_id
-              : game.player2_id || undefined;
+            winnerId =
+              result.gameResult.winner === "red"
+                ? game.player1_id
+                : game.player2_id || undefined;
           }
 
           // Update game status
@@ -1448,7 +1533,7 @@ export class GameService {
                 .where(eq(games.id, gameId)),
             10000,
             { maxAttempts: 3 },
-            "Update game state after AI chess move"
+            "Update game state after AI chess move",
           );
 
           return {
@@ -1462,7 +1547,11 @@ export class GameService {
         // Checkers AI move
         const checkersEngine = engine as GameEngine;
         const boardState = game.board_state as BoardState;
-        const checkersBoardState = checkersEngine.applyMove(boardState, move, aiColor);
+        const checkersBoardState = checkersEngine.applyMove(
+          boardState,
+          move,
+          aiColor,
+        );
 
         if (!checkersBoardState) {
           return {
@@ -1484,7 +1573,7 @@ export class GameService {
             .where(eq(moves.game_id, gameId)),
         10000, // Increased from 3s to 10s
         { maxAttempts: 3 }, // Increased from 2 to 3
-        "Get AI move sequence"
+        "Get AI move sequence",
       );
 
       const moveSequence = (maxSequenceResult[0]?.maxSeq ?? 0) + 1;
@@ -1504,7 +1593,7 @@ export class GameService {
             .returning(),
         10000, // Increased from 5s to 10s
         { maxAttempts: 3 },
-        "Save AI move"
+        "Save AI move",
       );
 
       // Update game state with retry
@@ -1520,17 +1609,23 @@ export class GameService {
             .where(eq(games.id, gameId)),
         10000, // Increased from 5s to 10s
         { maxAttempts: 3 },
-        "Update game state after AI move"
+        "Update game state after AI move",
       );
 
       // Check for game end
       let gameResult;
       if (isChess) {
         const chessEngine = engine as ChessEngine;
-        gameResult = chessEngine.checkGameEnd(newBoardState as ChessBoardState, nextTurn as PlayerColor);
+        gameResult = chessEngine.checkGameEnd(
+          newBoardState as ChessBoardState,
+          nextTurn as PlayerColor,
+        );
       } else {
         const checkersEngine = engine as GameEngine;
-        gameResult = checkersEngine.checkGameEnd(newBoardState as BoardState, nextTurn as PlayerColor);
+        gameResult = checkersEngine.checkGameEnd(
+          newBoardState as BoardState,
+          nextTurn as PlayerColor,
+        );
       }
 
       if (gameResult.winner || gameResult.isDraw) {
@@ -1550,7 +1645,7 @@ export class GameService {
               .where(eq(games.id, gameId)),
           10000,
           { maxAttempts: 3 },
-          "Update game status after AI move"
+          "Update game status after AI move",
         );
 
         return {
@@ -1589,7 +1684,11 @@ export class GameService {
   /**
    * Get game engine for a game
    */
-  getGameEngine(gameId: string, ruleType: RuleType, gameMode: GameMode = GameMode.COMPETITIVE): GameEngine | ChessEngine {
+  getGameEngine(
+    gameId: string,
+    ruleType: RuleType,
+    gameMode: GameMode = GameMode.COMPETITIVE,
+  ): GameEngine | ChessEngine {
     return this.getOrCreateEngine(gameId, ruleType, gameMode);
   }
 

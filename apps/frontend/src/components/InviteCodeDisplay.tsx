@@ -3,7 +3,13 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -15,9 +21,15 @@ export function InviteCodeDisplay({ inviteCode }: InviteCodeDisplayProps) {
   const [codeCopied, setCodeCopied] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
 
-  const inviteUrl = typeof window !== "undefined" ? `${window.location.origin}/join/${inviteCode}` : inviteCode;
+  const inviteUrl =
+    typeof window !== "undefined"
+      ? `${window.location.origin}/join/${inviteCode}`
+      : inviteCode;
 
-  const copyToClipboard = async (value: string, setCopied: (value: boolean) => void) => {
+  const copyToClipboard = async (
+    value: string,
+    setCopied: (value: boolean) => void,
+  ) => {
     try {
       await navigator.clipboard.writeText(value);
       setCopied(true);
@@ -31,7 +43,9 @@ export function InviteCodeDisplay({ inviteCode }: InviteCodeDisplayProps) {
     <Card className="border border-[var(--glass-border)]">
       <CardHeader>
         <CardTitle>Match created</CardTitle>
-        <CardDescription>Share the invite code or link with your opponent to get started.</CardDescription>
+        <CardDescription>
+          Share the invite code or link with your opponent to get started.
+        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
         <div className="space-y-2">
@@ -71,7 +85,8 @@ export function InviteCodeDisplay({ inviteCode }: InviteCodeDisplayProps) {
           className="rounded-xl border border-white/10 bg-white/10 p-4 text-sm font-medium"
           style={{ color: "var(--text-secondary)" }}
         >
-          Waiting for an opponent to join. You can leave this page open while they connect.
+          Waiting for an opponent to join. You can leave this page open while
+          they connect.
         </div>
       </CardContent>
     </Card>

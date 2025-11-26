@@ -1,6 +1,13 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { Volume2, VolumeX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -91,7 +98,10 @@ export function BackgroundMusic({ children }: { children?: ReactNode }) {
           })
           .catch((error) => {
             // Auto-play was blocked (common on mobile)
-            console.log("Auto-play blocked, waiting for user interaction:", error);
+            console.log(
+              "Auto-play blocked, waiting for user interaction:",
+              error,
+            );
             setShowEnablePrompt(true);
 
             // Set up one-time click listener to enable audio
@@ -105,7 +115,9 @@ export function BackgroundMusic({ children }: { children?: ReactNode }) {
             };
 
             document.addEventListener("click", enableAudio, { once: true });
-            document.addEventListener("touchstart", enableAudio, { once: true });
+            document.addEventListener("touchstart", enableAudio, {
+              once: true,
+            });
           });
       }
     } else {
@@ -162,7 +174,9 @@ export function BackgroundMusic({ children }: { children?: ReactNode }) {
   // Don't render until mounted (avoid hydration issues)
   if (!isMounted) {
     return (
-      <MusicContext.Provider value={{ isPlaying: false, toggleMusic: () => {} }}>
+      <MusicContext.Provider
+        value={{ isPlaying: false, toggleMusic: () => {} }}
+      >
         {children}
       </MusicContext.Provider>
     );

@@ -1,5 +1,5 @@
-import { hexToBytes } from 'viem';
-import { privateKeyToAccount } from 'viem/accounts';
+import { hexToBytes } from "viem";
+import { privateKeyToAccount } from "viem/accounts";
 
 interface AccountAssociation {
   header: string;
@@ -17,18 +17,20 @@ interface AccountAssociation {
 export function generateAccountAssociation(
   fid: number,
   privateKeyHex: string,
-  domain: string
+  domain: string,
 ): AccountAssociation {
   // Ensure private key has 0x prefix
-  const privateKey = privateKeyHex.startsWith('0x') ? privateKeyHex : `0x${privateKeyHex}`;
+  const privateKey = privateKeyHex.startsWith("0x")
+    ? privateKeyHex
+    : `0x${privateKeyHex}`;
 
   // Create account from private key
   const account = privateKeyToAccount(privateKey as `0x${string}`);
 
   // Create header (algorithm and type)
   const header = {
-    alg: 'EdDSA',
-    typ: 'JWT'
+    alg: "EdDSA",
+    typ: "JWT",
   };
 
   // Create payload (FID and domain)
@@ -38,7 +40,7 @@ export function generateAccountAssociation(
     iss: domain,
     domain,
     iat: now,
-    exp: now + (365 * 24 * 60 * 60) // 1 year expiration
+    exp: now + 365 * 24 * 60 * 60, // 1 year expiration
   };
 
   // Encode header and payload to base64url
@@ -51,18 +53,18 @@ export function generateAccountAssociation(
   // Sign the message
   const messageBytes = new TextEncoder().encode(signingInput);
   const signatureHex = account.signMessage({
-    message: { raw: messageBytes }
+    message: { raw: messageBytes },
   });
 
   // For now, we'll use a placeholder signature
   // In production, you would use the actual Ed25519 signature from your Farcaster key
   // This requires the Ed25519 private key, not just an Ethereum private key
-  const signatureB64 = base64UrlEncode('PLACEHOLDER_SIGNATURE');
+  const signatureB64 = base64UrlEncode("PLACEHOLDER_SIGNATURE");
 
   return {
     header: headerB64,
     payload: payloadB64,
-    signature: signatureB64
+    signature: signatureB64,
   };
 }
 
@@ -70,11 +72,8 @@ export function generateAccountAssociation(
  * Encodes a string to base64url format
  */
 function base64UrlEncode(str: string): string {
-  const base64 = Buffer.from(str).toString('base64');
-  return base64
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=/g, '');
+  const base64 = Buffer.from(str).toString("base64");
+  return base64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
 }
 
 /**
@@ -84,10 +83,13 @@ function base64UrlEncode(str: string): string {
 export function createAccountAssociationFromEnv(): AccountAssociation | null {
   const fid = process.env.NEXT_PUBLIC_FARCASTER_FID;
   const privateKey = process.env.FARCASTER_PRIVATE_KEY;
-  const domain = process.env.NEXT_PUBLIC_APP_DOMAIN || 'onchain-checkers.vercel.app';
+  const domain =
+    process.env.NEXT_PUBLIC_APP_DOMAIN || "onchain-checkers.vercel.app";
 
   if (!fid || !privateKey) {
-    console.warn('Missing FARCASTER_FID or FARCASTER_PRIVATE_KEY environment variables');
+    console.warn(
+      "Missing FARCASTER_FID or FARCASTER_PRIVATE_KEY environment variables",
+    );
     return null;
   }
 

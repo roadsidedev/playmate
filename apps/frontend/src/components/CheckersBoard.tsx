@@ -1,7 +1,11 @@
 "use client";
 
 import { memo, useEffect, useMemo, useState, useCallback, useRef } from "react";
-import { getPieceAt, MoveValidator, getRuleConfig } from "@onchain-checkers/game-engine";
+import {
+  getPieceAt,
+  MoveValidator,
+  getRuleConfig,
+} from "@onchain-checkers/game-engine";
 import {
   BoardState,
   Move,
@@ -39,8 +43,10 @@ export const CheckersBoard = memo(function CheckersBoard({
   const [validMoves, setValidMoves] = useState<Position[]>([]);
   const [legalMovesCache, setLegalMovesCache] = useState<Move[]>([]);
 
-  const { playClickSound, playMoveSound, playCaptureSound, playKingSound } = useSoundEffects();
-  const { vibrateLight, vibrateMedium, vibrateHeavy, vibrateError } = useHapticFeedback();
+  const { playClickSound, playMoveSound, playCaptureSound, playKingSound } =
+    useSoundEffects();
+  const { vibrateLight, vibrateMedium, vibrateHeavy, vibrateError } =
+    useHapticFeedback();
 
   // PERFORMANCE: Cache validator instance
   const validator = useMemo(() => {
@@ -54,7 +60,11 @@ export const CheckersBoard = memo(function CheckersBoard({
 
   // Clear cache when board state changes
   useEffect(() => {
-    const newHash = JSON.stringify(boardState.pieces.map(p => `${p.position.row},${p.position.col},${p.color},${p.type}`));
+    const newHash = JSON.stringify(
+      boardState.pieces.map(
+        (p) => `${p.position.row},${p.position.col},${p.color},${p.type}`,
+      ),
+    );
     if (newHash !== boardStateHash.current) {
       boardStateHash.current = newHash;
       legalMovesMap.current.clear();
@@ -75,154 +85,198 @@ export const CheckersBoard = memo(function CheckersBoard({
     return a.row === b.row && a.col === b.col;
   };
 
-  const handleSquareClick = useCallback((position: Position) => {
-    if (disabled || currentTurn !== playerColor) {
-      vibrateError();
-      return;
-    }
-
-    console.log(`[CheckersBoard] Square clicked at internal position: (${position.row},${position.col})`);
-
-    const piece = getPieceAt(boardState, position);
-    const isSameSquare = samePosition(selectedSquare, position);
-
-    if (piece && piece.color === playerColor) {
-      // If there's an active capture position, only allow selecting that piece
-      if (activeCapturePosition && !samePosition(position, activeCapturePosition)) {
-        console.log(`[CheckersBoard] Cannot select this piece - must continue capture from (${activeCapturePosition.row},${activeCapturePosition.col})`);
+  const handleSquareClick = useCallback(
+    (position: Position) => {
+      if (disabled || currentTurn !== playerColor) {
         vibrateError();
         return;
       }
 
-      playClickSound();
-      vibrateLight();
+      console.log(
+        `[CheckersBoard] Square clicked at internal position: (${position.row},${position.col})`,
+      );
 
-      console.log(`[CheckersBoard] Selected ${piece.color} ${piece.type} at (${position.row},${position.col})`);
+      const piece = getPieceAt(boardState, position);
+      const isSameSquare = samePosition(selectedSquare, position);
 
-      if (isSameSquare) {
-        setSelectedSquare(null);
-        setValidMoves([]);
-        setLegalMovesCache([]);
+      if (piece && piece.color === playerColor) {
+        // If there's an active capture position, only allow selecting that piece
+        if (
+          activeCapturePosition &&
+          !samePosition(position, activeCapturePosition)
+        ) {
+          console.log(
+            `[CheckersBoard] Cannot select this piece - must continue capture from (${activeCapturePosition.row},${activeCapturePosition.col})`,
+          );
+          vibrateError();
+          return;
+        }
+
+        playClickSound();
+        vibrateLight();
+
+        console.log(
+          `[CheckersBoard] Selected ${piece.color} ${piece.type} at (${position.row},${position.col})`,
+        );
+
+        if (isSameSquare) {
+          setSelectedSquare(null);
+          setValidMoves([]);
+          setLegalMovesCache([]);
+          onMoveSelected(null);
+          return;
+        }
+
+        setSelectedSquare(position);
+
+        // PERFORMANCE: Use cached legal moves if available
+        const posKey = `${position.row},${position.col}`;
+        let legalMoves = legalMovesMap.current.get(posKey);
+
+        if (!legalMoves) {
+          legalMoves = validator.getAllLegalMoves(
+            boardState,
+            position,
+            playerColor,
+          );
+          legalMovesMap.current.set(posKey, legalMoves);
+          console.log(
+            `[CheckersBoard] Computed and cached ${legalMoves.length} legal moves for position ${posKey}`,
+          );
+        } else {
+          console.log(
+            `[CheckersBoard] Using cached ${legalMoves.length} legal moves for position ${posKey}`,
+          );
+        }
+
+        const legalDestinations = legalMoves.map((move) => move.to);
+        setValidMoves(legalDestinations);
+        setLegalMovesCache(legalMoves); // Cache the full moves with captures
         onMoveSelected(null);
         return;
       }
 
-      setSelectedSquare(position);
-
-      // PERFORMANCE: Use cached legal moves if available
-      const posKey = `${position.row},${position.col}`;
-      let legalMoves = legalMovesMap.current.get(posKey);
-
-      if (!legalMoves) {
-        legalMoves = validator.getAllLegalMoves(boardState, position, playerColor);
-        legalMovesMap.current.set(posKey, legalMoves);
-        console.log(`[CheckersBoard] Computed and cached ${legalMoves.length} legal moves for position ${posKey}`);
-      } else {
-        console.log(`[CheckersBoard] Using cached ${legalMoves.length} legal moves for position ${posKey}`);
+      if (piece && piece.color !== playerColor) {
+        vibrateError();
+        return;
       }
 
-      const legalDestinations = legalMoves.map(move => move.to);
-      setValidMoves(legalDestinations);
-      setLegalMovesCache(legalMoves); // Cache the full moves with captures
-      onMoveSelected(null);
-      return;
-    }
+      if (selectedSquare) {
+        const isValidDestination = validMoves.some(
+          (validMove) =>
+            validMove.row === position.row && validMove.col === position.col,
+        );
 
-    if (piece && piece.color !== playerColor) {
+        if (!isValidDestination) {
+          vibrateError();
+          return;
+        }
+
+        // Find the full move with captures from cache
+        const move = legalMovesCache.find(
+          (m) => m.to.row === position.row && m.to.col === position.col,
+        );
+
+        if (!move) {
+          // Fallback: create move without captures (shouldn't happen)
+          vibrateError();
+          return;
+        }
+
+        const isCapture = move.captures && move.captures.length > 0;
+        const selectedPiece = getPieceAt(boardState, selectedSquare);
+
+        const willBecomeKing =
+          selectedPiece &&
+          selectedPiece.type !== PieceType.KING &&
+          ((selectedPiece.color === PlayerColor.RED &&
+            position.row === boardState.boardSize - 1) ||
+            (selectedPiece.color === PlayerColor.BLACK && position.row === 0));
+
+        if (willBecomeKing) {
+          playKingSound();
+          vibrateHeavy();
+        } else if (isCapture) {
+          playCaptureSound();
+          vibrateMedium();
+        } else {
+          playMoveSound();
+          vibrateMedium();
+        }
+
+        setValidMoves([position]);
+        onMoveSelected(move);
+        return;
+      }
+
       vibrateError();
-      return;
-    }
-
-    if (selectedSquare) {
-      const isValidDestination = validMoves.some(
-        validMove => validMove.row === position.row && validMove.col === position.col
-      );
-
-      if (!isValidDestination) {
-        vibrateError();
-        return;
-      }
-
-      // Find the full move with captures from cache
-      const move = legalMovesCache.find(
-        m => m.to.row === position.row && m.to.col === position.col
-      );
-
-      if (!move) {
-        // Fallback: create move without captures (shouldn't happen)
-        vibrateError();
-        return;
-      }
-
-      const isCapture = move.captures && move.captures.length > 0;
-      const selectedPiece = getPieceAt(boardState, selectedSquare);
-
-      const willBecomeKing =
-        selectedPiece &&
-        selectedPiece.type !== PieceType.KING &&
-        ((selectedPiece.color === PlayerColor.RED && position.row === boardState.boardSize - 1) ||
-          (selectedPiece.color === PlayerColor.BLACK && position.row === 0));
-
-      if (willBecomeKing) {
-        playKingSound();
-        vibrateHeavy();
-      } else if (isCapture) {
-        playCaptureSound();
-        vibrateMedium();
-      } else {
-        playMoveSound();
-        vibrateMedium();
-      }
-
-      setValidMoves([position]);
-      onMoveSelected(move);
-      return;
-    }
-
-    vibrateError();
-  }, [
-    disabled,
-    currentTurn,
-    playerColor,
-    boardState,
-    selectedSquare,
-    validMoves,
-    legalMovesCache,
-    validator,
-    onMoveSelected,
-    activeCapturePosition,
-    playClickSound,
-    vibrateLight,
-    vibrateError,
-    playKingSound,
-    vibrateHeavy,
-    playCaptureSound,
-    vibrateMedium,
-    playMoveSound,
-  ]);
+    },
+    [
+      disabled,
+      currentTurn,
+      playerColor,
+      boardState,
+      selectedSquare,
+      validMoves,
+      legalMovesCache,
+      validator,
+      onMoveSelected,
+      activeCapturePosition,
+      playClickSound,
+      vibrateLight,
+      vibrateError,
+      playKingSound,
+      vibrateHeavy,
+      playCaptureSound,
+      vibrateMedium,
+      playMoveSound,
+    ],
+  );
 
   const isValidMoveSquare = (position: Position): boolean => {
-    if (pendingMove && pendingMove.to.row === position.row && pendingMove.to.col === position.col) {
+    if (
+      pendingMove &&
+      pendingMove.to.row === position.row &&
+      pendingMove.to.col === position.col
+    ) {
       return true;
     }
 
-    return validMoves.some((move) => move.row === position.row && move.col === position.col);
+    return validMoves.some(
+      (move) => move.row === position.row && move.col === position.col,
+    );
   };
 
   const isSelectedSquare = (position: Position): boolean => {
-    if (pendingMove && pendingMove.from.row === position.row && pendingMove.from.col === position.col) {
+    if (
+      pendingMove &&
+      pendingMove.from.row === position.row &&
+      pendingMove.from.col === position.col
+    ) {
       return true;
     }
 
-    return selectedSquare !== null && selectedSquare.row === position.row && selectedSquare.col === position.col;
+    return (
+      selectedSquare !== null &&
+      selectedSquare.row === position.row &&
+      selectedSquare.col === position.col
+    );
   };
 
   const isLastMoveFrom = (position: Position): boolean => {
-    return lastMove !== null && lastMove.from.row === position.row && lastMove.from.col === position.col;
+    return (
+      lastMove !== null &&
+      lastMove.from.row === position.row &&
+      lastMove.from.col === position.col
+    );
   };
 
   const isLastMoveTo = (position: Position): boolean => {
-    return lastMove !== null && lastMove.to.row === position.row && lastMove.to.col === position.col;
+    return (
+      lastMove !== null &&
+      lastMove.to.row === position.row &&
+      lastMove.to.col === position.col
+    );
   };
 
   const boardSize = boardState.boardSize;
@@ -291,7 +345,7 @@ export const CheckersBoard = memo(function CheckersBoard({
               )}
             </div>
           );
-        })
+        }),
       )}
     </div>
   );

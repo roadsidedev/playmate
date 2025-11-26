@@ -38,10 +38,10 @@ function isValidChessMove(
   board: ChessBoardState,
   from: Position,
   to: Position,
-  playerColor: PlayerColor
+  playerColor: PlayerColor,
 ): ChessMove | null {
   const piece = board.pieces.find(
-    (p) => p.position.row === from.row && p.position.col === from.col
+    (p) => p.position.row === from.row && p.position.col === from.col,
   );
 
   if (!piece || piece.color !== playerColor) return null;
@@ -52,7 +52,7 @@ function isValidChessMove(
 
   // Check if destination has own piece
   const destPiece = board.pieces.find(
-    (p) => p.position.row === to.row && p.position.col === to.col
+    (p) => p.position.row === to.row && p.position.col === to.col,
   );
   if (destPiece && destPiece.color === playerColor) return null;
 
@@ -97,10 +97,10 @@ function isValidChessMove(
 function getPossibleMoves(
   board: ChessBoardState,
   position: Position,
-  playerColor: PlayerColor
+  playerColor: PlayerColor,
 ): Position[] {
   const piece = board.pieces.find(
-    (p) => p.position.row === position.row && p.position.col === position.col
+    (p) => p.position.row === position.row && p.position.col === position.col,
   );
 
   if (!piece || piece.color !== playerColor) return [];
@@ -117,12 +117,23 @@ function getPossibleMoves(
       // Forward moves
       const forward = { row: row + direction, col };
       if (forward.row >= 0 && forward.row < 8) {
-        if (!board.pieces.find((p) => p.position.row === forward.row && p.position.col === forward.col)) {
+        if (
+          !board.pieces.find(
+            (p) =>
+              p.position.row === forward.row && p.position.col === forward.col,
+          )
+        ) {
           moves.push(forward);
           // Double move from start
           if (row === startRow) {
             const doubleForward = { row: row + 2 * direction, col };
-            if (!board.pieces.find((p) => p.position.row === doubleForward.row && p.position.col === doubleForward.col)) {
+            if (
+              !board.pieces.find(
+                (p) =>
+                  p.position.row === doubleForward.row &&
+                  p.position.col === doubleForward.col,
+              )
+            ) {
               moves.push(doubleForward);
             }
           }
@@ -132,15 +143,24 @@ function getPossibleMoves(
       // Captures
       for (const dc of [-1, 1]) {
         const capture = { row: row + direction, col: col + dc };
-        if (capture.row >= 0 && capture.row < 8 && capture.col >= 0 && capture.col < 8) {
+        if (
+          capture.row >= 0 &&
+          capture.row < 8 &&
+          capture.col >= 0 &&
+          capture.col < 8
+        ) {
           const target = board.pieces.find(
-            (p) => p.position.row === capture.row && p.position.col === capture.col
+            (p) =>
+              p.position.row === capture.row && p.position.col === capture.col,
           );
           if (target && target.color !== playerColor) {
             moves.push(capture);
           }
           // En passant
-          if (board.enPassantTarget?.row === capture.row && board.enPassantTarget?.col === capture.col) {
+          if (
+            board.enPassantTarget?.row === capture.row &&
+            board.enPassantTarget?.col === capture.col
+          ) {
             moves.push(capture);
           }
         }
@@ -150,14 +170,26 @@ function getPossibleMoves(
 
     case ChessPieceType.KNIGHT: {
       const knightMoves = [
-        [-2, -1], [-2, 1], [-1, -2], [-1, 2],
-        [1, -2], [1, 2], [2, -1], [2, 1],
+        [-2, -1],
+        [-2, 1],
+        [-1, -2],
+        [-1, 2],
+        [1, -2],
+        [1, 2],
+        [2, -1],
+        [2, 1],
       ];
       for (const [dr, dc] of knightMoves) {
         const newPos = { row: row + dr, col: col + dc };
-        if (newPos.row >= 0 && newPos.row < 8 && newPos.col >= 0 && newPos.col < 8) {
+        if (
+          newPos.row >= 0 &&
+          newPos.row < 8 &&
+          newPos.col >= 0 &&
+          newPos.col < 8
+        ) {
           const target = board.pieces.find(
-            (p) => p.position.row === newPos.row && p.position.col === newPos.col
+            (p) =>
+              p.position.row === newPos.row && p.position.col === newPos.col,
           );
           if (!target || target.color !== playerColor) {
             moves.push(newPos);
@@ -168,13 +200,25 @@ function getPossibleMoves(
     }
 
     case ChessPieceType.BISHOP: {
-      const directions = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+      const directions = [
+        [-1, -1],
+        [-1, 1],
+        [1, -1],
+        [1, 1],
+      ];
       for (const [dr, dc] of directions) {
         for (let i = 1; i < 8; i++) {
           const newPos = { row: row + dr * i, col: col + dc * i };
-          if (newPos.row < 0 || newPos.row >= 8 || newPos.col < 0 || newPos.col >= 8) break;
+          if (
+            newPos.row < 0 ||
+            newPos.row >= 8 ||
+            newPos.col < 0 ||
+            newPos.col >= 8
+          )
+            break;
           const target = board.pieces.find(
-            (p) => p.position.row === newPos.row && p.position.col === newPos.col
+            (p) =>
+              p.position.row === newPos.row && p.position.col === newPos.col,
           );
           if (target) {
             if (target.color !== playerColor) moves.push(newPos);
@@ -187,13 +231,25 @@ function getPossibleMoves(
     }
 
     case ChessPieceType.ROOK: {
-      const directions = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+      const directions = [
+        [-1, 0],
+        [1, 0],
+        [0, -1],
+        [0, 1],
+      ];
       for (const [dr, dc] of directions) {
         for (let i = 1; i < 8; i++) {
           const newPos = { row: row + dr * i, col: col + dc * i };
-          if (newPos.row < 0 || newPos.row >= 8 || newPos.col < 0 || newPos.col >= 8) break;
+          if (
+            newPos.row < 0 ||
+            newPos.row >= 8 ||
+            newPos.col < 0 ||
+            newPos.col >= 8
+          )
+            break;
           const target = board.pieces.find(
-            (p) => p.position.row === newPos.row && p.position.col === newPos.col
+            (p) =>
+              p.position.row === newPos.row && p.position.col === newPos.col,
           );
           if (target) {
             if (target.color !== playerColor) moves.push(newPos);
@@ -207,16 +263,28 @@ function getPossibleMoves(
 
     case ChessPieceType.QUEEN: {
       const directions = [
-        [-1, -1], [-1, 0], [-1, 1],
-        [0, -1], [0, 1],
-        [1, -1], [1, 0], [1, 1],
+        [-1, -1],
+        [-1, 0],
+        [-1, 1],
+        [0, -1],
+        [0, 1],
+        [1, -1],
+        [1, 0],
+        [1, 1],
       ];
       for (const [dr, dc] of directions) {
         for (let i = 1; i < 8; i++) {
           const newPos = { row: row + dr * i, col: col + dc * i };
-          if (newPos.row < 0 || newPos.row >= 8 || newPos.col < 0 || newPos.col >= 8) break;
+          if (
+            newPos.row < 0 ||
+            newPos.row >= 8 ||
+            newPos.col < 0 ||
+            newPos.col >= 8
+          )
+            break;
           const target = board.pieces.find(
-            (p) => p.position.row === newPos.row && p.position.col === newPos.col
+            (p) =>
+              p.position.row === newPos.row && p.position.col === newPos.col,
           );
           if (target) {
             if (target.color !== playerColor) moves.push(newPos);
@@ -230,15 +298,26 @@ function getPossibleMoves(
 
     case ChessPieceType.KING: {
       const directions = [
-        [-1, -1], [-1, 0], [-1, 1],
-        [0, -1], [0, 1],
-        [1, -1], [1, 0], [1, 1],
+        [-1, -1],
+        [-1, 0],
+        [-1, 1],
+        [0, -1],
+        [0, 1],
+        [1, -1],
+        [1, 0],
+        [1, 1],
       ];
       for (const [dr, dc] of directions) {
         const newPos = { row: row + dr, col: col + dc };
-        if (newPos.row >= 0 && newPos.row < 8 && newPos.col >= 0 && newPos.col < 8) {
+        if (
+          newPos.row >= 0 &&
+          newPos.row < 8 &&
+          newPos.col >= 0 &&
+          newPos.col < 8
+        ) {
           const target = board.pieces.find(
-            (p) => p.position.row === newPos.row && p.position.col === newPos.col
+            (p) =>
+              p.position.row === newPos.row && p.position.col === newPos.col,
           );
           if (!target || target.color !== playerColor) {
             moves.push(newPos);
@@ -251,18 +330,32 @@ function getPossibleMoves(
         if (row === kingRow && col === 4) {
           // Kingside
           if (
-            (playerColor === PlayerColor.RED ? board.castlingRights.whiteKingSide : board.castlingRights.blackKingSide) &&
-            !board.pieces.find((p) => p.position.row === kingRow && p.position.col === 5) &&
-            !board.pieces.find((p) => p.position.row === kingRow && p.position.col === 6)
+            (playerColor === PlayerColor.RED
+              ? board.castlingRights.whiteKingSide
+              : board.castlingRights.blackKingSide) &&
+            !board.pieces.find(
+              (p) => p.position.row === kingRow && p.position.col === 5,
+            ) &&
+            !board.pieces.find(
+              (p) => p.position.row === kingRow && p.position.col === 6,
+            )
           ) {
             moves.push({ row: kingRow, col: 6 });
           }
           // Queenside
           if (
-            (playerColor === PlayerColor.RED ? board.castlingRights.whiteQueenSide : board.castlingRights.blackQueenSide) &&
-            !board.pieces.find((p) => p.position.row === kingRow && p.position.col === 1) &&
-            !board.pieces.find((p) => p.position.row === kingRow && p.position.col === 2) &&
-            !board.pieces.find((p) => p.position.row === kingRow && p.position.col === 3)
+            (playerColor === PlayerColor.RED
+              ? board.castlingRights.whiteQueenSide
+              : board.castlingRights.blackQueenSide) &&
+            !board.pieces.find(
+              (p) => p.position.row === kingRow && p.position.col === 1,
+            ) &&
+            !board.pieces.find(
+              (p) => p.position.row === kingRow && p.position.col === 2,
+            ) &&
+            !board.pieces.find(
+              (p) => p.position.row === kingRow && p.position.col === 3,
+            )
           ) {
             moves.push({ row: kingRow, col: 2 });
           }
@@ -290,8 +383,10 @@ export const ChessBoard = memo(function ChessBoard({
   const [showPromotion, setShowPromotion] = useState<Position | null>(null);
   const [promotionMove, setPromotionMove] = useState<ChessMove | null>(null);
 
-  const { playClickSound, playMoveSound, playCaptureSound, playKingSound } = useSoundEffects();
-  const { vibrateLight, vibrateMedium, vibrateHeavy, vibrateError } = useHapticFeedback();
+  const { playClickSound, playMoveSound, playCaptureSound, playKingSound } =
+    useSoundEffects();
+  const { vibrateLight, vibrateMedium, vibrateHeavy, vibrateError } =
+    useHapticFeedback();
 
   useEffect(() => {
     if (pendingMove) {
@@ -307,22 +402,25 @@ export const ChessBoard = memo(function ChessBoard({
     return a.row === b.row && a.col === b.col;
   };
 
-  const handlePromotion = useCallback((pieceType: ChessPieceType) => {
-    if (!promotionMove) return;
+  const handlePromotion = useCallback(
+    (pieceType: ChessPieceType) => {
+      if (!promotionMove) return;
 
-    const move: ChessMove = {
-      ...promotionMove,
-      promotion: pieceType,
-    };
+      const move: ChessMove = {
+        ...promotionMove,
+        promotion: pieceType,
+      };
 
-    playKingSound();
-    vibrateHeavy();
-    onMoveSelected(move);
-    setShowPromotion(null);
-    setPromotionMove(null);
-    setSelectedSquare(null);
-    setValidMoves([]);
-  }, [promotionMove, onMoveSelected, playKingSound, vibrateHeavy]);
+      playKingSound();
+      vibrateHeavy();
+      onMoveSelected(move);
+      setShowPromotion(null);
+      setPromotionMove(null);
+      setSelectedSquare(null);
+      setValidMoves([]);
+    },
+    [promotionMove, onMoveSelected, playKingSound, vibrateHeavy],
+  );
 
   const handleSquareClick = useCallback(
     (position: Position) => {
@@ -332,7 +430,8 @@ export const ChessBoard = memo(function ChessBoard({
       }
 
       const piece = boardState.pieces.find(
-        (p) => p.position.row === position.row && p.position.col === position.col
+        (p) =>
+          p.position.row === position.row && p.position.col === position.col,
       );
       const isSameSquare = samePosition(selectedSquare, position);
 
@@ -364,7 +463,7 @@ export const ChessBoard = memo(function ChessBoard({
       // Making a move
       if (selectedSquare) {
         const isValidDestination = validMoves.some(
-          (m) => m.row === position.row && m.col === position.col
+          (m) => m.row === position.row && m.col === position.col,
         );
 
         if (!isValidDestination) {
@@ -372,7 +471,12 @@ export const ChessBoard = memo(function ChessBoard({
           return;
         }
 
-        const move = isValidChessMove(boardState, selectedSquare, position, playerColor);
+        const move = isValidChessMove(
+          boardState,
+          selectedSquare,
+          position,
+          playerColor,
+        );
         if (!move) {
           vibrateError();
           return;
@@ -380,7 +484,9 @@ export const ChessBoard = memo(function ChessBoard({
 
         // Check if this is a pawn promotion
         const selectedPiece = boardState.pieces.find(
-          (p) => p.position.row === selectedSquare.row && p.position.col === selectedSquare.col
+          (p) =>
+            p.position.row === selectedSquare.row &&
+            p.position.col === selectedSquare.col,
         );
         if (selectedPiece?.type === ChessPieceType.PAWN) {
           const promotionRow = playerColor === PlayerColor.RED ? 0 : 7;
@@ -428,51 +534,79 @@ export const ChessBoard = memo(function ChessBoard({
       playCaptureSound,
       vibrateMedium,
       playMoveSound,
-    ]
+    ],
   );
 
   const isValidMoveSquare = (position: Position): boolean => {
-    if (pendingMove && pendingMove.to.row === position.row && pendingMove.to.col === position.col) {
+    if (
+      pendingMove &&
+      pendingMove.to.row === position.row &&
+      pendingMove.to.col === position.col
+    ) {
       return true;
     }
-    return validMoves.some((move) => move.row === position.row && move.col === position.col);
+    return validMoves.some(
+      (move) => move.row === position.row && move.col === position.col,
+    );
   };
 
   const isSelectedSquare = (position: Position): boolean => {
-    if (pendingMove && pendingMove.from.row === position.row && pendingMove.from.col === position.col) {
+    if (
+      pendingMove &&
+      pendingMove.from.row === position.row &&
+      pendingMove.from.col === position.col
+    ) {
       return true;
     }
-    return selectedSquare !== null && selectedSquare.row === position.row && selectedSquare.col === position.col;
+    return (
+      selectedSquare !== null &&
+      selectedSquare.row === position.row &&
+      selectedSquare.col === position.col
+    );
   };
 
   const isLastMoveFrom = (position: Position): boolean => {
-    return lastMove !== null && lastMove.from.row === position.row && lastMove.from.col === position.col;
+    return (
+      lastMove !== null &&
+      lastMove.from.row === position.row &&
+      lastMove.from.col === position.col
+    );
   };
 
   const isLastMoveTo = (position: Position): boolean => {
-    return lastMove !== null && lastMove.to.row === position.row && lastMove.to.col === position.col;
+    return (
+      lastMove !== null &&
+      lastMove.to.row === position.row &&
+      lastMove.to.col === position.col
+    );
   };
 
   // Find king position for check highlight
   const kingPosition = useMemo(() => {
     if (!isCheck) return null;
     const king = boardState.pieces.find(
-      (p) => p.type === ChessPieceType.KING && p.color === currentTurn
+      (p) => p.type === ChessPieceType.KING && p.color === currentTurn,
     );
     return king?.position || null;
   }, [boardState, currentTurn, isCheck]);
 
   const isKingInCheck = (position: Position): boolean => {
-    return kingPosition !== null && kingPosition.row === position.row && kingPosition.col === position.col;
+    return (
+      kingPosition !== null &&
+      kingPosition.row === position.row &&
+      kingPosition.col === position.col
+    );
   };
 
   // Generate coordinate labels based on player perspective
-  const files = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
-  const ranks = ['8', '7', '6', '5', '4', '3', '2', '1'];
+  const files = ["a", "b", "c", "d", "e", "f", "g", "h"];
+  const ranks = ["8", "7", "6", "5", "4", "3", "2", "1"];
 
   // For BLACK player, reverse both files and ranks
-  const displayFiles = playerColor === PlayerColor.BLACK ? [...files].reverse() : files;
-  const displayRanks = playerColor === PlayerColor.BLACK ? [...ranks].reverse() : ranks;
+  const displayFiles =
+    playerColor === PlayerColor.BLACK ? [...files].reverse() : files;
+  const displayRanks =
+    playerColor === PlayerColor.BLACK ? [...ranks].reverse() : ranks;
 
   return (
     <>
@@ -503,61 +637,63 @@ export const ChessBoard = memo(function ChessBoard({
           <div className="chess-board">
             {Array.from({ length: 8 }).map((_, displayRow) =>
               Array.from({ length: 8 }).map((_, displayCol) => {
-            // DYNAMIC COORDINATE TRANSFORMATION: Each player sees their pieces at bottom
-            // Chess board: row 0 = rank 8 (black back), row 7 = rank 1 (white back)
-            // WHITE/RED pieces start at rows 6-7, BLACK pieces start at rows 0-1
-            let boardRow: number;
-            let boardCol: number;
+                // DYNAMIC COORDINATE TRANSFORMATION: Each player sees their pieces at bottom
+                // Chess board: row 0 = rank 8 (black back), row 7 = rank 1 (white back)
+                // WHITE/RED pieces start at rows 6-7, BLACK pieces start at rows 0-1
+                let boardRow: number;
+                let boardCol: number;
 
-            if (playerColor === PlayerColor.BLACK) {
-              // BLACK player: Apply 180° rotation (flip both rows AND columns)
-              // Display row 7 (bottom) → board row 0 (black back rank)
-              boardRow = 7 - displayRow;
-              boardCol = 7 - displayCol;
-            } else {
-              // RED/WHITE player: Standard orientation (no flip)
-              // Display row 7 (bottom) → board row 7 (white back rank)
-              boardRow = displayRow;
-              boardCol = displayCol;
-            }
+                if (playerColor === PlayerColor.BLACK) {
+                  // BLACK player: Apply 180° rotation (flip both rows AND columns)
+                  // Display row 7 (bottom) → board row 0 (black back rank)
+                  boardRow = 7 - displayRow;
+                  boardCol = 7 - displayCol;
+                } else {
+                  // RED/WHITE player: Standard orientation (no flip)
+                  // Display row 7 (bottom) → board row 7 (white back rank)
+                  boardRow = displayRow;
+                  boardCol = displayCol;
+                }
 
-            const position: Position = { row: boardRow, col: boardCol };
-            const piece = boardState.pieces.find(
-              (p) => p.position.row === position.row && p.position.col === position.col
-            );
-            const isDark = (position.row + position.col) % 2 === 1;
-            const selected = isSelectedSquare(position);
-            const valid = isValidMoveSquare(position);
-            const lastFrom = isLastMoveFrom(position);
-            const lastTo = isLastMoveTo(position);
-            const inCheck = isKingInCheck(position);
+                const position: Position = { row: boardRow, col: boardCol };
+                const piece = boardState.pieces.find(
+                  (p) =>
+                    p.position.row === position.row &&
+                    p.position.col === position.col,
+                );
+                const isDark = (position.row + position.col) % 2 === 1;
+                const selected = isSelectedSquare(position);
+                const valid = isValidMoveSquare(position);
+                const lastFrom = isLastMoveFrom(position);
+                const lastTo = isLastMoveTo(position);
+                const inCheck = isKingInCheck(position);
 
-            return (
-              <div
-                key={`${position.row}-${position.col}`}
-                className={`chess-square ${isDark ? "dark" : "light"} ${
-                  selected ? "selected" : ""
-                } ${valid ? "valid-move" : ""} ${
-                  lastFrom ? "last-move-from" : ""
-                } ${lastTo ? "last-move-to" : ""} ${inCheck ? "in-check" : ""}`}
-                onClick={() => handleSquareClick(position)}
-              >
-                {piece && (
+                return (
                   <div
-                    className={`chess-piece ${piece.color} ${
-                      pendingMove &&
-                      pendingMove.from.row === position.row &&
-                      pendingMove.from.col === position.col
-                        ? "pending"
-                        : ""
-                    }`}
+                    key={`${position.row}-${position.col}`}
+                    className={`chess-square ${isDark ? "dark" : "light"} ${
+                      selected ? "selected" : ""
+                    } ${valid ? "valid-move" : ""} ${
+                      lastFrom ? "last-move-from" : ""
+                    } ${lastTo ? "last-move-to" : ""} ${inCheck ? "in-check" : ""}`}
+                    onClick={() => handleSquareClick(position)}
                   >
-                    {PIECE_SYMBOLS[piece.type]}
+                    {piece && (
+                      <div
+                        className={`chess-piece ${piece.color} ${
+                          pendingMove &&
+                          pendingMove.from.row === position.row &&
+                          pendingMove.from.col === position.col
+                            ? "pending"
+                            : ""
+                        }`}
+                      >
+                        {PIECE_SYMBOLS[piece.type]}
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
-            );
-              })
+                );
+              }),
             )}
           </div>
 
@@ -591,17 +727,20 @@ export const ChessBoard = memo(function ChessBoard({
               Promote Pawn
             </h3>
             <div className="flex gap-3">
-              {[ChessPieceType.QUEEN, ChessPieceType.ROOK, ChessPieceType.BISHOP, ChessPieceType.KNIGHT].map(
-                (pieceType) => (
-                  <button
-                    key={pieceType}
-                    onClick={() => handlePromotion(pieceType)}
-                    className="w-14 h-14 flex items-center justify-center text-3xl bg-[color:var(--surface-elevated)] hover:bg-[color:var(--surface-elevated-hover)] rounded-xl transition-colors border border-[color:var(--card-border)]"
-                  >
-                    {PIECE_SYMBOLS[pieceType]}
-                  </button>
-                )
-              )}
+              {[
+                ChessPieceType.QUEEN,
+                ChessPieceType.ROOK,
+                ChessPieceType.BISHOP,
+                ChessPieceType.KNIGHT,
+              ].map((pieceType) => (
+                <button
+                  key={pieceType}
+                  onClick={() => handlePromotion(pieceType)}
+                  className="w-14 h-14 flex items-center justify-center text-3xl bg-[color:var(--surface-elevated)] hover:bg-[color:var(--surface-elevated-hover)] rounded-xl transition-colors border border-[color:var(--card-border)]"
+                >
+                  {PIECE_SYMBOLS[pieceType]}
+                </button>
+              ))}
             </div>
           </div>
         </div>

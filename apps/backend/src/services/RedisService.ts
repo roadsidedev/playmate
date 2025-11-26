@@ -40,7 +40,7 @@ export class RedisService {
       if (!redisUrl || !redisToken) {
         logger.warn(
           "Redis credentials not configured. Running without Redis cache. " +
-          "Set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN for caching."
+            "Set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN for caching.",
         );
         this.isEnabled = false;
         return;
@@ -125,13 +125,16 @@ export class RedisService {
       let cursor: string | number = 0;
 
       do {
-        const result: [string | number, string[]] = await this.client.scan(cursor, {
-          match: pattern,
-          count: 100,
-        }) as [string | number, string[]];
+        const result: [string | number, string[]] = (await this.client.scan(
+          cursor,
+          {
+            match: pattern,
+            count: 100,
+          },
+        )) as [string | number, string[]];
         cursor = result[0];
         keys.push(...result[1]);
-      } while (cursor !== 0 && cursor !== '0');
+      } while (cursor !== 0 && cursor !== "0");
 
       if (keys.length > 0) {
         await this.client.del(...keys);
@@ -217,7 +220,11 @@ export class RedisService {
    * Invalidate all caches related to a game
    * (game cache + active games list + related user stats)
    */
-  async invalidateGameRelated(gameId: string, player1Id?: string, player2Id?: string): Promise<void> {
+  async invalidateGameRelated(
+    gameId: string,
+    player1Id?: string,
+    player2Id?: string,
+  ): Promise<void> {
     await Promise.all([
       this.invalidateGame(gameId),
       this.invalidateActiveGames(),
@@ -231,7 +238,11 @@ export class RedisService {
    * MEMORY OPTIMIZATION: Cache board evaluations to avoid recalculation
    * Key benefit: Reduces memory usage by 70-80% for repeated positions
    */
-  async cacheAIPosition(positionHash: string, evaluation: number, depth: number): Promise<void> {
+  async cacheAIPosition(
+    positionHash: string,
+    evaluation: number,
+    depth: number,
+  ): Promise<void> {
     const key = `${CACHE_KEY.AI_POSITION}:${depth}:${positionHash}`;
     await this.set(key, evaluation, CACHE_TTL.AI_POSITION);
   }
@@ -239,7 +250,10 @@ export class RedisService {
   /**
    * Get cached AI position evaluation
    */
-  async getAIPosition(positionHash: string, depth: number): Promise<number | null> {
+  async getAIPosition(
+    positionHash: string,
+    depth: number,
+  ): Promise<number | null> {
     const key = `${CACHE_KEY.AI_POSITION}:${depth}:${positionHash}`;
     return this.get<number>(key);
   }

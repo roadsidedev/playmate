@@ -35,16 +35,18 @@ After running the migration, you can verify it worked:
 \d games
 
 -- Should show:
--- paused_by  | uuid      | 
+-- paused_by  | uuid      |
 -- paused_at  | timestamp |
 ```
 
 ## Troubleshooting
 
 ### Migration already applied
+
 If you see "column already exists" errors, the migration has already been applied. This is safe to ignore.
 
 ### DATABASE_URL not set
+
 Create a `.env` file with your database connection string:
 
 ```env
@@ -52,7 +54,9 @@ DATABASE_URL=postgresql://user:password@host:port/database
 ```
 
 ### Permission denied
+
 Ensure your database user has permissions to:
+
 - ALTER TYPE (for enum modification)
 - ALTER TABLE (for adding columns)
 - CREATE INDEX (for performance indexes)

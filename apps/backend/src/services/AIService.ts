@@ -26,7 +26,7 @@ export class AIService {
     engine: GameEngine,
     board: BoardState,
     aiColor: PlayerColor,
-    difficulty: AIDifficulty
+    difficulty: AIDifficulty,
   ): Move | null {
     const startTime = Date.now();
     const startMemory = process.memoryUsage().heapUsed;
@@ -66,11 +66,12 @@ export class AIService {
         const freed = (beforeGC - afterGC) / 1024 / 1024;
 
         const duration = Date.now() - startTime;
-        const memUsed = (process.memoryUsage().heapUsed - startMemory) / 1024 / 1024;
+        const memUsed =
+          (process.memoryUsage().heapUsed - startMemory) / 1024 / 1024;
 
         if (freed > 10) {
           logger.debug(
-            `AI move (${difficulty}) completed in ${duration}ms, freed ${freed.toFixed(1)}MB via GC`
+            `AI move (${difficulty}) completed in ${duration}ms, freed ${freed.toFixed(1)}MB via GC`,
           );
         }
       }
@@ -92,17 +93,17 @@ export class AIService {
     engine: GameEngine,
     board: BoardState,
     moves: Move[],
-    aiColor: PlayerColor
+    aiColor: PlayerColor,
   ): Move {
     // Prioritize moves with captures
     const captureMoves = moves.filter(
-      (move) => move.captures && move.captures.length > 0
+      (move) => move.captures && move.captures.length > 0,
     );
 
     if (captureMoves.length > 0) {
       // Among capture moves, prefer the one that captures the most pieces
       captureMoves.sort(
-        (a, b) => (b.captures?.length || 0) - (a.captures?.length || 0)
+        (a, b) => (b.captures?.length || 0) - (a.captures?.length || 0),
       );
       return captureMoves[0];
     }
@@ -131,7 +132,7 @@ export class AIService {
     engine: GameEngine,
     board: BoardState,
     moves: Move[],
-    aiColor: PlayerColor
+    aiColor: PlayerColor,
   ): Move {
     const MAX_DEPTH = 3; // DOWNGRADED: Depth 3 for stability
     const TIME_LIMIT_MS = 1500; // Reduced time limit
@@ -142,7 +143,15 @@ export class AIService {
     // Transposition Table to cache board evaluations
     // Key: Board signature (string), Value: { score, depth, flag, bestMove }
     // Using a Map with size limit to prevent memory leaks
-    const transpositionTable = new Map<string, { score: number; depth: number; flag: 'exact' | 'lower' | 'upper'; bestMove?: Move }>();
+    const transpositionTable = new Map<
+      string,
+      {
+        score: number;
+        depth: number;
+        flag: "exact" | "lower" | "upper";
+        bestMove?: Move;
+      }
+    >();
     const MAX_TT_SIZE = 20000; // Reduced cache size to save memory
 
     // Iterative Deepening
@@ -174,7 +183,7 @@ export class AIService {
           aiColor,
           alpha,
           beta,
-          transpositionTable
+          transpositionTable,
         );
 
         if (score > currentBestScore) {
@@ -212,10 +221,16 @@ export class AIService {
     return moves.sort((a, b) => {
       // PV Move first
       if (pvMove) {
-        const isAPV = a.from.row === pvMove.from.row && a.from.col === pvMove.from.col &&
-          a.to.row === pvMove.to.row && a.to.col === pvMove.to.col;
-        const isBPV = b.from.row === pvMove.from.row && b.from.col === pvMove.from.col &&
-          b.to.row === pvMove.to.row && b.to.col === pvMove.to.col;
+        const isAPV =
+          a.from.row === pvMove.from.row &&
+          a.from.col === pvMove.from.col &&
+          a.to.row === pvMove.to.row &&
+          a.to.col === pvMove.to.col;
+        const isBPV =
+          b.from.row === pvMove.from.row &&
+          b.from.col === pvMove.from.col &&
+          b.to.row === pvMove.to.row &&
+          b.to.col === pvMove.to.col;
         if (isAPV) return -1;
         if (isBPV) return 1;
       }
@@ -231,7 +246,10 @@ export class AIService {
    * Generate a simple signature for the board state
    * Used for Transposition Table caching
    */
-  private getBoardSignature(board: BoardState, playerColor: PlayerColor): string {
+  private getBoardSignature(
+    board: BoardState,
+    playerColor: PlayerColor,
+  ): string {
     // Simple signature: player + piece positions
     // This is faster than JSON.stringify
     let signature = playerColor + ":";
@@ -252,7 +270,15 @@ export class AIService {
     aiColor: PlayerColor,
     alpha: number,
     beta: number,
-    tt: Map<string, { score: number; depth: number; flag: 'exact' | 'lower' | 'upper'; bestMove?: Move }>
+    tt: Map<
+      string,
+      {
+        score: number;
+        depth: number;
+        flag: "exact" | "lower" | "upper";
+        bestMove?: Move;
+      }
+    >,
   ): number {
     const originalAlpha = alpha;
     const currentColor = isMaximizing
@@ -266,9 +292,9 @@ export class AIService {
     const ttEntry = tt.get(signature);
 
     if (ttEntry && ttEntry.depth >= depth) {
-      if (ttEntry.flag === 'exact') return ttEntry.score;
-      if (ttEntry.flag === 'lower') alpha = Math.max(alpha, ttEntry.score);
-      if (ttEntry.flag === 'upper') beta = Math.min(beta, ttEntry.score);
+      if (ttEntry.flag === "exact") return ttEntry.score;
+      if (ttEntry.flag === "lower") alpha = Math.max(alpha, ttEntry.score);
+      if (ttEntry.flag === "upper") beta = Math.min(beta, ttEntry.score);
       if (alpha >= beta) return ttEntry.score;
     }
 
@@ -304,7 +330,7 @@ export class AIService {
           aiColor,
           alpha,
           beta,
-          tt
+          tt,
         );
 
         if (score > maxScore) {
@@ -330,7 +356,7 @@ export class AIService {
           aiColor,
           alpha,
           beta,
-          tt
+          tt,
         );
 
         if (score < minScore) {
@@ -345,9 +371,9 @@ export class AIService {
     }
 
     // Cache result
-    let flag: 'exact' | 'lower' | 'upper' = 'exact';
-    if (resultScore <= originalAlpha) flag = 'upper';
-    else if (resultScore >= beta) flag = 'lower';
+    let flag: "exact" | "lower" | "upper" = "exact";
+    if (resultScore <= originalAlpha) flag = "upper";
+    else if (resultScore >= beta) flag = "lower";
 
     tt.set(signature, { score: resultScore, depth, flag, bestMove });
 
@@ -361,7 +387,7 @@ export class AIService {
     engine: GameEngine,
     board: BoardState,
     move: Move,
-    aiColor: PlayerColor
+    aiColor: PlayerColor,
   ): number {
     let score = 0;
 
@@ -430,7 +456,8 @@ export class AIService {
   private getPieceAt(board: BoardState, position: Position): Piece | null {
     return (
       board.pieces.find(
-        (p) => p.position.row === position.row && p.position.col === position.col
+        (p) =>
+          p.position.row === position.row && p.position.col === position.col,
       ) || null
     );
   }
@@ -463,69 +490,44 @@ export class ChessAIService {
   // Piece-square tables for positional evaluation
   // Values are from white's perspective (row 0 = rank 8)
   private readonly PAWN_TABLE = [
-    0, 0, 0, 0, 0, 0, 0, 0,
-    50, 50, 50, 50, 50, 50, 50, 50,
-    10, 10, 20, 30, 30, 20, 10, 10,
-    5, 5, 10, 25, 25, 10, 5, 5,
-    0, 0, 0, 20, 20, 0, 0, 0,
-    5, -5, -10, 0, 0, -10, -5, 5,
-    5, 10, 10, -20, -20, 10, 10, 5,
-    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 50, 50, 50, 50, 50, 50, 50, 50, 10, 10, 20, 30, 30,
+    20, 10, 10, 5, 5, 10, 25, 25, 10, 5, 5, 0, 0, 0, 20, 20, 0, 0, 0, 5, -5,
+    -10, 0, 0, -10, -5, 5, 5, 10, 10, -20, -20, 10, 10, 5, 0, 0, 0, 0, 0, 0, 0,
+    0,
   ];
 
   private readonly KNIGHT_TABLE = [
-    -50, -40, -30, -30, -30, -30, -40, -50,
-    -40, -20, 0, 0, 0, 0, -20, -40,
-    -30, 0, 10, 15, 15, 10, 0, -30,
-    -30, 5, 15, 20, 20, 15, 5, -30,
-    -30, 0, 15, 20, 20, 15, 0, -30,
-    -30, 5, 10, 15, 15, 10, 5, -30,
-    -40, -20, 0, 5, 5, 0, -20, -40,
-    -50, -40, -30, -30, -30, -30, -40, -50,
+    -50, -40, -30, -30, -30, -30, -40, -50, -40, -20, 0, 0, 0, 0, -20, -40, -30,
+    0, 10, 15, 15, 10, 0, -30, -30, 5, 15, 20, 20, 15, 5, -30, -30, 0, 15, 20,
+    20, 15, 0, -30, -30, 5, 10, 15, 15, 10, 5, -30, -40, -20, 0, 5, 5, 0, -20,
+    -40, -50, -40, -30, -30, -30, -30, -40, -50,
   ];
 
   private readonly BISHOP_TABLE = [
-    -20, -10, -10, -10, -10, -10, -10, -20,
-    -10, 0, 0, 0, 0, 0, 0, -10,
-    -10, 0, 5, 10, 10, 5, 0, -10,
-    -10, 5, 5, 10, 10, 5, 5, -10,
-    -10, 0, 10, 10, 10, 10, 0, -10,
-    -10, 10, 10, 10, 10, 10, 10, -10,
-    -10, 5, 0, 0, 0, 0, 5, -10,
-    -20, -10, -10, -10, -10, -10, -10, -20,
+    -20, -10, -10, -10, -10, -10, -10, -20, -10, 0, 0, 0, 0, 0, 0, -10, -10, 0,
+    5, 10, 10, 5, 0, -10, -10, 5, 5, 10, 10, 5, 5, -10, -10, 0, 10, 10, 10, 10,
+    0, -10, -10, 10, 10, 10, 10, 10, 10, -10, -10, 5, 0, 0, 0, 0, 5, -10, -20,
+    -10, -10, -10, -10, -10, -10, -20,
   ];
 
   private readonly ROOK_TABLE = [
-    0, 0, 0, 0, 0, 0, 0, 0,
-    5, 10, 10, 10, 10, 10, 10, 5,
-    -5, 0, 0, 0, 0, 0, 0, -5,
-    -5, 0, 0, 0, 0, 0, 0, -5,
-    -5, 0, 0, 0, 0, 0, 0, -5,
-    -5, 0, 0, 0, 0, 0, 0, -5,
-    -5, 0, 0, 0, 0, 0, 0, -5,
-    0, 0, 0, 5, 5, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 5, 10, 10, 10, 10, 10, 10, 5, -5, 0, 0, 0, 0, 0, 0,
+    -5, -5, 0, 0, 0, 0, 0, 0, -5, -5, 0, 0, 0, 0, 0, 0, -5, -5, 0, 0, 0, 0, 0,
+    0, -5, -5, 0, 0, 0, 0, 0, 0, -5, 0, 0, 0, 5, 5, 0, 0, 0,
   ];
 
   private readonly QUEEN_TABLE = [
-    -20, -10, -10, -5, -5, -10, -10, -20,
-    -10, 0, 0, 0, 0, 0, 0, -10,
-    -10, 0, 5, 5, 5, 5, 0, -10,
-    -5, 0, 5, 5, 5, 5, 0, -5,
-    0, 0, 5, 5, 5, 5, 0, -5,
-    -10, 5, 5, 5, 5, 5, 0, -10,
-    -10, 0, 5, 0, 0, 0, 0, -10,
-    -20, -10, -10, -5, -5, -10, -10, -20,
+    -20, -10, -10, -5, -5, -10, -10, -20, -10, 0, 0, 0, 0, 0, 0, -10, -10, 0, 5,
+    5, 5, 5, 0, -10, -5, 0, 5, 5, 5, 5, 0, -5, 0, 0, 5, 5, 5, 5, 0, -5, -10, 5,
+    5, 5, 5, 5, 0, -10, -10, 0, 5, 0, 0, 0, 0, -10, -20, -10, -10, -5, -5, -10,
+    -10, -20,
   ];
 
   private readonly KING_MIDDLE_TABLE = [
-    -30, -40, -40, -50, -50, -40, -40, -30,
-    -30, -40, -40, -50, -50, -40, -40, -30,
-    -30, -40, -40, -50, -50, -40, -40, -30,
-    -30, -40, -40, -50, -50, -40, -40, -30,
-    -20, -30, -30, -40, -40, -30, -30, -20,
-    -10, -20, -20, -20, -20, -20, -20, -10,
-    20, 20, 0, 0, 0, 0, 20, 20,
-    20, 30, 10, 0, 0, 10, 30, 20,
+    -30, -40, -40, -50, -50, -40, -40, -30, -30, -40, -40, -50, -50, -40, -40,
+    -30, -30, -40, -40, -50, -50, -40, -40, -30, -30, -40, -40, -50, -50, -40,
+    -40, -30, -20, -30, -30, -40, -40, -30, -30, -20, -10, -20, -20, -20, -20,
+    -20, -20, -10, 20, 20, 0, 0, 0, 0, 20, 20, 20, 30, 10, 0, 0, 10, 30, 20,
   ];
 
   /**
@@ -536,7 +538,7 @@ export class ChessAIService {
     engine: ChessEngine,
     board: ChessBoardState,
     aiColor: PlayerColor,
-    difficulty: AIDifficulty
+    difficulty: AIDifficulty,
   ): ChessMove | null {
     const startTime = Date.now();
     const startMemory = process.memoryUsage().heapUsed;
@@ -575,11 +577,12 @@ export class ChessAIService {
         const freed = (beforeGC - afterGC) / 1024 / 1024;
 
         const duration = Date.now() - startTime;
-        const memUsed = (process.memoryUsage().heapUsed - startMemory) / 1024 / 1024;
+        const memUsed =
+          (process.memoryUsage().heapUsed - startMemory) / 1024 / 1024;
 
         if (freed > 10) {
           chessLogger.debug(
-            `Chess AI move (${difficulty}) completed in ${duration}ms, freed ${freed.toFixed(1)}MB via GC`
+            `Chess AI move (${difficulty}) completed in ${duration}ms, freed ${freed.toFixed(1)}MB via GC`,
           );
         }
       }
@@ -592,7 +595,7 @@ export class ChessAIService {
   private getEasyMove(moves: ChessMove[]): ChessMove {
     // 30% chance to prefer captures if available
     const captureMoves = moves.filter(
-      (move) => move.captures && move.captures.length > 0
+      (move) => move.captures && move.captures.length > 0,
     );
 
     if (captureMoves.length > 0 && Math.random() < 0.3) {
@@ -611,7 +614,7 @@ export class ChessAIService {
     engine: ChessEngine,
     board: ChessBoardState,
     moves: ChessMove[],
-    aiColor: PlayerColor
+    aiColor: PlayerColor,
   ): ChessMove {
     const depth = 3;
     let bestMove = moves[0];
@@ -629,7 +632,7 @@ export class ChessAIService {
         false,
         aiColor,
         -Infinity,
-        Infinity
+        Infinity,
       );
 
       if (score > bestScore) {
@@ -649,7 +652,7 @@ export class ChessAIService {
     engine: ChessEngine,
     board: ChessBoardState,
     moves: ChessMove[],
-    aiColor: PlayerColor
+    aiColor: PlayerColor,
   ): ChessMove {
     const depth = 3; // DOWNGRADED: Depth 3 for stability
     let bestMove = moves[0];
@@ -669,7 +672,7 @@ export class ChessAIService {
         false,
         aiColor,
         alpha,
-        beta
+        beta,
       );
 
       if (score > bestScore) {
@@ -714,7 +717,7 @@ export class ChessAIService {
     isMaximizing: boolean,
     aiColor: PlayerColor,
     alpha: number,
-    beta: number
+    beta: number,
   ): number {
     // Base case - evaluate position
     if (depth === 0) {
@@ -754,7 +757,7 @@ export class ChessAIService {
           false,
           aiColor,
           alpha,
-          beta
+          beta,
         );
 
         maxScore = Math.max(maxScore, score);
@@ -774,7 +777,7 @@ export class ChessAIService {
           true,
           aiColor,
           alpha,
-          beta
+          beta,
         );
 
         minScore = Math.min(minScore, score);
@@ -792,7 +795,7 @@ export class ChessAIService {
   private evaluatePosition(
     engine: ChessEngine,
     board: ChessBoardState,
-    aiColor: PlayerColor
+    aiColor: PlayerColor,
   ): number {
     const opponentColor =
       aiColor === "red" ? ("black" as PlayerColor) : ("red" as PlayerColor);
@@ -833,9 +836,15 @@ export class ChessAIService {
     const aiKing = engine.findKing(board, aiColor);
     if (aiKing && aiKing.hasMoved) {
       // Check if king is in a castled position
-      if (aiColor === "red" && (aiKing.position.col === 6 || aiKing.position.col === 2)) {
+      if (
+        aiColor === "red" &&
+        (aiKing.position.col === 6 || aiKing.position.col === 2)
+      ) {
         score += 30;
-      } else if (aiColor === "black" && (aiKing.position.col === 6 || aiKing.position.col === 2)) {
+      } else if (
+        aiColor === "black" &&
+        (aiKing.position.col === 6 || aiKing.position.col === 2)
+      ) {
         score += 30;
       }
     }
@@ -846,7 +855,10 @@ export class ChessAIService {
   /**
    * Get piece-square table bonus for a piece
    */
-  private getPieceSquareBonus(piece: ChessPiece, _board: ChessBoardState): number {
+  private getPieceSquareBonus(
+    piece: ChessPiece,
+    _board: ChessBoardState,
+  ): number {
     let table: number[];
     switch (piece.type) {
       case ChessPieceType.PAWN:
@@ -886,7 +898,7 @@ export class ChessAIService {
    */
   private hasBishopPair(board: ChessBoardState, color: PlayerColor): boolean {
     const bishops = board.pieces.filter(
-      (p) => p.color === color && p.type === ChessPieceType.BISHOP
+      (p) => p.color === color && p.type === ChessPieceType.BISHOP,
     );
     return bishops.length >= 2;
   }

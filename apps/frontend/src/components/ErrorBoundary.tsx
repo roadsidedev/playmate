@@ -87,11 +87,18 @@ export class ErrorBoundary extends Component<Props, State> {
             }}
           >
             <div style={{ fontSize: "48px", marginBottom: "20px" }}>⚠️</div>
-            <h1 style={{ fontSize: "24px", marginBottom: "16px", fontWeight: "600" }}>
+            <h1
+              style={{
+                fontSize: "24px",
+                marginBottom: "16px",
+                fontWeight: "600",
+              }}
+            >
               Oops! Something went wrong
             </h1>
             <p style={{ fontSize: "16px", marginBottom: "24px", opacity: 0.8 }}>
-              We encountered an unexpected error. Don&apos;t worry, your game data is safe.
+              We encountered an unexpected error. Don&apos;t worry, your game
+              data is safe.
             </p>
 
             {process.env.NODE_ENV === "development" && this.state.error && (
@@ -106,7 +113,13 @@ export class ErrorBoundary extends Component<Props, State> {
                   fontFamily: "monospace",
                 }}
               >
-                <summary style={{ cursor: "pointer", marginBottom: "8px", fontWeight: "600" }}>
+                <summary
+                  style={{
+                    cursor: "pointer",
+                    marginBottom: "8px",
+                    fontWeight: "600",
+                  }}
+                >
                   Error Details (Development Only)
                 </summary>
                 <p style={{ marginBottom: "8px", color: "#ff6b6b" }}>

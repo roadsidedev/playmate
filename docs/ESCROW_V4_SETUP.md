@@ -79,25 +79,32 @@ CheckersEscrowV4 uses 4 distinct roles:
 ## Testing
 
 ### 1. Backend Test
+
 ```bash
 cd apps/backend
 pnpm dev
 ```
+
 Check logs for:
+
 - ✅ Contract helper initialized
 - ✅ GameResultSigner initialized with correct address
 
 ### 2. Frontend Test
+
 ```bash
 cd apps/frontend
 pnpm dev
 ```
+
 Verify:
+
 - ✅ Contract address loads correctly
 - ✅ Wallet connection works
 - ✅ USDC approval flow works
 
 ### 3. End-to-End Test
+
 1. Create a test game with USDC
 2. Join with second wallet
 3. Complete game and verify settlement
@@ -115,6 +122,7 @@ npx hardhat verify --network baseSepolia <CONTRACT_ADDRESS> <ADMIN_ADDRESS> <SIG
 ## Security Notes
 
 ⚠️ **Private Key Management**:
+
 - Never commit private keys to git
 - Use environment variables only
 - Store in secure secret management (Railway/Vercel)
@@ -122,6 +130,7 @@ npx hardhat verify --network baseSepolia <CONTRACT_ADDRESS> <ADMIN_ADDRESS> <SIG
 - Signer and Relayer must be hot (backend accessible)
 
 ⚠️ **Role Separation**:
+
 - Each role should use a different wallet
 - Limits blast radius if one key is compromised
 - Follows principle of least privilege
@@ -129,16 +138,19 @@ npx hardhat verify --network baseSepolia <CONTRACT_ADDRESS> <ADMIN_ADDRESS> <SIG
 ## Troubleshooting
 
 ### Backend Issues
+
 - Verify `CONTRACT_ADDRESS` matches deployed contract
 - Check `SIGNER_PRIVATE_KEY` matches the address with `GAME_SIGNER_ROLE`
 - Ensure `RELAYER_PRIVATE_KEY` matches the address with `RELAYER_ROLE`
 
 ### Frontend Issues
+
 - Verify `NEXT_PUBLIC_CHECKERS_ESCROW_ADDRESS` is correct
 - Check `NEXT_PUBLIC_CHAIN_ID=84532` for Base Sepolia
 - Ensure USDC address is correct for Base Sepolia
 
 ### Contract Issues
+
 - Verify roles are assigned: call `hasRole()` on contract
 - Check token is whitelisted: call `isTokenWhitelisted(USDC_ADDRESS)`
 - Verify minimum stake: call `minStakeAmount(USDC_ADDRESS)`

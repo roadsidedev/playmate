@@ -4,7 +4,7 @@ const logFormat = winston.format.combine(
   winston.format.timestamp({ format: "YYYY-MM-DD HH:mm:ss" }),
   winston.format.errors({ stack: true }),
   winston.format.splat(),
-  winston.format.json()
+  winston.format.json(),
 );
 
 const consoleFormat = winston.format.combine(
@@ -14,8 +14,8 @@ const consoleFormat = winston.format.combine(
     ({ timestamp, level, message, ...rest }) =>
       `${timestamp} [${level}]: ${message} ${
         Object.keys(rest).length ? JSON.stringify(rest, null, 2) : ""
-      }`
-  )
+      }`,
+  ),
 );
 
 export const logger = winston.createLogger({

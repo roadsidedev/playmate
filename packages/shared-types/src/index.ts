@@ -1,91 +1,91 @@
 // Export contract ABI
-export * from './contractABI';
+export * from "./contractABI";
 
 // Enums
 export enum GameStatus {
-  WAITING = 'waiting',
-  MATCHED = 'matched',
-  PLAYING = 'playing',
-  PAUSED = 'paused',
-  COMPLETED = 'completed',
-  DISPUTED = 'disputed',
-  CANCELLED = 'cancelled'
+  WAITING = "waiting",
+  MATCHED = "matched",
+  PLAYING = "playing",
+  PAUSED = "paused",
+  COMPLETED = "completed",
+  DISPUTED = "disputed",
+  CANCELLED = "cancelled",
 }
 
 // Game type to distinguish between checkers and chess
 export enum GameType {
-  CHECKERS = 'checkers',
-  CHESS = 'chess'
+  CHECKERS = "checkers",
+  CHESS = "chess",
 }
 
 export enum RuleType {
   // Checkers variants
-  AMERICAN = 'american',
-  INTERNATIONAL = 'international',
-  FRENCH = 'french',
-  BRAZILIAN = 'brazilian',
-  TURKISH = 'turkish',
-  RUSSIAN = 'russian',
+  AMERICAN = "american",
+  INTERNATIONAL = "international",
+  FRENCH = "french",
+  BRAZILIAN = "brazilian",
+  TURKISH = "turkish",
+  RUSSIAN = "russian",
   // Chess variant
-  CHESS_STANDARD = 'chess_standard'
+  CHESS_STANDARD = "chess_standard",
 }
 
 // Checkers piece types
 export enum PieceType {
-  REGULAR = 'regular',
-  KING = 'king'
+  REGULAR = "regular",
+  KING = "king",
 }
 
 // Chess piece types
 export enum ChessPieceType {
-  PAWN = 'pawn',
-  ROOK = 'rook',
-  KNIGHT = 'knight',
-  BISHOP = 'bishop',
-  QUEEN = 'queen',
-  KING = 'king'
+  PAWN = "pawn",
+  ROOK = "rook",
+  KNIGHT = "knight",
+  BISHOP = "bishop",
+  QUEEN = "queen",
+  KING = "king",
 }
 
 export enum PlayerColor {
-  RED = 'red',
-  BLACK = 'black',
+  RED = "red",
+  BLACK = "black",
   // Chess uses WHITE/BLACK but we map to RED/BLACK for consistency
-  WHITE = 'red' // Alias for chess
+  WHITE = "red", // Alias for chess
 }
 
 // Chess game end reasons
 export enum ChessEndReason {
-  CHECKMATE = 'checkmate',
-  STALEMATE = 'stalemate',
-  RESIGNATION = 'resignation',
-  TIMEOUT = 'timeout',
-  DRAW_AGREEMENT = 'draw_agreement',
-  THREEFOLD_REPETITION = 'threefold_repetition',
-  FIFTY_MOVE_RULE = 'fifty_move_rule',
-  INSUFFICIENT_MATERIAL = 'insufficient_material'
+  CHECKMATE = "checkmate",
+  STALEMATE = "stalemate",
+  RESIGNATION = "resignation",
+  TIMEOUT = "timeout",
+  DRAW_AGREEMENT = "draw_agreement",
+  THREEFOLD_REPETITION = "threefold_repetition",
+  FIFTY_MOVE_RULE = "fifty_move_rule",
+  INSUFFICIENT_MATERIAL = "insufficient_material",
 }
 
 export enum TransactionType {
-  DEPOSIT = 'deposit',
-  PAYOUT = 'payout',
-  REFUND = 'refund',
-  FEE = 'fee'
+  DEPOSIT = "deposit",
+  PAYOUT = "payout",
+  REFUND = "refund",
+  FEE = "fee",
 }
 
 export enum MatchmakingType {
-  AUTO = 'auto',
-  INVITE = 'invite'
+  AUTO = "auto",
+  INVITE = "invite",
 }
 
 export enum GameMode {
-  COMPETITIVE = 'competitive',
-  FREE_PLAY = 'free_play'
+  COMPETITIVE = "competitive",
+  FREE_PLAY = "free_play",
 }
 
 export enum AIDifficulty {
-  EASY = 'easy',
-  MEDIUM = 'medium',
-  HARD = 'hard'
+  EASY = "easy",
+  MEDIUM = "medium",
+  HARD = "hard",
 }
 
 // User Types
@@ -142,7 +142,9 @@ export interface Game {
 
 // Helper function to determine game type from rule type
 export function getGameTypeFromRule(ruleType: RuleType): GameType {
-  return ruleType === RuleType.CHESS_STANDARD ? GameType.CHESS : GameType.CHECKERS;
+  return ruleType === RuleType.CHESS_STANDARD
+    ? GameType.CHESS
+    : GameType.CHECKERS;
 }
 
 // Helper function to check if a game is chess
@@ -151,8 +153,10 @@ export function isChessGame(game: Game): boolean {
 }
 
 // Helper function to check if board state is chess
-export function isChessBoardState(board: BoardState | ChessBoardState): board is ChessBoardState {
-  return 'castlingRights' in board;
+export function isChessBoardState(
+  board: BoardState | ChessBoardState,
+): board is ChessBoardState {
+  return "castlingRights" in board;
 }
 
 export interface CreateGameRequest {
@@ -224,7 +228,7 @@ export interface ChessBoardState {
 export interface ChessMove extends Move {
   piece: ChessPieceType;
   promotion?: ChessPieceType; // For pawn promotion
-  isCastling?: 'kingside' | 'queenside';
+  isCastling?: "kingside" | "queenside";
   isEnPassant?: boolean;
   isCheck?: boolean;
   isCheckmate?: boolean;
@@ -271,7 +275,7 @@ export interface Transaction {
   tx_hash: string;
   type: TransactionType;
   amount: string;
-  status: 'pending' | 'confirmed' | 'failed';
+  status: "pending" | "confirmed" | "failed";
   created_at: Date;
   confirmed_at: Date | null;
 }
@@ -309,13 +313,24 @@ export interface ServerToClientEvents {
   draw_offered: (data: { game_id: string; offered_by: string }) => void;
   draw_accepted: (game: Game) => void;
   draw_declined: (data: { game_id: string }) => void;
-  rematch_requested: (data: { game_id: string; requested_by: string; rule_type: RuleType; stake: string }) => void;
+  rematch_requested: (data: {
+    game_id: string;
+    requested_by: string;
+    rule_type: RuleType;
+    stake: string;
+  }) => void;
   rematch_accepted: (game: Game) => void;
   rematch_declined: (data: { game_id: string }) => void;
   active_games_snapshot: (payload: { games: Game[] }) => void;
   player_disconnected: (playerId: string) => void;
   player_reconnected: (playerId: string) => void;
-  chat_message: (message: { id: string; sender_id: string; sender_name: string; message: string; timestamp: number }) => void;
+  chat_message: (message: {
+    id: string;
+    sender_id: string;
+    sender_name: string;
+    message: string;
+    timestamp: number;
+  }) => void;
   session: (session: SessionPayload) => void;
   error: (error: ErrorResponse) => void;
 }

@@ -19,39 +19,39 @@ const HEALTH_CHECK_INTERVAL_MS = 30000; // Check every 30 seconds
 // MEMORY OPTIMIZED: Reduced connection pool to prevent memory exhaustion
 // Each connection uses ~10MB, so 50 connections = 500MB just for the pool!
 const queryClient = postgres(process.env.DATABASE_URL, {
-  max: 10,                           // CRITICAL FIX: Reduced from 50 to 10 (saves ~400MB!)
-  idle_timeout: 60,                  // Reduced from 120s to 60s - faster cleanup
-  connect_timeout: 10,               // Reduced from 30s to 10s - fail faster
-  max_lifetime: 60 * 15,             // Reduced from 30min to 15min - prevent stale connections
+  max: 10, // CRITICAL FIX: Reduced from 50 to 10 (saves ~400MB!)
+  idle_timeout: 60, // Reduced from 120s to 60s - faster cleanup
+  connect_timeout: 10, // Reduced from 30s to 10s - fail faster
+  max_lifetime: 60 * 15, // Reduced from 30min to 15min - prevent stale connections
 
   // Connection health and monitoring
-  fetch_types: false,                // Disable automatic type fetching for performance
-  prepare: false,                    // Disable prepared statements for serverless compatibility
+  fetch_types: false, // Disable automatic type fetching for performance
+  prepare: false, // Disable prepared statements for serverless compatibility
 
   // Connection event handlers
   onnotice: (notice) => {
-    if (process.env.NODE_ENV === 'development') {
-      logger.debug('PostgreSQL notice:', notice);
+    if (process.env.NODE_ENV === "development") {
+      logger.debug("PostgreSQL notice:", notice);
     }
   },
 
   // Graceful error handling
   onclose: (connection_id) => {
-    if (process.env.NODE_ENV === 'development') {
-      logger.debug('PostgreSQL connection closed', { connection_id });
+    if (process.env.NODE_ENV === "development") {
+      logger.debug("PostgreSQL connection closed", { connection_id });
     }
     connectionHealthy = false;
   },
 
   // Connection error handling
   onparameter: (key, value) => {
-    if (process.env.NODE_ENV === 'development') {
-      logger.debug('PostgreSQL parameter:', { key, value });
+    if (process.env.NODE_ENV === "development") {
+      logger.debug("PostgreSQL parameter:", { key, value });
     }
   },
 
   transform: {
-    undefined: null,  // Transform undefined to null for PostgreSQL
+    undefined: null, // Transform undefined to null for PostgreSQL
   },
 });
 
@@ -75,10 +75,10 @@ export async function checkDatabaseHealth(): Promise<boolean> {
     return true;
   } catch (error: any) {
     connectionHealthy = false;
-    logger.error('Database health check failed', {
+    logger.error("Database health check failed", {
       error: error?.message,
       code: error?.code,
-      attempts: reconnectionAttempts
+      attempts: reconnectionAttempts,
     });
     return false;
   }
@@ -89,23 +89,28 @@ export async function checkDatabaseHealth(): Promise<boolean> {
  */
 async function attemptReconnection(): Promise<boolean> {
   if (reconnectionAttempts >= MAX_RECONNECTION_ATTEMPTS) {
-    logger.error('Max reconnection attempts reached. Manual intervention required.');
+    logger.error(
+      "Max reconnection attempts reached. Manual intervention required.",
+    );
     return false;
   }
 
   reconnectionAttempts++;
   const delay = RECONNECTION_DELAY_MS * Math.pow(2, reconnectionAttempts - 1);
 
-  logger.info(`Attempting database reconnection (${reconnectionAttempts}/${MAX_RECONNECTION_ATTEMPTS})`, {
-    delayMs: delay
-  });
+  logger.info(
+    `Attempting database reconnection (${reconnectionAttempts}/${MAX_RECONNECTION_ATTEMPTS})`,
+    {
+      delayMs: delay,
+    },
+  );
 
-  await new Promise(resolve => setTimeout(resolve, delay));
+  await new Promise((resolve) => setTimeout(resolve, delay));
 
   const isHealthy = await checkDatabaseHealth();
 
   if (isHealthy) {
-    logger.info('Database reconnection successful');
+    logger.info("Database reconnection successful");
     return true;
   }
 
@@ -118,11 +123,13 @@ async function attemptReconnection(): Promise<boolean> {
  */
 export function startConnectionMonitoring(): void {
   // Initial health check
-  checkDatabaseHealth().then(healthy => {
+  checkDatabaseHealth().then((healthy) => {
     if (healthy) {
-      logger.info('Initial database connection verified');
+      logger.info("Initial database connection verified");
     } else {
-      logger.warn('Initial database connection check failed, attempting reconnection');
+      logger.warn(
+        "Initial database connection check failed, attempting reconnection",
+      );
       attemptReconnection();
     }
   });
@@ -139,7 +146,7 @@ export function startConnectionMonitoring(): void {
     const isHealthy = await checkDatabaseHealth();
 
     if (!isHealthy && connectionHealthy === false) {
-      logger.warn('Database connection lost, attempting reconnection');
+      logger.warn("Database connection lost, attempting reconnection");
       await attemptReconnection();
     }
   }, HEALTH_CHECK_INTERVAL_MS);
