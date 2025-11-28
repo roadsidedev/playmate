@@ -169,82 +169,8 @@ export class GameService {
     }
   }
 
-  /**
-   * DEPRECATED: No longer needed with V4 nonce-based contract
-   * Check if a game exists on-chain by querying the contract
-   * Returns true if the game exists (state != NON_EXISTENT), false otherwise
-   */
-  /* private async checkGameExistsOnChain(gameId: string): Promise<boolean> {
-    try {
-      const contractAddress = process.env.CONTRACT_ADDRESS;
-      const rpcUrl = process.env.RPC_URL;
-
-      if (!contractAddress || !rpcUrl) {
-        logger.warn('⚠️ CONTRACT_ADDRESS or RPC_URL not set - skipping on-chain check');
-        return false;
-      }
-
-      const provider = new ethers.JsonRpcProvider(rpcUrl);
-      const contractHelper = new CheckersEscrowV4Helper(contractAddress, provider);
-
-      const game = await contractHelper.getGame(gameId);
-      
-      // If state is NON_EXISTENT (0), the game doesn't exist
-      const exists = game.state !== GameState.NON_EXISTENT;
-      
-      if (exists) {
-        logger.debug(`🔍 Game ID ${gameId} already exists on-chain (state: ${game.state})`);
-      }
-      
-      return exists;
-    } catch (error) {
-      // If the contract call fails, log the error and assume the game doesn't exist
-      logger.warn(`⚠️ Failed to check game existence on-chain for ID ${gameId}:`, {
-        error: error instanceof Error ? error.message : 'Unknown error',
-      });
-      return false;
-    }
-  }
-
-  /**
-   * Generate a unique contract game ID that doesn't exist on-chain
-   * Retries up to maxAttempts times if collisions occur
-   */
-  private async generateUniqueContractGameId(): Promise<string> {
-    const maxAttempts = 10;
-    let attempts = 0;
-
-    while (attempts < maxAttempts) {
-      attempts++;
-
-      // Generate candidate ID using timestamp + random component
-      const timestampMs = Date.now();
-      const randomComponent = Math.floor(Math.random() * 1_000_000);
-      const candidateId = (BigInt(timestampMs) * 1_000_000n + BigInt(randomComponent)).toString();
-
-      logger.debug(`🎲 Generating game ID (attempt ${attempts}/${maxAttempts}): ${candidateId}`);
-
-      // Check if this ID exists on-chain
-      const exists = await this.checkGameExistsOnChain(candidateId);
-
-      if (!exists) {
-        logger.info(`✅ Generated unique contract game ID: ${candidateId}`);
-        return candidateId;
-      }
-
-      logger.warn(`⚠️ Game ID collision detected: ${candidateId} (attempt ${attempts}/${maxAttempts})`);
-
-      // Small delay before retry to reduce collision probability
-      if (attempts < maxAttempts) {
-        await new Promise(resolve => setTimeout(resolve, 50));
-      }
-    }
-
-    // If all attempts failed, throw an error
-    const errorMsg = `Failed to generate unique game ID after ${maxAttempts} attempts`;
-    logger.error(`❌ ${errorMsg}`);
-    throw new AppError(500, errorMsg, 'GAME_ID_GENERATION_FAILED');
-  } */
+  // DEPRECATED: checkGameExistsOnChain and generateUniqueContractGameId methods removed
+  // V4 contract uses nonce-based game IDs, so these methods are no longer needed
 
   /**
    * Get or create a game engine with proper caching and memory management

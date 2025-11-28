@@ -58,7 +58,8 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
   const {
     createCompetitiveGame,
     step: createStep,
-    isProcessing: isCreatingOnChain,
+    isCreatingOnChain,
+    isApproving: isApprovingCreate,
     error: createError,
   } = useCreateCompetitiveGame();
 
