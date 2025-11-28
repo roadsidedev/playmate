@@ -215,6 +215,23 @@ export function useCreateCompetitiveGame() {
         }
     }, [gameParams, createGameOnChain]);
 
+    // Check USDC approval after backend game is created
+    useEffect(() => {
+        if (backendGameId && stakeAmount > 0 && step === 'requesting_backend') {
+            console.log('🔍 Step 2: Checking USDC approval');
+            refetchAllowance().then(() => {
+                if (needsApproval) {
+                    console.log('📝 Approval needed, requesting approval');
+                    setStep('approving');
+                    approve();
+                } else {
+                    console.log('✅ Already approved, proceeding to create game');
+                    proceedToCreateGame();
+                }
+            });
+        }
+    }, [backendGameId, stakeAmount, step, needsApproval, approve, refetchAllowance, proceedToCreateGame]);
+
     // Auto-proceed after approval
     useEffect(() => {
         if (isApprovalConfirmed && gameParams && step === 'approving') {
@@ -265,19 +282,8 @@ export function useCreateCompetitiveGame() {
                         const backendGame: BackendGameCreatedData = response.data;
                         console.log('✅ Backend game created:', backendGame.id);
                         setBackendGameId(backendGame.id);
-
-                        // Step 2: Check USDC approval
-                        console.log('🔍 Step 2: Checking USDC approval');
-                        refetchAllowance().then(() => {
-                            if (needsApproval) {
-                                console.log('📝 Approval needed, requesting approval');
-                                setStep('approving');
-                                approve();
-                            } else {
-                                console.log('✅ Already approved, proceeding to create game');
-                                proceedToCreateGame();
-                            }
-                        });
+                        // Step will be set to 'approving' or proceed to create after stake amount updates
+                        setStep('requesting_backend'); // Keep in requesting_backend until approval check
                     } else {
                         console.error('❌ Backend game creation failed:', response.error);
                         setError(response.error || 'Failed to create game on backend');
