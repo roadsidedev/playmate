@@ -53,6 +53,7 @@ export function useCreateCompetitiveGame() {
     const {
         needsApproval,
         approve,
+        approveAsync,
         isApproving,
         isConfirming: isApprovingConfirming,
         isApprovalConfirmed,
@@ -219,19 +220,65 @@ export function useCreateCompetitiveGame() {
     // Check USDC approval after backend game is created
     useEffect(() => {
         if (backendGameId && stakeAmount > 0 && step === 'requesting_backend') {
-            console.log('🔍 Step 2: Checking USDC approval');
-            refetchAllowance().then(() => {
-                if (needsApproval) {
+            console.log('🔍 Step 2: Checking USDC approval', {
+                backendGameId,
+                stakeAmount,
+                step,
+                needsApproval,
+            });
+            
+            // Force refetch allowance to ensure we have the latest value
+            refetchAllowance().then((result) => {
+                const currentAllowance = result.data || 0n;
+                const requiredAmount = BigInt(stakeAmount * 1_000_000); // Convert to USDC base units
+                const actuallyNeedsApproval = currentAllowance < requiredAmount;
+                
+                console.log('🔍 Allowance check result:', {
+                    currentAllowance: currentAllowance.toString(),
+                    requiredAmount: requiredAmount.toString(),
+                    needsApproval: actuallyNeedsApproval,
+                    hookNeedsApproval: needsApproval,
+                });
+                
+                if (actuallyNeedsApproval) {
                     console.log('📝 Approval needed, requesting approval');
                     setStep('approving');
-                    approve();
+                    console.log('📤 Calling approveAsync() function...');
+                    
+                    // Use approveAsync for better control and error handling
+                    approveAsync()
+                        .then((hash) => {
+                            console.log('✅ Approval transaction submitted:', hash);
+                            console.log('⏳ Waiting for approval confirmation...');
+                            // The useEffect below will handle proceeding after confirmation
+                        })
+                        .catch((error) => {
+                            console.error('❌ Approval failed:', error);
+                            setError(error.message || 'Failed to approve USDC');
+                            setStep('idle');
+                        });
                 } else {
                     console.log('✅ Already approved, proceeding to create game');
                     proceedToCreateGame();
                 }
+            }).catch((error) => {
+                console.error('❌ Error refetching allowance:', error);
+                // If we can't check allowance, assume we need approval
+                console.log('⚠️ Assuming approval is needed due to error');
+                setStep('approving');
+                
+                approveAsync()
+                    .then((hash) => {
+                        console.log('✅ Approval transaction submitted:', hash);
+                    })
+                    .catch((approvalError) => {
+                        console.error('❌ Approval failed:', approvalError);
+                        setError(approvalError.message || 'Failed to approve USDC');
+                        setStep('idle');
+                    });
             });
         }
-    }, [backendGameId, stakeAmount, step, needsApproval, approve, refetchAllowance, proceedToCreateGame]);
+    }, [backendGameId, stakeAmount, step, needsApproval, approveAsync, refetchAllowance, proceedToCreateGame]);
 
     // Auto-proceed after approval
     useEffect(() => {
