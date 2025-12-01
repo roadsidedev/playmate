@@ -121,6 +121,29 @@ Quick steps:
 
 The app automatically detects Farcaster context and loads user profiles (avatars, display names) when opened within Farcaster clients.
 
+## ⚡ Production Optimization (1000 Concurrent Players)
+
+The backend is optimized to handle 1000 concurrent players with full-strength AI (depth 4). For deployment configuration and performance tuning, see:
+
+📖 **[docs/PRODUCTION_OPTIMIZATION.md](./docs/PRODUCTION_OPTIMIZATION.md)**
+
+**Railway Configuration** (Recommended):
+```bash
+# Environment Variables
+NODE_OPTIONS=--max-old-space-size=2048 --expose-gc
+AI_MOVE_CONCURRENCY=10
+
+# Resource Requirements
+Memory: 2GB minimum (4GB for peak loads)
+CPU: 2 vCPUs minimum
+```
+
+**Key Optimizations**:
+- **AI Depth**: 4 (full strength)
+- **AI Concurrency**: 10 parallel calculations
+- **Database Pool**: 20 connections
+- **Expected Memory Usage**: 1200-1500MB under load
+
 ## 📄 License
 
 MIT

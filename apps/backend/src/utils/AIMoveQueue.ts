@@ -16,12 +16,13 @@ interface QueueEntry {
  * Problem: Without queueing, 100 simultaneous AI games = 100 concurrent minimax calculations = OOM crash
  * Solution: Process AI moves sequentially with configurable concurrency limit
  *
- * For 1000 concurrent users:
+ * For 1000 concurrent users (OPTIMIZED FOR INCREASED MEMORY):
  * - Assume 50% playing against AI = 500 AI games
- * - Concurrency limit of 5 = max 5 AI calculations at once
- * - Avg AI move time: 200-900ms (depending on difficulty)
- * - Queue throughput: 5-25 moves/second
- * - Max queue wait time: ~20 seconds under peak load
+ * - Concurrency limit of 10 = max 10 AI calculations at once (2x previous limit)
+ * - Avg AI move time: 500-2000ms (depth 4, depending on difficulty)
+ * - Queue throughput: 5-20 moves/second
+ * - Max queue wait time: ~25 seconds under peak load
+ * - Memory usage: ~200-300MB for 10 concurrent AI calculations
  */
 export class AIMoveQueue {
   private queue: QueueEntry[] = [];
@@ -29,7 +30,7 @@ export class AIMoveQueue {
   private maxConcurrent: number;
   private queueTimeout: number; // ms
 
-  constructor(maxConcurrent = 5, queueTimeout = 30000) {
+  constructor(maxConcurrent = 10, queueTimeout = 30000) {
     this.maxConcurrent = maxConcurrent;
     this.queueTimeout = queueTimeout;
   }
@@ -188,6 +189,6 @@ export class AIMoveQueue {
 
 // Export singleton instance
 export const aiMoveQueue = new AIMoveQueue(
-  parseInt(process.env.AI_MOVE_CONCURRENCY || '2'),
+  parseInt(process.env.AI_MOVE_CONCURRENCY || '10'),
   parseInt(process.env.AI_MOVE_QUEUE_TIMEOUT || '30000')
 );

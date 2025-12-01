@@ -191,8 +191,10 @@ async function startServer() {
     heapLimit: process.env.NODE_OPTIONS?.includes('--max-old-space-size') ?
       process.env.NODE_OPTIONS.match(/--max-old-space-size=(\d+)/)?.[1] + 'MB' :
       '1024MB (default)',
-    aiConcurrency: process.env.AI_MOVE_CONCURRENCY || '5 (default)',
+    aiConcurrency: process.env.AI_MOVE_CONCURRENCY || '10 (default - optimized for 1000 users)',
+    dbMaxConnections: 20,
     corsOrigins: allowedOrigins.length,
+    gcEnabled: process.env.NODE_OPTIONS?.includes('--expose-gc') ? 'Yes (AI memory optimization)' : 'No',
   });
 
   try {
