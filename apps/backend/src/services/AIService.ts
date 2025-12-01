@@ -133,8 +133,8 @@ export class AIService {
     moves: Move[],
     aiColor: PlayerColor
   ): Move {
-    const MAX_DEPTH = 3; // DOWNGRADED: Depth 3 for stability
-    const TIME_LIMIT_MS = 1500; // Reduced time limit
+    const MAX_DEPTH = 4; // RESTORED: Depth 4 for full AI strength
+    const TIME_LIMIT_MS = 2000; // Increased for depth 4 calculations
     const startTime = Date.now();
 
     let bestMove = moves[0];
@@ -651,7 +651,7 @@ export class ChessAIService {
     moves: ChessMove[],
     aiColor: PlayerColor
   ): ChessMove {
-    const depth = 3; // DOWNGRADED: Depth 3 for stability
+    const depth = 4; // RESTORED: Depth 4 for full AI strength
     let bestMove = moves[0];
     let bestScore = -Infinity;
     let alpha = -Infinity;

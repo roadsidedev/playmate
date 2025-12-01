@@ -16,13 +16,13 @@ const RECONNECTION_DELAY_MS = 2000;
 const HEALTH_CHECK_INTERVAL_MS = 30000; // Check every 30 seconds
 
 // Configure postgres client with connection pooling
-// MEMORY OPTIMIZED: Reduced connection pool to prevent memory exhaustion
-// Each connection uses ~10MB, so 50 connections = 500MB just for the pool!
+// OPTIMIZED FOR 1000 CONCURRENT USERS: Balanced pool size for high throughput
+// Each connection uses ~10MB, so 20 connections = 200MB (reasonable with increased memory)
 const queryClient = postgres(process.env.DATABASE_URL, {
-  max: 10,                           // CRITICAL FIX: Reduced from 50 to 10 (saves ~400MB!)
-  idle_timeout: 60,                  // Reduced from 120s to 60s - faster cleanup
-  connect_timeout: 10,               // Reduced from 30s to 10s - fail faster
-  max_lifetime: 60 * 15,             // Reduced from 30min to 15min - prevent stale connections
+  max: 20,                           // OPTIMIZED: 20 connections for 1000 concurrent users
+  idle_timeout: 60,                  // 60s - faster cleanup of idle connections
+  connect_timeout: 10,               // 10s - fail faster for better error handling
+  max_lifetime: 60 * 20,             // 20min - prevent stale connections while allowing reuse
 
   // Connection health and monitoring
   fetch_types: false,                // Disable automatic type fetching for performance
