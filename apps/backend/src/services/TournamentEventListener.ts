@@ -9,7 +9,7 @@ const TOURNAMENT_FACTORY_ADDRESS = process.env.TOURNAMENT_FACTORY_ADDRESS as `0x
 
 export class TournamentEventListener {
     private publicClient: any;
-    private tournamentManager: TournamentManagerService;
+    private tournamentManager: TournamentManagerService | null = null;
     private isRunning: boolean = false;
 
     constructor() {
@@ -50,6 +50,10 @@ export class TournamentEventListener {
 
     private async handleTournamentCreated(log: any) {
         try {
+            if (!this.tournamentManager) {
+                logger.warn("TournamentManager not initialized, skipping sync");
+                return;
+            }
             const { tournamentId, tournamentAddress, vaultAddress, tournamentType, creator } = log.args;
             logger.info(`Detected new tournament: ID=${tournamentId}, Addr=${tournamentAddress}`);
 

@@ -110,7 +110,7 @@ export function setupTournamentSocketHandlers(io: Server) {
                 if (!result.success) {
                     socket.emit("tournament_invalid_move", {
                         matchId: data.matchId,
-                        reason: result.error,
+                        reason: result.error || "Unknown error",
                     });
                     return;
                 }

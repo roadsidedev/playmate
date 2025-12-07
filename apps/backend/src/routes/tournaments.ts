@@ -1,4 +1,4 @@
-import { Router, type Request, type Response, NextFunction } from "express";
+import { Router, type Request, type Response, NextFunction, type Router as ExpressRouter } from "express";
 import { TournamentManagerService } from "../services/TournamentManagerService";
 import { TournamentGameEngine } from "../services/TournamentGameEngine";
 import { TournamentResultValidator } from "../services/TournamentResultValidator";
@@ -6,8 +6,9 @@ import { AppError } from "../middleware/errorHandler";
 import { logger } from "../utils/logger";
 import { db, tournament_players, tournament_matches, tournaments } from "../db";
 import { eq, and, desc } from "drizzle-orm";
+import { PlayerColor } from "@onchain-checkers/shared-types";
 
-export const tournamentRouter = Router();
+export const tournamentRouter: ExpressRouter = Router();
 
 // Initialize services
 const tournamentManager = new TournamentManagerService();
@@ -113,24 +114,31 @@ tournamentRouter.get("/:id/matches", async (req: Request, res: Response, next: N
         const { id } = req.params;
         const { round } = req.query;
 
-        let query = db
-            .select()
-            .from(tournament_matches)
-            .where(eq(tournament_matches.tournament_id, id));
-
+        let matches;
         if (round) {
-            query = query.where(
-                and(
-                    eq(tournament_matches.tournament_id, id),
-                    eq(tournament_matches.round, parseInt(round as string))
+            matches = await db
+                .select()
+                .from(tournament_matches)
+                .where(
+                    and(
+                        eq(tournament_matches.tournament_id, id),
+                        eq(tournament_matches.round, parseInt(round as string))
+                    )
                 )
-            );
+                .orderBy(
+                    tournament_matches.round,
+                    tournament_matches.match_index
+                );
+        } else {
+            matches = await db
+                .select()
+                .from(tournament_matches)
+                .where(eq(tournament_matches.tournament_id, id))
+                .orderBy(
+                    tournament_matches.round,
+                    tournament_matches.match_index
+                );
         }
-
-        const matches = await query.orderBy(
-            tournament_matches.round,
-            tournament_matches.match_index
-        );
 
         res.json({
             success: true,
@@ -375,7 +383,7 @@ tournamentRouter.post("/matches/:matchId/report-result", async (req: Request, re
         const validation = await resultValidator.validateAndGenerateProof(
             matchId,
             moveLog,
-            result === "player_a_wins" ? "red" : result === "player_b_wins" ? "black" : null,
+            result === "player_a_wins" ? PlayerColor.RED : result === "player_b_wins" ? PlayerColor.BLACK : null,
             resultType
         );
 
