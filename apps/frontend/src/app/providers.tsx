@@ -8,7 +8,7 @@ import { ThemeProvider } from "@/lib/ThemeContext";
 import { useSocket } from "@/lib/useSocket";
 import { BackgroundMusic } from "@/components/BackgroundMusic";
 import { useFarcasterContext } from "@/lib/farcaster";
-import { PrivyProvider } from "@privy-io/react-auth";
+import { PrivyProvider } from "@/lib/privyClient";
 import { base, baseSepolia } from "wagmi/chains";
 
 // Determine the chain based on environment
@@ -210,12 +210,11 @@ export function Providers({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <PrivyProvider
-      appId={process.env.NEXT_PUBLIC_PRIVY_APP_ID || ""}
-      config={{
-        // Appearance
-        appearance: {
-          theme: "dark",
+      <PrivyProvider
+          config={{
+              // Appearance
+              appearance: {
+
           accentColor: "#6366f1",
           logo: "/logo.png",
         },

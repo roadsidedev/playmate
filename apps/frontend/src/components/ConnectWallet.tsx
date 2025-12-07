@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useConnect, useAccount } from "wagmi";
-import { usePrivy } from "@privy-io/react-auth";
+import { usePrivy } from "@/lib/privyClient";
 import { AlertCircle, Mail, Chrome, Twitter, MessageCircle, User, Wallet } from "lucide-react";
 
 import { Button } from "@/components/ui/button";

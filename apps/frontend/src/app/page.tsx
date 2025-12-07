@@ -87,7 +87,6 @@ import {
   User,
   Wallet,
 } from "lucide-react";
-import { usePrivy } from "@privy-io/react-auth";
 
 type View = "play" | "tournaments" | "practice" | "live" | "account" | "game";
 type LobbyView = Exclude<View, "game">;
