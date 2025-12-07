@@ -17,5 +17,10 @@
     "node_modules",
     "dist",
     "**/*.test.ts"
+  ],
+  "references": [
+    { "path": "../../packages/chess-engine" },
+    { "path": "../../packages/game-engine" },
+    { "path": "../../packages/shared-types" }
   ]
 }
