@@ -297,59 +297,61 @@ export interface SessionPayload {
 }
 
 export interface ServerToClientEvents {
-  game_created: (game: Game) => void;
-  game_matched: (game: Game) => void;
-  game_started: (game: Game) => void;
-  game_joined: (game: Game) => void;
-  game_updated: (game: Game) => void;
-  move_made: (move: MoveData) => void;
-  invalid_move: (reason: string) => void;
-  game_ended: (game: Game) => void;
-  game_paused: (game: Game) => void;
-  game_resumed: (game: Game) => void;
-  draw_offered: (data: { game_id: string; offered_by: string }) => void;
-  draw_accepted: (game: Game) => void;
-  draw_declined: (data: { game_id: string }) => void;
-  rematch_requested: (data: { game_id: string; requested_by: string; rule_type: RuleType; stake: string }) => void;
-  rematch_accepted: (game: Game) => void;
-  rematch_declined: (data: { game_id: string }) => void;
-  active_games_snapshot: (payload: { games: Game[] }) => void;
-  player_disconnected: (playerId: string) => void;
-  player_reconnected: (playerId: string) => void;
-  chat_message: (message: { id: string; sender_id: string; sender_name: string; message: string; timestamp: number }) => void;
-  session: (session: SessionPayload) => void;
-  error: (error: ErrorResponse) => void;
-  game_settled_automatically: (data: { success: boolean; txHash?: string; error?: string }) => void;
-  // Tournament events
-  tournament_move_made: (data: { matchId: string; move: ChessMove; playerColor: PlayerColor; gameState: any }) => void;
-  tournament_invalid_move: (data: { matchId: string; reason: string }) => void;
-  tournament_match_completed: (data: { matchId: string; winner: PlayerColor }) => void;
-  tournament_match_timeout: (data: { matchId: string; timedOutPlayer: PlayerColor; winner: PlayerColor }) => void;
+   game_created: (game: Game) => void;
+   game_matched: (game: Game) => void;
+   game_started: (game: Game) => void;
+   game_joined: (game: Game) => void;
+   game_updated: (game: Game) => void;
+   move_made: (move: MoveData) => void;
+   invalid_move: (reason: string) => void;
+   game_ended: (game: Game) => void;
+   game_paused: (game: Game) => void;
+   game_resumed: (game: Game) => void;
+   draw_offered: (data: { game_id: string; offered_by: string }) => void;
+   draw_accepted: (game: Game) => void;
+   draw_declined: (data: { game_id: string }) => void;
+   rematch_requested: (data: { game_id: string; requested_by: string; rule_type: RuleType; stake: string }) => void;
+   rematch_accepted: (game: Game) => void;
+   rematch_declined: (data: { game_id: string }) => void;
+   active_games_snapshot: (payload: { games: Game[] }) => void;
+   player_disconnected: (playerId: string) => void;
+   player_reconnected: (playerId: string) => void;
+   chat_message: (message: { id: string; sender_id: string; sender_name: string; message: string; timestamp: number }) => void;
+   session: (session: SessionPayload) => void;
+   error: (error: ErrorResponse) => void;
+   game_settled_automatically: (data: { success: boolean; txHash?: string; error?: string }) => void;
+   // Tournament events
+   tournament_move_made: (data: { matchId: string; move: ChessMove; playerColor: PlayerColor; gameState: any }) => void;
+   tournament_invalid_move: (data: { matchId: string; reason: string }) => void;
+   tournament_match_completed: (data: { matchId: string; winner: PlayerColor }) => void;
+   tournament_match_timeout: (data: { matchId: string; timedOutPlayer: PlayerColor; winner: PlayerColor }) => void;
+   tournament_match_timer_update: (data: { matchId: string; timeRemainingMs: number }) => void;
 }
 
 export interface ClientToServerEvents {
-  create_game: (data: CreateGameRequest, callback?: (response: { success: boolean; data?: Game; error?: string }) => void) => void;
-  join_game: (data: JoinGameRequest) => void;
-  make_move: (data: { game_id: string; move: Move }) => void;
-  pause_game: (data: { game_id: string }) => void;
-  resume_game: (data: { game_id: string }) => void;
-  offer_draw: (data: { game_id: string }) => void;
-  accept_draw: (data: { game_id: string }) => void;
-  decline_draw: (data: { game_id: string }) => void;
-  request_rematch: (data: { game_id: string }) => void;
-  accept_rematch: (data: { game_id: string }) => void;
-  decline_rematch: (data: { game_id: string }) => void;
-  leave_game: (data: { game_id: string }) => void;
-  forfeit_game: (data: { game_id: string }) => void;
-  chat_message: (data: { game_id: string; message: string }) => void;
-  game_created_on_chain: (data: { game_id: string; tx_hash: string; contract_game_id: string }) => void;
-  game_joined_on_chain: (data: { game_id: string; tx_hash: string; contract_game_id: string }) => void;
-  // Tournament events
-  join_tournament: (data: { tournamentId: string }) => void;
-  leave_tournament: (data: { tournamentId: string }) => void;
-  join_tournament_match: (data: { matchId: string }) => void;
-  leave_tournament_match: (data: { matchId: string }) => void;
-  tournament_make_move: (data: { matchId: string; move: ChessMove }) => void;
+   create_game: (data: CreateGameRequest, callback?: (response: { success: boolean; data?: Game; error?: string }) => void) => void;
+   join_game: (data: JoinGameRequest) => void;
+   make_move: (data: { game_id: string; move: Move }) => void;
+   pause_game: (data: { game_id: string }) => void;
+   resume_game: (data: { game_id: string }) => void;
+   offer_draw: (data: { game_id: string }) => void;
+   accept_draw: (data: { game_id: string }) => void;
+   decline_draw: (data: { game_id: string }) => void;
+   request_rematch: (data: { game_id: string }) => void;
+   accept_rematch: (data: { game_id: string }) => void;
+   decline_rematch: (data: { game_id: string }) => void;
+   leave_game: (data: { game_id: string }) => void;
+   forfeit_game: (data: { game_id: string }) => void;
+   chat_message: (data: { game_id: string; message: string }) => void;
+   game_created_on_chain: (data: { game_id: string; tx_hash: string; contract_game_id: string }) => void;
+   game_joined_on_chain: (data: { game_id: string; tx_hash: string; contract_game_id: string }) => void;
+   // Tournament events
+   join_tournament: (data: { tournamentId: string }) => void;
+   leave_tournament: (data: { tournamentId: string }) => void;
+   join_tournament_match: (data: { matchId: string }) => void;
+   leave_tournament_match: (data: { matchId: string }) => void;
+   tournament_make_move: (data: { matchId: string; move: ChessMove }) => void;
+   request_match_timer: (data: { matchId: string }) => void;
 }
 
 // API Response Types

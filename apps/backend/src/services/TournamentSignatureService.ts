@@ -104,7 +104,7 @@ export class TournamentSignatureService {
         this.publicClient = createPublicClient({
             chain: baseSepolia,
             transport: http(rpcUrl),
-        });
+        }) as any;
 
         logger.info(`Tournament signature service initialized`);
         logger.info(`Pairing submitter: ${this.pairingWallet.address}`);

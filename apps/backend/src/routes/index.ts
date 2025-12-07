@@ -5,15 +5,15 @@ import { SignatureService } from "../services/SignatureService";
 import { GameService } from "../services/GameService";
 import { AppError } from "../middleware/errorHandler";
 import { logger } from "../utils/logger";
-import { tournamentRouter } from "./tournaments";
+// import { tournamentRouter } from "./tournaments";
 
 export const apiRouter: ExpressRouter = Router();
 
 const signatureService = new SignatureService();
 const gameService = new GameService();
 
-// Mount tournament routes
-apiRouter.use("/tournaments", tournamentRouter);
+// Mount tournament routes (disabled until tournament feature is fully implemented)
+// apiRouter.use("/tournaments", tournamentRouter);
 
 // Helper function to convert bigints to strings for JSON serialization
 function serializeBigInts(obj: any): any {

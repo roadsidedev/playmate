@@ -4,6 +4,7 @@ import type {
     ChessMove,
     PlayerColor,
 } from "@onchain-checkers/shared-types";
+import { PlayerColor as PlayerColorEnum } from "@onchain-checkers/shared-types";
 import { createLogger } from "../utils/logger";
 import { db } from "../db";
 import { tournament_matches, tournament_evidence } from "../db/schema";
@@ -147,7 +148,7 @@ export class TournamentGameEngine {
 
         // Update game state
         gameState.boardState = moveResult.newBoardState;
-        gameState.currentTurn = playerColor === "red" ? "black" : "red";
+        gameState.currentTurn = playerColor === PlayerColorEnum.RED ? PlayerColorEnum.BLACK : PlayerColorEnum.RED;
 
         // Log the move
         const moveLogEntry: TournamentMoveLog = {
@@ -198,7 +199,7 @@ export class TournamentGameEngine {
 
             // Mark game as over - opponent wins
             gameState.isGameOver = true;
-            gameState.winner = gameState.currentTurn === "red" ? "black" : "red";
+            gameState.winner = gameState.currentTurn === PlayerColorEnum.RED ? PlayerColorEnum.BLACK : PlayerColorEnum.RED;
 
             return proof;
         }

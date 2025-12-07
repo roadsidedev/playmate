@@ -20,7 +20,7 @@ import {
 import { SwissPairingEngine, type Player, type Pairing } from "./SwissPairingEngine";
 import { TournamentSignatureService } from "./TournamentSignatureService";
 import { createLogger } from "../utils/logger";
-import { CreateTournamentParams, TournamentType, RegistrationMode } from "@catalyxt/shared-types";
+import { CreateTournamentParams, TournamentType, RegistrationMode } from "@onchain-checkers/shared-types";
 
 const logger = createLogger("TournamentManagerService");
 
@@ -127,6 +127,13 @@ export class TournamentManagerService {
             logger.error("Error creating tournament config:", error);
             throw new Error("Failed to create tournament config");
         }
+    }
+
+    /**
+     * Create a new tournament (stub implementation)
+     */
+    async createTournament(params: CreateTournamentParams, creatorId: string): Promise<Tournament> {
+        throw new Error("Tournament creation not yet implemented. Use createTournamentConfig instead.");
     }
 
     /**
@@ -278,21 +285,28 @@ export class TournamentManagerService {
      * List tournaments with filters
      */
     async listTournaments(
-        status?: string,
-        limit: number = 20,
-        offset: number = 0
+       status?: string,
+       limit: number = 20,
+       offset: number = 0
     ): Promise<TournamentWithPlayers[]> {
-        try {
-            let query = db.select().from(tournaments);
-
-            if (status) {
-                query = query.where(eq(tournaments.status, status as any));
-            }
-
-            const tournamentList = await query
-                .orderBy(desc(tournaments.created_at))
-                .limit(limit)
-                .offset(offset);
+       try {
+           let tournamentList;
+           if (status) {
+               tournamentList = await db
+                   .select()
+                   .from(tournaments)
+                   .where(eq(tournaments.status, status as any))
+                   .orderBy(desc(tournaments.created_at))
+                   .limit(limit)
+                   .offset(offset);
+           } else {
+               tournamentList = await db
+                   .select()
+                   .from(tournaments)
+                   .orderBy(desc(tournaments.created_at))
+                   .limit(limit)
+                   .offset(offset);
+           }
 
             // Get player counts for each tournament
             const tournamentsWithCounts = await Promise.all(
@@ -891,6 +905,7 @@ export class TournamentManagerService {
                 .orderBy(tournament_matches.match_index);
 
             // Import dynamically to avoid issues if package is missing
+            // @ts-ignore - merkletreejs is optional, dynamically imported
             const { MerkleTree } = await import("merkletreejs");
             const { ethers } = await import("ethers");
 
