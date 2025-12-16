@@ -2,6 +2,8 @@
 
 import React, { Component, ReactNode } from "react";
 
+import { Button } from "@/components/ui/button";
+
 interface Props {
   children: ReactNode;
   fallback?: ReactNode;
@@ -127,30 +129,9 @@ export class ErrorBoundary extends Component<Props, State> {
               </details>
             )}
 
-            <button
-              onClick={this.handleReset}
-              style={{
-                padding: "12px 24px",
-                fontSize: "16px",
-                fontWeight: "600",
-                color: "white",
-                background: "#3b82f6",
-                border: "none",
-                borderRadius: "8px",
-                cursor: "pointer",
-                transition: "all 0.2s",
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.background = "#2563eb";
-                e.currentTarget.style.transform = "translateY(-2px)";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.background = "#3b82f6";
-                e.currentTarget.style.transform = "translateY(0)";
-              }}
-            >
+            <Button onClick={this.handleReset} size="lg" className="w-full sm:w-auto">
               Try Again
-            </button>
+            </Button>
 
             <div style={{ marginTop: "16px", fontSize: "14px", opacity: 0.6 }}>
               or{" "}

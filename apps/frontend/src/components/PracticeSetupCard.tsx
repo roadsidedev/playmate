@@ -122,36 +122,42 @@ export function PracticeSetupCard({ game, onGameChange, onGameCreated }: Practic
 
           <div className="glass-container">
             <div className="grid grid-cols-2 gap-1">
-              <button
+              <Button
                 type="button"
+                variant="ghost"
                 onClick={() => onGameChange("checkers")}
                 className={cn(
-                  "relative inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition-all duration-300",
-                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent",
+                  "h-auto relative inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition-all duration-300 hover:bg-transparent",
+                  "focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent",
                   game === "checkers"
                     ? "glass-selected bg-gradient-to-br from-white/20 to-white/10 text-white shadow-[0_8px_32px_rgba(0,0,0,0.15)] scale-[1.02] border border-white/30"
                     : "glass-neutral text-[color:var(--text-secondary)] hover:text-[color:var(--text-primary)] hover:scale-[1.02] border border-white/10"
                 )}
                 aria-pressed={game === "checkers"}
               >
-                <span aria-hidden className="text-lg">⚫</span>
+                <span aria-hidden className="text-lg">
+                  ⚫
+                </span>
                 <span>Checkers</span>
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                variant="ghost"
                 onClick={() => onGameChange("chess")}
                 className={cn(
-                  "relative inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition-all duration-300",
-                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent",
+                  "h-auto relative inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition-all duration-300 hover:bg-transparent",
+                  "focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent",
                   game === "chess"
                     ? "glass-selected bg-gradient-to-br from-white/20 to-white/10 text-white shadow-[0_8px_32px_rgba(0,0,0,0.15)] scale-[1.02] border border-white/30"
                     : "glass-neutral text-[color:var(--text-secondary)] hover:text-[color:var(--text-primary)] hover:scale-[1.02] border border-white/10"
                 )}
                 aria-pressed={game === "chess"}
               >
-                <span aria-hidden className="text-lg">♟️</span>
+                <span aria-hidden className="text-lg">
+                  ♟️
+                </span>
                 <span>Chess</span>
-              </button>
+              </Button>
             </div>
           </div>
         </CardHeader>
@@ -210,26 +216,27 @@ export function PracticeSetupCard({ game, onGameChange, onGameCreated }: Practic
                 {DIFFICULTY_OPTIONS.map((option) => {
                   const isSelected = option.value === difficulty;
                   return (
-                    <button
+                    <Button
                       key={option.value}
                       type="button"
+                      variant="ghost"
                       onClick={() => setDifficulty(option.value)}
                       className={cn(
-                        "relative inline-flex items-center justify-center rounded-xl px-4 py-3 text-sm font-semibold transition-all duration-300",
-                        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent",
+                        "h-auto relative inline-flex items-center justify-center rounded-xl px-4 py-3 text-sm font-semibold transition-all duration-300 hover:bg-transparent",
+                        "focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent",
                         isSelected
                           ? option.value === AIDifficulty.HARD
                             ? "glass-red text-white scale-[1.02] border border-red-400/30"
                             : option.value === AIDifficulty.EASY
-                            ? "glass-green text-white scale-[1.02] border border-green-400/30"
-                            : "glass-selected bg-gradient-to-br from-orange-400/20 to-orange-500/20 text-white scale-[1.02] border border-orange-400/30"
+                              ? "glass-green text-white scale-[1.02] border border-green-400/30"
+                              : "glass-selected bg-gradient-to-br from-orange-400/20 to-orange-500/20 text-white scale-[1.02] border border-orange-400/30"
                           : "glass-neutral text-[color:var(--text-secondary)] hover:text-[color:var(--text-primary)] hover:scale-[1.02] border border-white/10"
                       )}
                       aria-pressed={isSelected}
                     >
                       <span className="mr-1 text-xs">{option.icon}</span>
                       {option.label}
-                    </button>
+                    </Button>
                   );
                 })}
               </div>

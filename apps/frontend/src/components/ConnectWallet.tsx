@@ -67,12 +67,15 @@ export function ConnectWallet() {
           {isConnecting ? "Connecting..." : "Connect Wallet"}
         </Button>
 
-        <button
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
           onClick={() => setShowWalletConnect(false)}
-          className="text-sm text-[color:var(--text-accent)] hover:underline"
+          className="h-auto p-0 text-sm text-[color:var(--text-accent)] hover:bg-transparent hover:underline"
         >
           ← Back to all login options
-        </button>
+        </Button>
 
         {error && (
           <div className="flex items-center justify-center gap-2 rounded-xl border border-[color:var(--error)]/50 bg-[color:var(--error)]/12 px-4 py-2 text-sm text-[color:var(--error)]">
@@ -129,13 +132,15 @@ export function ConnectWallet() {
       </div>
 
       {/* Direct Wallet Connect */}
-      <button
+      <Button
+        type="button"
+        variant="outline"
         onClick={() => setShowWalletConnect(true)}
-        className="flex w-full items-center justify-center gap-2 rounded-xl border border-[color:var(--card-border)] bg-[color:var(--surface-muted)] px-4 py-3 text-sm font-medium text-[color:var(--text-secondary)] transition-colors hover:bg-[color:var(--surface-elevated)] hover:text-[color:var(--text-primary)]"
+        className="h-auto w-full gap-2 rounded-xl border border-[color:var(--card-border)] bg-[color:var(--surface-muted)] px-4 py-3 text-sm font-medium text-[color:var(--text-secondary)] transition-colors hover:bg-[color:var(--surface-elevated)] hover:text-[color:var(--text-primary)]"
       >
         <Wallet className="h-4 w-4" />
         Connect Wallet Directly
-      </button>
+      </Button>
 
       {error && (
         <div className="flex items-center justify-center gap-2 rounded-xl border border-[color:var(--error)]/50 bg-[color:var(--error)]/12 px-4 py-2 text-sm text-[color:var(--error)]">
@@ -164,12 +169,15 @@ function SocialButton({
   disabled?: boolean;
 }) {
   return (
-    <button
+    <Button
+      type="button"
+      variant="outline"
+      size="icon"
       onClick={onClick}
       disabled={disabled}
       title={`Login with ${label}`}
       className={cn(
-        "flex h-12 w-12 items-center justify-center rounded-xl border transition-all",
+        "h-12 w-12 rounded-xl transition-all",
         "border-[color:var(--card-border)] bg-[color:var(--surface-muted)]",
         "text-[color:var(--text-secondary)] hover:bg-[color:var(--surface-elevated)] hover:text-[color:var(--text-primary)]",
         "hover:scale-105 hover:shadow-soft",
@@ -177,6 +185,7 @@ function SocialButton({
       )}
     >
       {icon}
-    </button>
+      <span className="sr-only">Login with {label}</span>
+    </Button>
   );
 }

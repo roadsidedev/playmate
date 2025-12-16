@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { PerformanceStats } from "./account/PerformanceStats";
 import { PlayHistory } from "./account/PlayHistory";
@@ -83,9 +84,11 @@ export function AccountPage() {
                 return (
                     <Card key={section.id} className="overflow-hidden">
                         {/* Section Header - Always visible */}
-                        <button
+                        <Button
+                            type="button"
+                            variant="ghost"
                             onClick={() => toggleSection(section.id)}
-                            className="w-full flex items-center justify-between p-4 sm:p-5 hover:bg-[color:var(--surface-muted)]/30 transition-colors"
+                            className="h-auto w-full justify-between p-4 sm:p-5 hover:bg-[color:var(--surface-muted)]/30"
                         >
                             <div className="flex items-center gap-3">
                                 <div className="w-10 h-10 rounded-xl bg-[color:var(--surface-muted)] flex items-center justify-center">
@@ -106,7 +109,7 @@ export function AccountPage() {
                                     isExpanded && "rotate-180"
                                 )}
                             />
-                        </button>
+                        </Button>
 
                         {/* Section Content - Collapsible */}
                         <div className={cn(

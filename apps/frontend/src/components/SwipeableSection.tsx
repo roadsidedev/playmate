@@ -117,16 +117,22 @@ export function SwipeableSection({
         aria-label="Section navigation"
       >
         {sections.map((_, index) => (
-          <button
+          <Button
             key={index}
+            type="button"
+            variant="ghost"
+            size="icon"
             onClick={() => scrollTo(index)}
-            className={`h-2 rounded-full transition-all ${
+            className={cn(
+              "h-2 rounded-full p-0 transition-all hover:bg-white/40",
               index === selectedIndex ? "w-8 bg-white" : "w-2 bg-white/30"
-            }`}
+            )}
             aria-label={`Go to ${sectionLabels[index]}`}
             aria-selected={index === selectedIndex}
             role="tab"
-          />
+          >
+            <span className="sr-only">Go to {sectionLabels[index]}</span>
+          </Button>
         ))}
       </div>
     </div>
