@@ -80,9 +80,11 @@ export function Settings() {
                 )}
 
                 {/* Sound Toggle */}
-                <button
+                <Button
+                    type="button"
+                    variant="ghost"
                     onClick={() => setSoundEnabled(!soundEnabled)}
-                    className="w-full flex items-center justify-between p-4 rounded-xl hover:bg-[color:var(--surface-muted)]/50 transition-colors"
+                    className="h-auto w-full justify-between rounded-xl p-4 hover:bg-[color:var(--surface-muted)]/50"
                 >
                     <div className="flex items-center gap-3">
                         {soundEnabled ? (
@@ -95,21 +97,27 @@ export function Settings() {
                             <p className="text-xs text-[color:var(--text-muted)]">Game sounds and music</p>
                         </div>
                     </div>
-                    <div className={cn(
-                        "w-11 h-6 rounded-full transition-colors relative",
-                        soundEnabled ? "bg-[color:var(--text-accent)]" : "bg-[color:var(--surface-muted)]"
-                    )}>
-                        <div className={cn(
-                            "absolute w-5 h-5 bg-white rounded-full top-0.5 transition-transform shadow",
-                            soundEnabled ? "translate-x-5" : "translate-x-0.5"
-                        )} />
+                    <div
+                        className={cn(
+                            "w-11 h-6 rounded-full transition-colors relative",
+                            soundEnabled ? "bg-[color:var(--text-accent)]" : "bg-[color:var(--surface-muted)]"
+                        )}
+                    >
+                        <div
+                            className={cn(
+                                "absolute w-5 h-5 bg-white rounded-full top-0.5 transition-transform shadow",
+                                soundEnabled ? "translate-x-5" : "translate-x-0.5"
+                            )}
+                        />
                     </div>
-                </button>
+                </Button>
 
                 {/* Notifications Toggle */}
-                <button
+                <Button
+                    type="button"
+                    variant="ghost"
                     onClick={() => setNotificationsEnabled(!notificationsEnabled)}
-                    className="w-full flex items-center justify-between p-4 rounded-xl hover:bg-[color:var(--surface-muted)]/50 transition-colors"
+                    className="h-auto w-full justify-between rounded-xl p-4 hover:bg-[color:var(--surface-muted)]/50"
                 >
                     <div className="flex items-center gap-3">
                         {notificationsEnabled ? (
@@ -122,21 +130,27 @@ export function Settings() {
                             <p className="text-xs text-[color:var(--text-muted)]">Game invites and updates</p>
                         </div>
                     </div>
-                    <div className={cn(
-                        "w-11 h-6 rounded-full transition-colors relative",
-                        notificationsEnabled ? "bg-[color:var(--text-accent)]" : "bg-[color:var(--surface-muted)]"
-                    )}>
-                        <div className={cn(
-                            "absolute w-5 h-5 bg-white rounded-full top-0.5 transition-transform shadow",
-                            notificationsEnabled ? "translate-x-5" : "translate-x-0.5"
-                        )} />
+                    <div
+                        className={cn(
+                            "w-11 h-6 rounded-full transition-colors relative",
+                            notificationsEnabled ? "bg-[color:var(--text-accent)]" : "bg-[color:var(--surface-muted)]"
+                        )}
+                    >
+                        <div
+                            className={cn(
+                                "absolute w-5 h-5 bg-white rounded-full top-0.5 transition-transform shadow",
+                                notificationsEnabled ? "translate-x-5" : "translate-x-0.5"
+                            )}
+                        />
                     </div>
-                </button>
+                </Button>
 
                 {/* Theme Toggle */}
-                <button
+                <Button
+                    type="button"
+                    variant="ghost"
                     onClick={toggleTheme}
-                    className="w-full flex items-center justify-between p-4 rounded-xl hover:bg-[color:var(--surface-muted)]/50 transition-colors"
+                    className="h-auto w-full justify-between rounded-xl p-4 hover:bg-[color:var(--surface-muted)]/50"
                 >
                     <div className="flex items-center gap-3">
                         {theme === "dark" ? (
@@ -152,7 +166,7 @@ export function Settings() {
                         </div>
                     </div>
                     <ChevronRight className="w-5 h-5 text-[color:var(--text-muted)]" />
-                </button>
+                </Button>
 
                 {/* Divider */}
                 <div className="my-4 border-t border-[color:var(--divider)]" />

@@ -5,6 +5,7 @@ import { useAccount } from "wagmi";
 import { usePrivy } from "@privy-io/react-auth";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import {
     Wallet,
@@ -196,12 +197,12 @@ export function WalletManagement() {
                     <div>
                         <label className="text-xs text-[color:var(--text-muted)] mb-1 block">Amount (USDC)</label>
                         <div className="relative">
-                            <input
+                            <Input
                                 type="number"
                                 value={withdrawAmount}
                                 onChange={(e) => setWithdrawAmount(e.target.value)}
                                 placeholder="0.00"
-                                className="w-full px-4 py-3 rounded-xl bg-[color:var(--surface-muted)] border border-[color:var(--card-border)] text-[color:var(--text-primary)] placeholder:text-[color:var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[color:var(--text-accent)]/50"
+                                className="h-auto w-full rounded-xl bg-[color:var(--surface-muted)] px-4 py-3 text-[color:var(--text-primary)] placeholder:text-[color:var(--text-muted)] focus-visible:ring-2 focus-visible:ring-[color:var(--text-accent)]/50"
                             />
                             <Button
                                 variant="ghost"
@@ -216,12 +217,12 @@ export function WalletManagement() {
 
                     <div>
                         <label className="text-xs text-[color:var(--text-muted)] mb-1 block">Destination Address</label>
-                        <input
+                        <Input
                             type="text"
                             value={withdrawAddress}
                             onChange={(e) => setWithdrawAddress(e.target.value)}
                             placeholder="0x..."
-                            className="w-full px-4 py-3 rounded-xl bg-[color:var(--surface-muted)] border border-[color:var(--card-border)] text-[color:var(--text-primary)] placeholder:text-[color:var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[color:var(--text-accent)]/50 font-mono text-sm"
+                            className="h-auto w-full rounded-xl bg-[color:var(--surface-muted)] px-4 py-3 font-mono text-sm text-[color:var(--text-primary)] placeholder:text-[color:var(--text-muted)] focus-visible:ring-2 focus-visible:ring-[color:var(--text-accent)]/50"
                         />
                     </div>
 

@@ -83,11 +83,14 @@ export function CarouselSection({
         aria-label="Section navigation"
       >
         {sections.map((_, index) => (
-          <button
+          <Button
             key={index}
+            type="button"
+            variant="ghost"
+            size="icon"
             onClick={() => scrollTo(index)}
             className={cn(
-              "h-2 rounded-full transition-all",
+              "h-2 rounded-full p-0 transition-all hover:bg-[color:var(--text-muted)]/30",
               index === selectedIndex
                 ? "w-8 bg-[color:var(--text-accent)]"
                 : "w-2 bg-[color:var(--text-muted)]/40"
@@ -95,7 +98,9 @@ export function CarouselSection({
             aria-label={`Go to ${sectionLabels[index]}`}
             aria-selected={index === selectedIndex}
             role="tab"
-          />
+          >
+            <span className="sr-only">Go to {sectionLabels[index]}</span>
+          </Button>
         ))}
       </div>
     </div>

@@ -63,6 +63,14 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import {
   AlertCircle,
@@ -478,34 +486,26 @@ export default function Home() {
         {currentView === "play" && (
           <div className="space-y-6">
             {/* Game Type Tabs */}
-            <div className="glass-container inline-flex items-center gap-1.5 w-full p-1">
-              <button
-                onClick={() => setPlayGameTab("checkers")}
-                className={cn(
-                  "flex-1 inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg px-6 py-3 text-sm font-semibold transition-all duration-300",
-                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent",
-                  playGameTab === "checkers"
-                    ? "glass-selected bg-gradient-to-br from-white/20 to-white/10 text-white scale-105 border border-white/30 shadow-[0_8px_32px_rgba(0,0,0,0.15)]"
-                    : "glass-neutral text-[color:var(--text-secondary)] hover:text-[color:var(--text-primary)] hover:scale-105 border border-white/10"
-                )}
-              >
-                <span className="text-lg">⚫</span>
-                <span>Play Checkers</span>
-              </button>
-              <button
-                onClick={() => setPlayGameTab("chess")}
-                className={cn(
-                  "flex-1 inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg px-6 py-3 text-sm font-semibold transition-all duration-300",
-                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent",
-                  playGameTab === "chess"
-                    ? "glass-selected bg-gradient-to-br from-white/20 to-white/10 text-white scale-105 border border-white/30 shadow-[0_8px_32px_rgba(0,0,0,0.15)]"
-                    : "glass-neutral text-[color:var(--text-secondary)] hover:text-[color:var(--text-primary)] hover:scale-105 border border-white/10"
-                )}
-              >
-                <span className="text-lg">♟️</span>
-                <span>Play Chess</span>
-              </button>
-            </div>
+            <Tabs
+              value={playGameTab}
+              onValueChange={(value) => setPlayGameTab(value as "checkers" | "chess")}
+              className="w-full"
+            >
+              <TabsList className="w-full rounded-xl p-1">
+                <TabsTrigger value="checkers" className="flex-1 rounded-lg px-6 py-3 font-semibold">
+                  <span className="text-lg" aria-hidden>
+                    ⚫
+                  </span>
+                  <span>Play Checkers</span>
+                </TabsTrigger>
+                <TabsTrigger value="chess" className="flex-1 rounded-lg px-6 py-3 font-semibold">
+                  <span className="text-lg" aria-hidden>
+                    ♟️
+                  </span>
+                  <span>Play Chess</span>
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
 
             {/* Lobby Content */}
             {playGameTab === "checkers" ? (
@@ -561,46 +561,45 @@ export default function Home() {
       </main>
 
       {/* Forfeiture Warning Dialog */}
-      {showNavigationWarning && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-[color:var(--card-border)] bg-[color:var(--card)] p-6 shadow-2xl">
-            <div className="mb-4 flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red-500/15">
-                <AlertCircle className="h-6 w-6 text-red-500" />
+      <Dialog
+        open={showNavigationWarning}
+        onOpenChange={(open) => {
+          if (!open) {
+            handleCancelNavigation();
+          }
+        }}
+      >
+        <DialogContent className="w-full max-w-md rounded-2xl border border-[color:var(--card-border)] bg-[color:var(--card)] p-6 shadow-2xl">
+          <DialogHeader className="space-y-0">
+            <div className="flex items-center gap-3">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-destructive/15">
+                <AlertCircle className="h-6 w-6 text-destructive" />
               </div>
               <div>
-                <h3 className="text-lg font-bold text-[color:var(--text-primary)]">
+                <DialogTitle className="text-lg font-bold text-[color:var(--text-primary)]">
                   Forfeit Competitive Match?
-                </h3>
-                <p className="text-sm text-[color:var(--text-muted)]">
+                </DialogTitle>
+                <DialogDescription className="text-sm text-[color:var(--text-muted)]">
                   This action cannot be undone
-                </p>
+                </DialogDescription>
               </div>
             </div>
+          </DialogHeader>
 
-            <p className="mb-6 text-sm text-[color:var(--text-secondary)]">
-              You are in an active competitive match. Leaving now will forfeit the game, your opponent will be declared the winner, and you will lose your stake.
-            </p>
+          <p className="text-sm text-[color:var(--text-secondary)]">
+            You are in an active competitive match. Leaving now will forfeit the game, your opponent will be declared the winner, and you will lose your stake.
+          </p>
 
-            <div className="flex gap-3">
-              <Button
-                variant="outline"
-                className="flex-1"
-                onClick={handleCancelNavigation}
-              >
-                Stay in Match
-              </Button>
-              <Button
-                variant="destructive"
-                className="flex-1 bg-red-500 hover:bg-red-600 text-white"
-                onClick={handleConfirmNavigationForfeit}
-              >
-                Forfeit & Leave
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+          <DialogFooter className="gap-3 sm:gap-3">
+            <Button variant="outline" className="flex-1" onClick={handleCancelNavigation}>
+              Stay in Match
+            </Button>
+            <Button variant="destructive" className="flex-1" onClick={handleConfirmNavigationForfeit}>
+              Forfeit & Leave
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <nav
         className={cn(

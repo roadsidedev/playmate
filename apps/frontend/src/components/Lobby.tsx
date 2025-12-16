@@ -359,25 +359,24 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
               {QUICK_STAKES.map((amount) => {
                 const isSelected = !isCustomStake && parseFloat(stake) === amount;
                 return (
-                  <button
+                  <Button
                     key={amount}
+                    type="button"
+                    variant="glass-circle"
+                    size="icon"
                     onClick={() => {
                       setStake(amount.toString());
                       setIsCustomStake(false);
                     }}
                     className={cn(
-                      "relative w-20 h-20 rounded-full transition-all duration-300 font-semibold text-sm flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent",
+                      "h-[85px] w-[85px] rounded-full text-sm font-semibold",
                       isSelected
                         ? "glass-circle-selected text-white scale-110 shadow-[0_8px_25px_rgba(16,185,129,0.5)]"
                         : "glass-circle text-[color:var(--text-primary)] border border-white/20"
                     )}
-                    style={{
-                      width: "85px",
-                      height: "85px",
-                    }}
                   >
                     <span className="drop-shadow-sm text-base font-bold">${amount}</span>
-                  </button>
+                  </Button>
                 );
               })}
             </div>
@@ -408,10 +407,12 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
               Matchmaking
             </label>
             <div className="glass-container flex gap-1">
-              <button
+              <Button
+                type="button"
+                variant="ghost"
                 onClick={() => setMatchmakingType(MatchmakingType.AUTO)}
                 className={cn(
-                  "flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-lg transition-all duration-300 font-semibold text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent",
+                  "h-auto flex-1 gap-2 rounded-lg px-4 py-3 text-sm font-semibold transition-all duration-300 hover:bg-transparent",
                   matchmakingType === MatchmakingType.AUTO
                     ? "glass-green text-white scale-105 border border-emerald-400/30"
                     : "glass-neutral text-[color:var(--text-secondary)] hover:text-[color:var(--text-primary)] hover:scale-105 border border-white/10"
@@ -419,11 +420,13 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
               >
                 <Users className="h-4 w-4" />
                 <span>Auto</span>
-              </button>
-              <button
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
                 onClick={() => setMatchmakingType(MatchmakingType.INVITE)}
                 className={cn(
-                  "flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-lg transition-all duration-300 font-semibold text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent",
+                  "h-auto flex-1 gap-2 rounded-lg px-4 py-3 text-sm font-semibold transition-all duration-300 hover:bg-transparent",
                   matchmakingType === MatchmakingType.INVITE
                     ? "glass-green text-white scale-105 border border-emerald-400/30"
                     : "glass-neutral text-[color:var(--text-secondary)] hover:text-[color:var(--text-primary)] hover:scale-105 border border-white/10"
@@ -431,7 +434,7 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
               >
                 <UserPlus className="h-4 w-4" />
                 <span>Invite</span>
-              </button>
+              </Button>
             </div>
           </div>
 

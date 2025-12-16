@@ -151,11 +151,13 @@ export function FreePlayLobby({ onGameCreated }: FreePlayLobbyProps) {
               {DIFFICULTY_OPTIONS.map((option) => {
                 const isSelected = option.value === difficulty;
                 return (
-                  <button
+                  <Button
                     key={option.value}
                     type="button"
+                    variant="ghost"
                     className={cn(
-                      "inline-flex flex-1 items-center justify-center rounded-full py-2 px-4 text-sm font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--surface-base)]",
+                      "h-auto inline-flex flex-1 items-center justify-center rounded-full px-4 py-2 text-sm font-semibold transition-all duration-200 hover:bg-transparent",
+                      "focus-visible:ring-2 focus-visible:ring-[color:var(--focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--surface-base)]",
                       isSelected
                         ? option.selectedClass
                         : "bg-[color:var(--surface-muted)] text-[color:var(--text-secondary)] shadow-none hover:bg-[color:var(--surface-muted)]/80"
@@ -163,7 +165,7 @@ export function FreePlayLobby({ onGameCreated }: FreePlayLobbyProps) {
                     onClick={() => setDifficulty(option.value)}
                   >
                     {option.label}
-                  </button>
+                  </Button>
                 );
               })}
             </div>

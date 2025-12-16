@@ -209,25 +209,24 @@ export function ChessLobby({ onGameCreated, onGameJoined }: ChessLobbyProps) {
               {QUICK_STAKES.map((amount) => {
                 const isSelected = !isCustomStake && parseFloat(stake) === amount;
                 return (
-                  <button
+                  <Button
                     key={amount}
+                    type="button"
+                    variant="glass-circle"
+                    size="icon"
                     onClick={() => {
                       setStake(amount.toString());
                       setIsCustomStake(false);
                     }}
                     className={cn(
-                      "relative w-20 h-20 rounded-full transition-all duration-300 font-semibold text-sm flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent",
+                      "h-[85px] w-[85px] rounded-full text-sm font-semibold",
                       isSelected
                         ? "glass-circle-selected-amber text-white scale-110 shadow-[0_8px_25px_rgba(245,158,11,0.5)]"
                         : "glass-circle text-[color:var(--text-primary)] border border-white/20"
                     )}
-                    style={{
-                      width: "85px",
-                      height: "85px",
-                    }}
                   >
                     <span className="drop-shadow-sm text-base font-bold">${amount}</span>
-                  </button>
+                  </Button>
                 );
               })}
             </div>
@@ -258,10 +257,12 @@ export function ChessLobby({ onGameCreated, onGameJoined }: ChessLobbyProps) {
               Matchmaking
             </label>
             <div className="flex gap-2 bg-[color:var(--surface-muted)]/40 p-1.5 rounded-lg">
-              <button
+              <Button
+                type="button"
+                variant="ghost"
                 onClick={() => setMatchmakingType(MatchmakingType.AUTO)}
                 className={cn(
-                  "flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-md transition-all duration-200 font-semibold text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
+                  "h-auto flex-1 gap-1.5 rounded-md px-3 py-2.5 text-sm font-semibold transition-all duration-200 hover:bg-transparent",
                   matchmakingType === MatchmakingType.AUTO
                     ? "bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-md shadow-amber-500/30 focus-visible:ring-amber-500 focus-visible:ring-offset-[color:var(--surface-base)]"
                     : "text-[color:var(--text-secondary)] hover:text-[color:var(--text-primary)] focus-visible:ring-amber-400/50 focus-visible:ring-offset-[color:var(--surface-base)]"
@@ -269,11 +270,13 @@ export function ChessLobby({ onGameCreated, onGameJoined }: ChessLobbyProps) {
               >
                 <Users className="h-4 w-4" />
                 <span>Auto</span>
-              </button>
-              <button
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
                 onClick={() => setMatchmakingType(MatchmakingType.INVITE)}
                 className={cn(
-                  "flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-md transition-all duration-200 font-semibold text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
+                  "h-auto flex-1 gap-1.5 rounded-md px-3 py-2.5 text-sm font-semibold transition-all duration-200 hover:bg-transparent",
                   matchmakingType === MatchmakingType.INVITE
                     ? "bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-md shadow-amber-500/30 focus-visible:ring-amber-500 focus-visible:ring-offset-[color:var(--surface-base)]"
                     : "text-[color:var(--text-secondary)] hover:text-[color:var(--text-primary)] focus-visible:ring-amber-400/50 focus-visible:ring-offset-[color:var(--surface-base)]"
@@ -281,7 +284,7 @@ export function ChessLobby({ onGameCreated, onGameJoined }: ChessLobbyProps) {
               >
                 <UserPlus className="h-4 w-4" />
                 <span>Invite</span>
-              </button>
+              </Button>
             </div>
           </div>
 
