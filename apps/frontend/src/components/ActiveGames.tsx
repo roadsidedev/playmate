@@ -28,12 +28,14 @@ export function ActiveGames({ onGameJoined }: ActiveGamesProps) {
   const [isLoading, setIsLoading] = useState(true);
   const checkersParentRef = useRef<HTMLDivElement>(null);
   const chessParentRef = useRef<HTMLDivElement>(null);
+  const gamesRef = useRef<Game[]>([]);
 
   const updateGames = useCallback((gamesList: Game[]) => {
     // Filter to only show live games (PLAYING or WAITING status)
     const liveGames = gamesList.filter(
       (g) => g.status === GameStatus.PLAYING || g.status === GameStatus.WAITING
     );
+    gamesRef.current = liveGames;
     setGames(liveGames);
 
     const active = liveGames.filter((g) => g.status === GameStatus.PLAYING).length;
@@ -124,10 +126,23 @@ export function ActiveGames({ onGameJoined }: ActiveGamesProps) {
       setIsLoading(false);
     };
 
+    const handleDelta = (delta: { added: Game[]; removed: string[]; updated: Game[] }) => {
+      const removedIds = new Set(delta.removed);
+      const updatedMap = new Map(delta.updated.map(g => [g.id, g]));
+      const merged = [
+        ...gamesRef.current.filter(g => !removedIds.has(g.id)).map(g => updatedMap.get(g.id) ?? g),
+        ...delta.added,
+      ];
+      updateGames(merged);
+      setIsLoading(false);
+    };
+
     currentSocket.on("active_games_snapshot", handleSnapshot);
+    currentSocket.on("active_games_delta", handleDelta);
 
     return () => {
       currentSocket.off("active_games_snapshot", handleSnapshot);
+      currentSocket.off("active_games_delta", handleDelta);
     };
   }, [isConnected, updateGames]);
 

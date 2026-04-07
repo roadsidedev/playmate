@@ -13,8 +13,8 @@ import {
     ArrowDownLeft,
     Gamepad2,
     Wallet,
-    Loader2
 } from "lucide-react";
+import { NeoSkeleton } from "@/components/ui/neo/NeoSkeleton";
 
 interface Transaction {
     id: string;
@@ -235,8 +235,10 @@ export function PlayHistory() {
                 {activeTab === "all" && (
                     <div className="divide-y-0">
                         {isLoading ? (
-                            <div className="flex items-center justify-center py-12">
-                                <Loader2 className="w-8 h-8 animate-spin text-neo-black" />
+                            <div className="divide-y-0">
+                                {[...Array(5)].map((_, i) => (
+                                    <NeoSkeleton key={i} className="h-[72px] border-b-2 border-neo-black/10" />
+                                ))}
                             </div>
                         ) : games.length === 0 && transactions.length === 0 ? (
                             <div className="text-center py-12">
@@ -257,8 +259,10 @@ export function PlayHistory() {
                 {activeTab === "games" && (
                     <div className="divide-y-0">
                         {isLoadingGames ? (
-                            <div className="flex items-center justify-center py-12">
-                                <Loader2 className="w-8 h-8 animate-spin text-neo-black" />
+                            <div className="divide-y-0">
+                                {[...Array(5)].map((_, i) => (
+                                    <NeoSkeleton key={i} className="h-[72px] border-b-2 border-neo-black/10" />
+                                ))}
                             </div>
                         ) : games.length === 0 ? (
                             <div className="text-center py-12">
@@ -276,8 +280,10 @@ export function PlayHistory() {
                 {activeTab === "transactions" && (
                     <div className="divide-y-0">
                         {isLoadingTransactions ? (
-                            <div className="flex items-center justify-center py-12">
-                                <Loader2 className="w-8 h-8 animate-spin text-neo-black" />
+                            <div className="divide-y-0">
+                                {[...Array(5)].map((_, i) => (
+                                    <NeoSkeleton key={i} className="h-[72px] border-b-2 border-neo-black/10" />
+                                ))}
                             </div>
                         ) : transactions.length === 0 ? (
                             <div className="text-center py-12">

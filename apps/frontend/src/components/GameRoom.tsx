@@ -11,10 +11,13 @@ import {
   Move,
   PlayerColor,
   RuleType,
+  ChessMove,
 } from "@playmate/shared-types";
 
 import { CheckersBoard } from "./CheckersBoard";
 import { ChessBoard } from "./ChessBoard";
+import { MoveValidator, getRuleConfig } from "@playmate/game-engine";
+import { ChessEngine } from "@playmate/chess-engine";
 import { ChatPanel } from "./ChatPanel";
 import { BrutalistButton } from "@/components/ui/neo/BrutalistButton";
 import { cn } from "@/lib/utils";
@@ -37,7 +40,8 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
     game, boardState, currentTurn, gameStatus, winner, error, setError,
     drawOfferedBy, opponentConnected, lastMove, activeCapturePosition,
     chatMessages, rematchRequestedBy, setRematchRequestedBy,
-    isNewGameCreated, setIsNewGameCreated, emit, isConnected, applyGameSnapshot
+    isNewGameCreated, setIsNewGameCreated, emit, isConnected, applyGameSnapshot,
+    applyOptimisticMove,
   } = useGameSocket(gameId);
 
   const [playerColor, setPlayerColor] = useState<PlayerColor | null>(null);
@@ -46,8 +50,20 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
   const [showForfeitDialog, setShowForfeitDialog] = useState<boolean>(false);
   const [isChatOpen, setIsChatOpen] = useState<boolean>(false);
   const [unreadChatCount, setUnreadChatCount] = useState<number>(0);
+  const [optimisticMessages, setOptimisticMessages] = useState<Array<{ id: string; sender_id: string; sender_name: string; message: string; timestamp: number }>>([]);
 
   const isChessGame = useMemo(() => game?.rule_type === RuleType.CHESS_STANDARD, [game?.rule_type]);
+
+  // Local game engine instances for computing optimistic board state
+  const checkersValidator = useMemo(() => {
+    if (!game?.rule_type || game.rule_type === RuleType.CHESS_STANDARD) return null;
+    return new MoveValidator(getRuleConfig(game.rule_type));
+  }, [game?.rule_type]);
+
+  const chessEngine = useMemo(() => {
+    if (!isChessGame) return null;
+    return new ChessEngine();
+  }, [isChessGame]);
 
   // Handle newly created game from rematch/replay
   useEffect(() => {
@@ -97,9 +113,33 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
 
   const commitMove = useCallback((move: Move) => {
     if (pendingMove) return false;
+    // Apply optimistic board update immediately so the UI feels instant
+    if (playerColor && boardState && currentTurn) {
+      const nextTurn = playerColor === PlayerColor.RED ? PlayerColor.BLACK : PlayerColor.RED;
+      if (isChessGame && chessEngine) {
+        // Chess: don't apply optimistic for promotion moves (incomplete until piece chosen)
+        const isPromotion = (move as any).promotion !== undefined;
+        if (!isPromotion) {
+          const result = chessEngine.applyMoveWithContinuation(boardState as ChessBoardState, move, playerColor);
+          if (result.success) applyOptimisticMove(move, result.newBoardState, nextTurn);
+        }
+      } else if (!isChessGame && checkersValidator) {
+        const nextBoard = checkersValidator.applyMove(boardState as BoardState, move, playerColor);
+        if (nextBoard) applyOptimisticMove(move, nextBoard, nextTurn);
+      }
+    }
     emit("make_move", { game_id: gameId, move });
     return true;
-  }, [emit, gameId, pendingMove]);
+  }, [emit, gameId, pendingMove, playerColor, boardState, currentTurn, isChessGame, chessEngine, checkersValidator, applyOptimisticMove]);
+
+  const handleMoveSelected = useCallback((move: Move | null) => {
+    if (move) {
+      const committed = commitMove(move);
+      if (committed) setPendingMove(move);
+    } else {
+      setPendingMove(null);
+    }
+  }, [commitMove]);
 
   const handleReplay = useCallback(() => {
     if (game?.game_mode === GameMode.COMPETITIVE && gameStatus === GameStatus.COMPLETED) {
@@ -114,6 +154,48 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
     }
   }, [game, gameStatus, emit, gameId, address, setRematchRequestedBy]);
 
+  const handleSendMessage = useCallback((message: string) => {
+    // Add optimistic message immediately so it appears without waiting for server echo
+    const optimistic = {
+      id: `optimistic-${Date.now()}`,
+      sender_id: address || "",
+      sender_name: address ? `${address.slice(0, 6)}...` : "You",
+      message,
+      timestamp: Date.now(),
+    };
+    setOptimisticMessages(prev => [...prev, optimistic]);
+    emit("chat_message", { game_id: gameId, message });
+  }, [address, emit, gameId]);
+
+  // Deduplicate optimistic messages when the server echo arrives
+  const deduplicatedMessages = useCallback(() => {
+    if (optimisticMessages.length === 0) return chatMessages;
+    return [
+      ...chatMessages,
+      ...optimisticMessages.filter(opt =>
+        !chatMessages.some(m =>
+          m.sender_id === opt.sender_id &&
+          m.message === opt.message &&
+          Math.abs(m.timestamp - opt.timestamp) < 5000
+        )
+      ),
+    ].sort((a, b) => a.timestamp - b.timestamp);
+  }, [chatMessages, optimisticMessages]);
+
+  // Prune optimistic messages that have been confirmed by the server
+  useEffect(() => {
+    if (optimisticMessages.length === 0) return;
+    setOptimisticMessages(prev =>
+      prev.filter(opt =>
+        !chatMessages.some(m =>
+          m.sender_id === opt.sender_id &&
+          m.message === opt.message &&
+          Math.abs(m.timestamp - opt.timestamp) < 5000
+        )
+      )
+    );
+  }, [chatMessages, optimisticMessages.length]);
+
   const handleExitMatch = () => {
     if (game?.game_mode === GameMode.COMPETITIVE && gameStatus === GameStatus.PLAYING) {
       setShowForfeitDialog(true);
@@ -126,18 +208,21 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
   const gameData = useMemo(() => {
     if (!game || !boardState || !playerColor) return null;
     const isMyTurn = currentTurn === playerColor;
-    const isFreePlay = game.game_mode === GameMode.FREE_PLAY;
     const isRedPlayer = playerColor === PlayerColor.RED;
     const didIWin = winner === (isRedPlayer ? game.player1_id : game.player2_id);
     const prizeAmount = (Number(game.stake) * 2 * 0.995) / 1_000_000 || 0;
+    return { isMyTurn, didIWin, prizeAmount, isRedPlayer };
+  }, [game, boardState, playerColor, currentTurn, winner]);
 
-    const turnIndicatorText = gameStatus === GameStatus.COMPLETED
+  const turnIndicatorText = useMemo(() => {
+    if (!gameData || !game || !playerColor) return "";
+    const { isMyTurn, didIWin, isRedPlayer } = gameData;
+    const isFreePlay = game.game_mode === GameMode.FREE_PLAY;
+    return gameStatus === GameStatus.COMPLETED
       ? winner === null ? "MATCH DRAW" : didIWin ? "YOU WON" : "YOU LOST"
       : isMyTurn ? `YOUR TURN (${isRedPlayer ? "Red" : "Blue"})`
       : isFreePlay && isRedPlayer && gameStatus === GameStatus.PLAYING ? "AI THINKING..." : "OPPONENT'S TURN";
-
-    return { isMyTurn, didIWin, prizeAmount, turnIndicatorText };
-  }, [game, boardState, playerColor, currentTurn, winner, gameStatus]);
+  }, [gameData, game, playerColor, gameStatus, winner]);
 
   if (!gameData) {
     return (
@@ -150,7 +235,7 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
     );
   }
 
-  const { isMyTurn, didIWin, prizeAmount, turnIndicatorText } = gameData;
+  const { isMyTurn, didIWin, prizeAmount } = gameData;
 
   return (
     <div className="min-h-screen bg-neo-platinum pb-20 font-mono">
@@ -176,12 +261,12 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
           {isChessGame ? (
             <ChessBoard boardState={boardState as ChessBoardState} currentTurn={currentTurn!} playerColor={playerColor!}
               disabled={gameStatus !== GameStatus.PLAYING || !isMyTurn || !!pendingMove}
-              pendingMove={pendingMove} lastMove={lastMove} onMoveSelected={(m) => m ? commitMove(m) && setPendingMove(m) : setPendingMove(null)} />
+              pendingMove={pendingMove} lastMove={lastMove} onMoveSelected={handleMoveSelected} />
           ) : (
             <CheckersBoard boardState={boardState as BoardState} ruleType={game?.rule_type!} currentTurn={currentTurn!} playerColor={playerColor!}
               disabled={gameStatus !== GameStatus.PLAYING || !isMyTurn || !!pendingMove}
               pendingMove={pendingMove} lastMove={lastMove} activeCapturePosition={activeCapturePosition}
-              onMoveSelected={(m) => m ? commitMove(m) && setPendingMove(m) : setPendingMove(null)} />
+              onMoveSelected={handleMoveSelected} />
           )}
         </div>
 
@@ -221,7 +306,7 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
       <RematchDialog rematchRequestedBy={rematchRequestedBy} address={address} onDecline={() => { emit("decline_rematch", { game_id: gameId }); setRematchRequestedBy(null); }} onAccept={() => { emit("accept_rematch", { game_id: gameId }); setRematchRequestedBy(null); }} onCancel={() => { setRematchRequestedBy(null); handleExitMatch(); }} />
 
       {/* Chat */}
-      {game?.game_mode === GameMode.COMPETITIVE && address && <ChatPanel gameId={gameId} currentUserId={address} isOpen={isChatOpen} onToggle={() => { setIsChatOpen(!isChatOpen); if (!isChatOpen) setUnreadChatCount(0); }} messages={chatMessages} onSendMessage={(m) => emit("chat_message", { game_id: gameId, message: m })} unreadCount={unreadChatCount} />}
+      {game?.game_mode === GameMode.COMPETITIVE && address && <ChatPanel gameId={gameId} currentUserId={address} isOpen={isChatOpen} onToggle={() => { setIsChatOpen(!isChatOpen); if (!isChatOpen) setUnreadChatCount(0); }} messages={deduplicatedMessages()} onSendMessage={handleSendMessage} unreadCount={unreadChatCount} />}
     </div>
   );
 }

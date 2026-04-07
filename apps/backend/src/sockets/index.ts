@@ -153,6 +153,27 @@ async function attemptAutoSettlement(game: Game, io: Server) {
   }
 }
 
+// Module-level cache for delta computation
+let lastActiveGamesSnapshot: Game[] = [];
+
+function computeActiveGamesDelta(
+  prev: Game[],
+  next: Game[]
+): { added: Game[]; removed: string[]; updated: Game[] } {
+  const prevMap = new Map(prev.map(g => [g.id, g]));
+  const nextMap = new Map(next.map(g => [g.id, g]));
+
+  const added = next.filter(g => !prevMap.has(g.id));
+  const removed = prev.filter(g => !nextMap.has(g.id)).map(g => g.id);
+  const updated = next.filter(g => {
+    const old = prevMap.get(g.id);
+    if (!old) return false;
+    return old.status !== g.status || old.player2_id !== g.player2_id || old.stake !== g.stake;
+  });
+
+  return { added, removed, updated };
+}
+
 export function setupSocketHandlers(io: Server) {
   let activeGamesBroadcastTimeout: NodeJS.Timeout | null = null;
   setupTournamentSocketHandlers(io);
@@ -160,8 +181,18 @@ export function setupSocketHandlers(io: Server) {
   const emitActiveGamesSnapshot = async (target?: AuthenticatedSocket) => {
     try {
       const activeGames = await gameService.getActiveCompetitiveGames();
-      if (target) target.emit("active_games_snapshot", { games: activeGames });
-      else io.emit("active_games_snapshot", { games: activeGames });
+      if (target) {
+        // New connection: send full snapshot
+        target.emit("active_games_snapshot", { games: activeGames });
+      } else {
+        // Broadcast to all: send delta to save bandwidth
+        const delta = computeActiveGamesDelta(lastActiveGamesSnapshot, activeGames);
+        lastActiveGamesSnapshot = activeGames;
+        // Only broadcast if something changed
+        if (delta.added.length > 0 || delta.removed.length > 0 || delta.updated.length > 0) {
+          io.emit("active_games_delta", delta);
+        }
+      }
     } catch (error: any) {
       logger.warn("Failed to emit active games snapshot", { error: error?.message });
     }

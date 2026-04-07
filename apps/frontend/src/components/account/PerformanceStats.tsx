@@ -12,8 +12,8 @@ import {
     Target,
     Flame,
     DollarSign,
-    Loader2
 } from "lucide-react";
+import { NeoSkeleton } from "@/components/ui/neo/NeoSkeleton";
 
 interface UserStats {
     userId?: string;
@@ -91,9 +91,11 @@ export function PerformanceStats() {
 
     if (isLoading) {
         return (
-            <div className="border-2 border-neo-black bg-neo-white p-6 shadow-neo-sm">
-                <div className="flex items-center justify-center py-8">
-                    <Loader2 className="h-8 w-8 animate-spin text-neo-black" />
+            <div className="space-y-6 font-mono">
+                <div className="no-scrollbar flex gap-4 overflow-x-auto pb-2 lg:grid lg:grid-cols-5 lg:gap-4 lg:overflow-visible">
+                    {[...Array(5)].map((_, i) => (
+                        <NeoSkeleton key={i} className="border-2 border-neo-black/20 flex-shrink-0 min-w-[180px] lg:min-w-0 h-[100px]" />
+                    ))}
                 </div>
             </div>
         );

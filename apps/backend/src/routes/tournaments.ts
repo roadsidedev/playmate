@@ -6,7 +6,7 @@ import { AppError } from "../middleware/errorHandler";
 import { requireApiKey } from "../middleware/apiKeyAuth";
 import { logger } from "../utils/logger";
 import { db, tournament_players, tournament_matches, tournaments } from "../db";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, sql } from "drizzle-orm";
 import { PlayerColor } from "@playmate/shared-types";
 
 export const tournamentRouter: Router = Router();
@@ -235,24 +235,18 @@ tournamentRouter.get("/:id/standings", async (req: Request, res: Response, next:
     try {
         const { id } = req.params;
 
-        const players = await db
-            .select()
-            .from(tournament_players)
-            .where(eq(tournament_players.tournament_id, id))
-            .orderBy(
-                desc(tournament_players.score),
-                desc(tournament_players.buchholz_score)
-            );
-
-        // Add rank
-        const standings = players.map((player, index) => ({
-            ...player,
-            rank: index + 1,
-        }));
+        // Use DENSE_RANK so tied players share the same rank (e.g., two players at rank 2 → next is rank 4)
+        const standings = await db.execute(sql`
+            SELECT tp.*,
+                   DENSE_RANK() OVER (ORDER BY tp.score DESC, tp.buchholz_score DESC) AS rank
+            FROM ${tournament_players} tp
+            WHERE tp.tournament_id = ${id}
+            ORDER BY tp.score DESC, tp.buchholz_score DESC
+        `);
 
         res.json({
             success: true,
-            data: serializeBigInts(standings),
+            data: serializeBigInts(standings.rows ?? standings),
         });
     } catch (error) {
         next(error);

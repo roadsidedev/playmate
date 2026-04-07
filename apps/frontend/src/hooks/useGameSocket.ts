@@ -53,6 +53,9 @@ export function useGameSocket(gameId: string) {
   const gameRef = useRef<GameWithPlayers | null>(null);
   const moveStartTimeRef = useRef<number>(0);
   const hasJoinedGameRef = useRef(false);
+  // Optimistic move state: stores the pending move and pre-move board state for rollback
+  const preMoveStateRef = useRef<{ boardState: BoardState | ChessBoardState; currentTurn: PlayerColor } | null>(null);
+  const optimisticMoveRef = useRef<Move | null>(null);
 
   const applyGameSnapshot = useCallback((snapshot: GameWithPlayers) => {
     setGame((prev) => {
@@ -108,12 +111,35 @@ export function useGameSocket(gameId: string) {
           performanceMonitor.trackMoveLatency(moveStartTimeRef.current, Date.now());
           moveStartTimeRef.current = 0;
         }
+        const isOurOptimisticMove = optimisticMoveRef.current !== null &&
+          optimisticMoveRef.current.from?.row === moveData.move?.from?.row &&
+          optimisticMoveRef.current.from?.col === moveData.move?.from?.col &&
+          optimisticMoveRef.current.to?.row === moveData.move?.to?.row &&
+          optimisticMoveRef.current.to?.col === moveData.move?.to?.col;
+
+        if (isOurOptimisticMove) {
+          // Board already updated optimistically; apply authoritative state for accuracy
+          // (handles activeCapturePosition and other server-computed fields)
+          optimisticMoveRef.current = null;
+          preMoveStateRef.current = null;
+        }
+        // Always apply authoritative server state to stay in sync
         if (moveData.board_state_after) setBoardState(moveData.board_state_after as BoardState);
         setCurrentTurn(moveData.player_color === PlayerColor.RED ? PlayerColor.BLACK : PlayerColor.RED);
         setLastMove(moveData.move);
         setMoveSequence(prev => prev + 1);
+        if (moveData.active_capture_position !== undefined) setActiveCapturePosition(moveData.active_capture_position || null);
       },
-      invalid_move: (reason: string) => setError(`Invalid move: \${reason}`),
+      invalid_move: (reason: string) => {
+        // Revert optimistic board update if there was one
+        if (preMoveStateRef.current) {
+          setBoardState(preMoveStateRef.current.boardState);
+          setCurrentTurn(preMoveStateRef.current.currentTurn);
+          preMoveStateRef.current = null;
+          optimisticMoveRef.current = null;
+        }
+        setError(`Invalid move: ${reason}`);
+      },
       game_ended: (incoming: Game) => {
         applyGameSnapshot(incoming as GameWithPlayers);
         setGameStatus(GameStatus.COMPLETED);
@@ -168,6 +194,17 @@ export function useGameSocket(gameId: string) {
     socket.emit(event as any, data);
   }, [socket, isConnected]);
 
+  const applyOptimisticMove = useCallback((move: Move, nextBoardState: BoardState | ChessBoardState, nextTurn: PlayerColor) => {
+    // Save current state for rollback
+    preMoveStateRef.current = {
+      boardState: boardState!,
+      currentTurn: currentTurn!,
+    };
+    optimisticMoveRef.current = move;
+    setBoardState(nextBoardState);
+    setCurrentTurn(nextTurn);
+  }, [boardState, currentTurn]);
+
   return {
     game,
     boardState,
@@ -188,6 +225,7 @@ export function useGameSocket(gameId: string) {
     setIsNewGameCreated,
     emit,
     applyGameSnapshot,
+    applyOptimisticMove,
     isConnected,
   };
 }

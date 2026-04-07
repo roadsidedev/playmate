@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { BrutalistButton } from "@/components/ui/neo/BrutalistButton";
 import { BrutalistInput } from "@/components/ui/neo/BrutalistInput";
@@ -214,6 +215,19 @@ export function CreateTournamentWizard() {
         passcode: "",
     });
 
+    // Local input states for debounced text fields (prevents re-rendering 887-line component on every keystroke)
+    const [nameInput, setNameInput] = useState(formData.name);
+    const [descriptionInput, setDescriptionInput] = useState(formData.description);
+    const [passcodeInput, setPasscodeInput] = useState(formData.passcode);
+    const debouncedName = useDebouncedValue(nameInput, 250);
+    const debouncedDescription = useDebouncedValue(descriptionInput, 250);
+    const debouncedPasscode = useDebouncedValue(passcodeInput, 250);
+
+    // Sync debounced values back to formData
+    useEffect(() => { setFormData(prev => ({ ...prev, name: debouncedName })); }, [debouncedName]);
+    useEffect(() => { setFormData(prev => ({ ...prev, description: debouncedDescription })); }, [debouncedDescription]);
+    useEffect(() => { setFormData(prev => ({ ...prev, passcode: debouncedPasscode })); }, [debouncedPasscode]);
+
     const generatePasscode = () => {
         const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
         let code = "";
@@ -344,9 +358,12 @@ export function CreateTournamentWizard() {
     };
 
     const handleNext = () => {
+        // Flush debounced text fields before validation so "type then click Next" works correctly
+        const flushedFormData = { ...formData, name: nameInput, description: descriptionInput, passcode: passcodeInput };
+        setFormData(flushedFormData);
         try {
             if (step === 2) {
-                if (!formData.name) {
+                if (!nameInput) {
                     toast.error("Please enter a tournament name");
                     return;
                 }
@@ -382,7 +399,10 @@ export function CreateTournamentWizard() {
             return;
         }
 
-        const validationResult = tournamentSchema.safeParse(formData);
+        // Flush debounced fields before final validation
+        const flushedData = { ...formData, name: nameInput, description: descriptionInput, passcode: passcodeInput };
+        setFormData(flushedData);
+        const validationResult = tournamentSchema.safeParse(flushedData);
 
         if (!validationResult.success) {
             const firstError = validationResult.error.issues[0];
@@ -580,8 +600,8 @@ export function CreateTournamentWizard() {
                                     <Label className="font-mono text-xs font-bold uppercase tracking-wider text-neo-black">Tournament Name</Label>
                                     <BrutalistInput
                                         placeholder="e.g. Saturday Checkers Clash"
-                                        value={formData.name}
-                                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                                        value={nameInput}
+                                        onChange={(e) => setNameInput(e.target.value)}
                                     />
                                 </div>
                                 <div className="space-y-2">
@@ -589,8 +609,8 @@ export function CreateTournamentWizard() {
                                     <Textarea
                                         className="rounded-none border-2 border-neo-black bg-neo-white text-neo-black focus:ring-0 focus:border-neo-black focus:shadow-neo transition-all p-3 font-mono text-sm min-h-[100px]"
                                         placeholder="Describe your tournament..."
-                                        value={formData.description}
-                                        onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                                        value={descriptionInput}
+                                        onChange={(e) => setDescriptionInput(e.target.value)}
                                     />
                                 </div>
                                 <div className="space-y-2">
@@ -740,12 +760,12 @@ export function CreateTournamentWizard() {
                                         <div className="flex gap-2">
                                             <BrutalistInput
                                                 placeholder="ENTER CODE"
-                                                value={formData.passcode}
-                                                onChange={(e) => setFormData({ ...formData, passcode: e.target.value.toUpperCase() })}
+                                                value={passcodeInput}
+                                                onChange={(e) => setPasscodeInput(e.target.value.toUpperCase())}
                                                 className="tracking-widest"
                                             />
                                             <BrutalistButton
-                                                onClick={() => setFormData({ ...formData, passcode: generatePasscode() })}
+                                                onClick={() => setPasscodeInput(generatePasscode())}
                                                 className="w-12 px-0 bg-neo-white"
                                             >
                                                 <RefreshCw className="h-4 w-4 text-neo-black" />

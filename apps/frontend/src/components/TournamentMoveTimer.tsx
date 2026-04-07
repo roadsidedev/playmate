@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { useEffect, useRef, useState } from "react";
+import { Card, CardContent } from "@/components/ui/card";
 import { Clock, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useExistingSocket } from "@/lib/useSocket";
 
 interface TournamentMoveTimerProps {
     matchId: string;
@@ -13,49 +13,54 @@ interface TournamentMoveTimerProps {
 }
 
 export function TournamentMoveTimer({ matchId, currentTurn, onTimeout }: TournamentMoveTimerProps) {
-    const [timeRemaining, setTimeRemaining] = useState<number>(300000); // 5 minutes in ms
-    const [isWarning, setIsWarning] = useState(false);
-    const [isCritical, setIsCritical] = useState(false);
+    const [timeRemaining, setTimeRemaining] = useState<number>(300000); // 5 minutes default
+    const { socket, isConnected } = useExistingSocket();
 
-    useEffect(() => {
-        // Fetch initial time remaining
-        fetchTimeRemaining();
+    // Refs for local countdown animation
+    const baseTimeRef = useRef<number>(300000);
+    const turnStartedAtRef = useRef<number>(Date.now());
+    const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-        // Update every second
-        const interval = setInterval(() => {
-            fetchTimeRemaining();
-        }, 1000);
-
-        return () => clearInterval(interval);
-    }, [matchId]);
-
-    useEffect(() => {
-        // Warning at 1 minute
-        setIsWarning(timeRemaining <= 60000 && timeRemaining > 30000);
-        // Critical at 30 seconds
-        setIsCritical(timeRemaining <= 30000);
-
-        // Timeout
-        if (timeRemaining <= 0 && onTimeout) {
-            onTimeout();
-        }
-    }, [timeRemaining, onTimeout]);
-
-    const fetchTimeRemaining = async () => {
-        try {
-            const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
-            const response = await fetch(
-                `${apiUrl}/api/tournaments/matches/${matchId}/time-remaining`
-            );
-
-            if (response.ok) {
-                const data = await response.json();
-                setTimeRemaining(data.data.timeRemainingMs);
+    const startLocalCountdown = (base: number) => {
+        baseTimeRef.current = base;
+        turnStartedAtRef.current = Date.now();
+        if (intervalRef.current) clearInterval(intervalRef.current);
+        intervalRef.current = setInterval(() => {
+            const elapsed = Date.now() - turnStartedAtRef.current;
+            const remaining = Math.max(0, baseTimeRef.current - elapsed);
+            setTimeRemaining(remaining);
+            if (remaining <= 0 && onTimeout) {
+                onTimeout();
+                if (intervalRef.current) clearInterval(intervalRef.current);
             }
-        } catch (err) {
-            console.error("Failed to fetch time remaining:", err);
-        }
+        }, 100);
     };
+
+    // Join match room and listen for server timer sync — one HTTP call equivalent per session
+    useEffect(() => {
+        if (!socket || !isConnected) return;
+
+        socket.emit("join_tournament_match", { matchId });
+
+        const handleTimerUpdate = (data: { matchId: string; timeRemainingMs: number }) => {
+            if (data.matchId !== matchId) return;
+            startLocalCountdown(data.timeRemainingMs);
+        };
+
+        socket.on("tournament_match_timer_update", handleTimerUpdate);
+
+        // Request current timer state on mount
+        socket.emit("request_match_timer", { matchId });
+
+        return () => {
+            socket.off("tournament_match_timer_update", handleTimerUpdate);
+            if (intervalRef.current) clearInterval(intervalRef.current);
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [socket, isConnected, matchId]);
+
+    const isWarning = timeRemaining <= 60000 && timeRemaining > 30000;
+    const isCritical = timeRemaining <= 30000;
 
     const formatTime = (ms: number) => {
         const totalSeconds = Math.max(0, Math.floor(ms / 1000));

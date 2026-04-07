@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
+import { NeoSkeleton } from "@/components/ui/neo/NeoSkeleton";
 import { useAccount } from "wagmi";
 import { Game } from "@playmate/shared-types";
 import { useIsMobile } from "../hooks/useMediaQuery";
@@ -193,12 +194,24 @@ export function Dashboard() {
 
   if (isLoading) {
     return (
-      <div className="min-h-[400px] flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-12 h-12 border-4 border-white/20 border-t-white rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="font-medium" style={{ color: 'var(--text-primary)' }}>
-            Loading your stats...
-          </p>
+      <div className="max-w-6xl mx-auto space-y-6">
+        {/* Stat cards skeleton */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {[...Array(4)].map((_, i) => (
+            <NeoSkeleton key={i} className="glass rounded-2xl h-[120px]" />
+          ))}
+        </div>
+        {/* Achievement badges skeleton */}
+        <div className="grid grid-cols-3 lg:grid-cols-6 gap-3">
+          {[...Array(6)].map((_, i) => (
+            <NeoSkeleton key={i} className="border-2 border-neo-black/20 h-16 rounded" />
+          ))}
+        </div>
+        {/* Recent games skeleton */}
+        <div className="space-y-2">
+          {[...Array(3)].map((_, i) => (
+            <NeoSkeleton key={i} className="border-2 border-neo-black/20 h-12 rounded" />
+          ))}
         </div>
       </div>
     );
