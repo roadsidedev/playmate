@@ -112,17 +112,19 @@ export function useGameSocket(gameId: string) {
   }, []);
 
   // Apply a move client-side immediately for instant visual feedback.
-  // Flips currentTurn immediately so the turn indicator updates at 0ms latency.
-  // The server's move_made event will overwrite with authoritative state (~150ms later).
-  // On invalid_move, both boardState and currentTurn are rolled back.
+  // Sets boardState, currentTurn, AND lastMove at T=0ms so the CSS last-move-from/to
+  // highlights appear immediately on tap — eliminating the "shadow replay" that
+  // previously occurred when the server confirm triggered those highlights 150ms later.
+  // On invalid_move, all three fields roll back atomically.
   const applyOptimisticMove = useCallback((
     newBoardState: BoardState | ChessBoardState,
     nextTurn: PlayerColor,
+    move: Move,
     capturePosition: Position | null = null,
   ) => {
     setMoveState(prev => {
       preMoveStateRef.current = prev;
-      return { ...prev, boardState: newBoardState, currentTurn: nextTurn };
+      return { ...prev, boardState: newBoardState, currentTurn: nextTurn, lastMove: move };
     });
     // Optimistically update activeCapturePosition (relevant for checkers continuation captures)
     setSnapshotState(prev => {

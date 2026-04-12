@@ -694,7 +694,9 @@ a:hover {
     justify-content: center;
     position: relative;
     cursor: pointer;
-    transition: all 0.2s ease;
+    /* Only transition filter (hover brightness) — background/box-shadow changes are
+       instant so highlight classes never animate in twice (shadow-replay prevention) */
+    transition: filter 0.15s ease;
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
   }
@@ -946,7 +948,9 @@ a:hover {
     justify-content: center;
     position: relative;
     cursor: pointer;
-    transition: all 0.2s ease;
+    /* Only transition filter (hover brightness) — background/box-shadow changes are
+       instant so highlight classes never animate in twice (shadow-replay prevention) */
+    transition: filter 0.15s ease;
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
   }

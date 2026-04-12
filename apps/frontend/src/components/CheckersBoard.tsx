@@ -79,7 +79,11 @@ export const CheckersBoard = memo(function CheckersBoard({
       setSelectedSquare(pendingMove.from);
       setValidMoves([pendingMove.to]);
     } else {
+      // Clear stale selection when move is confirmed — prevents the "selected" highlight
+      // lingering on the empty source square after the piece has moved
+      setSelectedSquare(null);
       setValidMoves([]);
+      setLegalMovesCache([]);
     }
   }, [pendingMove]);
 

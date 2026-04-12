@@ -90,11 +90,16 @@ async function makeAIMove(io: Server, gameId: string) {
 
       const aiDifficulty = (game.ai_difficulty || "medium") as AIDifficulty;
 
-      // Short, snappy think delay: 50–150ms (feels responsive, still natural)
-      const delays: Record<string, number> = { 'easy': 50, 'medium': 80, 'hard': 150 };
-      const baseDelay = delays[aiDifficulty as string] ?? 80;
-      const finalDelay = Math.floor(baseDelay + (Math.random() * 40 - 20)); // ±20ms jitter
-      await new Promise(resolve => setTimeout(resolve, Math.max(30, finalDelay)));
+      // Free-play (practice) mode uses near-instant delays — player is waiting for the AI
+      // so every millisecond counts. Competitive spectators don't see AI moves directly.
+      // A tiny delay keeps the response from feeling robotic while staying snappy.
+      const isFreePlay = game.game_mode === "free_play";
+      const delays: Record<string, number> = isFreePlay
+        ? { easy: 10, medium: 30, hard: 80 }    // ~40–90ms total in free-play
+        : { easy: 50, medium: 80, hard: 150 };   // ~80–200ms in competitive (spectator feel)
+      const baseDelay = delays[aiDifficulty as string] ?? (isFreePlay ? 30 : 80);
+      const finalDelay = Math.floor(baseDelay + (Math.random() * 20 - 10)); // ±10ms jitter
+      if (finalDelay > 0) await new Promise(resolve => setTimeout(resolve, finalDelay));
 
       const engine = gameService.getGameEngine(gameId, game.rule_type as RuleType, game.game_mode as GameMode);
       const isChess = getGameTypeFromRule(game.rule_type as RuleType) === GameType.CHESS;

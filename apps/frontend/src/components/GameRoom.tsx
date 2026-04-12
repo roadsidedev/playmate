@@ -156,7 +156,8 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
 
       if (isChessGame) {
         const newBoard = applyChessMove(boardState as ChessBoardState, m as ChessMove, playerColor);
-        applyOptimisticMove(newBoard, flippedTurn, null);
+        // Pass move as 3rd arg so lastMove is set at T=0ms — eliminates shadow replay
+        applyOptimisticMove(newBoard, flippedTurn, m, null);
       } else if (engineRef.current) {
         // Use applyMoveWithContinuation so we know if the turn stays (continuation capture)
         const result = engineRef.current.applyMoveWithContinuation(
@@ -165,7 +166,7 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
         if (result.isValid && result.newBoard) {
           // If more captures are available, the player keeps their turn
           const nextTurn = result.capturesAvailable ? playerColor : flippedTurn;
-          applyOptimisticMove(result.newBoard, nextTurn, result.capturePosition ?? null);
+          applyOptimisticMove(result.newBoard, nextTurn, m, result.capturePosition ?? null);
         }
       }
     }
