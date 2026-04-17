@@ -36,35 +36,35 @@ export function GameWorld() {
             >
               <div
                 className="absolute"
-                style={{ left: "100vw", top: "100vh" }}
+                style={{ left: "100vw", top: "100vh", width: "100vw", height: "100vh" }}
               >
                 <LobbyZoneWrapper zoneId="lobby" />
               </div>
 
               <div
                 className="absolute"
-                style={{ left: "100vw", top: "calc(100vh - 900px)" }}
+                style={{ left: "100vw", top: "calc(100vh - 900px)", width: "100vw", height: "100vh" }}
               >
                 <TournamentZone zoneId="tournaments" />
               </div>
 
               <div
                 className="absolute"
-                style={{ left: "calc(100vw + 900px)", top: "100vh" }}
+                style={{ left: "calc(100vw + 900px)", top: "100vh", width: "100vw", height: "100vh" }}
               >
                 <LiveZone zoneId="live" />
               </div>
 
               <div
                 className="absolute"
-                style={{ left: "calc(100vw - 900px)", top: "100vh" }}
+                style={{ left: "calc(100vw - 900px)", top: "100vh", width: "100vw", height: "100vh" }}
               >
                 <PracticeZone zoneId="practice" />
               </div>
 
               <div
                 className="absolute"
-                style={{ left: "100vw", top: "calc(100vh + 900px)" }}
+                style={{ left: "100vw", top: "calc(100vh + 900px)", width: "100vw", height: "100vh" }}
               >
                 <ProfileZone zoneId="profile" />
               </div>
