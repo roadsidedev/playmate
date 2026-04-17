@@ -74,9 +74,9 @@ export function FloatingNav() {
           exit={{ y: 100, opacity: 0 }}
           transition={{ duration: 0.3, ease: "backOut" }}
           className="fixed bottom-6 left-1/2 px-4 w-max"
-          style={{ transform: 'translateX(-50%)', pointerEvents: 'auto' }}
+          style={{ transform: 'translateX(-50%)' }}
         >
-          <div id="tour-navigation" className="flex items-center gap-1 p-1.5 bg-neo-white border-2 border-neo-black shadow-[6px_6px_0px_0px_var(--neo-black)] rounded-full" style={{ maxWidth: '95vw', pointerEvents: 'auto' }}>
+          <div id="tour-navigation" className="flex items-center gap-1 p-1.5 bg-neo-white border-2 border-neo-black shadow-[6px_6px_0px_0px_var(--neo-black)] rounded-full" style={{ maxWidth: '95vw' }}>
             {ZONE_ORDER.map((zone) => {
               const isActive = activeZone === zone;
 
