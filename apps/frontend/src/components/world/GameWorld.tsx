@@ -4,6 +4,7 @@ import { Viewport } from "./Viewport";
 import { World } from "./World";
 import { FloatingNav } from "./FloatingNav";
 import { Notifications } from "./Notifications";
+import { Portal } from "./Portal";
 import { LobbyZoneWrapper, TournamentZone, LiveZone, PracticeZone, ProfileZone } from "./zones/PlaceholderZones";
 import { useHashSync } from "@/hooks/useHashSync";
 import { useZone } from "@/hooks/useZone";
@@ -72,27 +73,33 @@ export function GameWorld() {
         </Viewport>
       </div>
 
-      {/* UI Layer - OUTSIDE transformed tree, directly attached to viewport */}
-      <div className="ui-layer fixed inset-0 z-[9999] pointer-events-none [&>*]:pointer-events-auto">
-        <AnimatePresence>
-          {isInGame && gameId && (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="absolute inset-0 z-[100] bg-neo-platinum overflow-hidden"
-            >
-              <GameRoom
-                gameId={gameId}
-                onBack={exitGame}
-              />
-            </motion.div>
-          )}
-        </AnimatePresence>
+      {/* UI Layer - Rendered via Portal to document.body to bypass all compositing issues */}
+      <Portal>
+        <div className="ui-layer fixed inset-0 z-[9999999] pointer-events-none">
+          <AnimatePresence>
+            {isInGame && gameId && (
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                className="absolute inset-0 z-[100] bg-neo-platinum overflow-hidden pointer-events-auto"
+              >
+                <GameRoom
+                  gameId={gameId}
+                  onBack={exitGame}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
 
-        <FloatingNav />
-        <Notifications />
-      </div>
+          <div className="pointer-events-auto">
+            <FloatingNav />
+          </div>
+          <div className="pointer-events-auto">
+            <Notifications />
+          </div>
+        </div>
+      </Portal>
     </>
   );
 }
