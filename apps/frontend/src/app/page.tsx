@@ -3,20 +3,20 @@
 import { useEffect, useState } from "react";
 import type { ComponentType, SVGProps } from "react";
 import type { Game } from "@playmate/shared-types";
-import { useAccount, useDisconnect } from "wagmi";
+import { useAccount } from "wagmi";
 import dynamic from "next/dynamic";
 
-// Zone System
-import { ZoneProvider } from "@/context/ZoneContext";
-import { GameWorld } from "@/components/world";
+// Zone System - deprecated
+// import { ZoneProvider } from "@/context/ZoneContext";
+// import { GameWorld } from "@/components/world";
 
 // Neo-Brutalist Components
 import { MacMenuBar } from "@/components/ui/neo/MacMenuBar";
 import { MacWindow } from "@/components/ui/neo/MacWindow";
 import { BrutalistButton } from "@/components/ui/neo/BrutalistButton";
 
-// Feature flag for new game world - set via NEXT_PUBLIC_USE_GAME_WORLD env variable
-const USE_GAME_WORLD = process.env.NEXT_PUBLIC_USE_GAME_WORLD === "true";
+// Feature flag for new game world - DEPRECATED
+// const USE_GAME_WORLD = process.env.NEXT_PUBLIC_USE_GAME_WORLD === "true";
 
 // Lazy load heavy components
 const Lobby = dynamic(() => import("@/components/Lobby").then(mod => ({ default: mod.Lobby })), {
@@ -56,6 +56,7 @@ const TournamentDetails = dynamic(() => import("@/components/TournamentDetails")
 
 import { PracticeSetupCard } from "@/components/PracticeSetupCard";
 import { ProductTour } from "@/components/ProductTour";
+import { GuidedLobby } from "@/components/GuidedLobby";
 import { useExistingSocket } from "@/lib/useSocket";
 import { disconnectSocket } from "@/lib/socket";
 import { usePrivyAuth } from "@/lib/usePrivyAuth";
@@ -70,7 +71,7 @@ import {
 } from "lucide-react";
 
 
-type View = "play" | "tournaments" | "practice" | "live" | "account" | "game";
+type View = "lobby" | "tournaments" | "live" | "account" | "game";
 type LobbyView = Exclude<View, "game">;
 
 type NavItem = {
@@ -80,10 +81,9 @@ type NavItem = {
 };
 
 const NAV_ITEMS: NavItem[] = [
-  { value: "play", label: "Play", icon: Gamepad2 },
-  { value: "tournaments", label: "Tournaments", icon: Trophy },
-  { value: "practice", label: "Practice", icon: Sparkles },
+  { value: "lobby", label: "Lobby", icon: Gamepad2 },
   { value: "live", label: "Live", icon: Radio },
+  { value: "tournaments", label: "Tournaments", icon: Trophy },
   { value: "account", label: "Account", icon: User },
 ];
 
@@ -97,10 +97,9 @@ const getVisibleNavItems = (isConnected: boolean) => {
 
 export default function Home() {
   const { isConnected } = useAccount();
-  const { disconnect } = useDisconnect();
   const { socket } = useExistingSocket();
   const { isReady: isPrivyReady, logout: privyLogout } = usePrivyAuth();
-  const [currentView, setCurrentView] = useState<View>("play");
+  const [currentView, setCurrentView] = useState<View>("lobby");
   const [currentGameId, setCurrentGameId] = useState<string | null>(null);
 
   // Track if there's an active competitive game to prevent accidental navigation
@@ -161,12 +160,12 @@ export default function Home() {
   const handleBackToLobby = () => {
     if (hasActiveCompetitiveGame) {
       setShowNavigationWarning(true);
-      setPendingNavigation("play");
+      setPendingNavigation("lobby");
       return;
     }
 
     setCurrentGameId(null);
-    setCurrentView("play");
+    setCurrentView("lobby");
     setHasActiveCompetitiveGame(false);
   };
 
@@ -214,15 +213,6 @@ export default function Home() {
     );
   }
 
-  // If game world is enabled, render the spatial navigation system
-  if (USE_GAME_WORLD) {
-    return (
-      <ZoneProvider>
-        <GameWorld />
-      </ZoneProvider>
-    );
-  }
-
   const visibleNavItems = getVisibleNavItems(isConnected);
   const isGameScreen = currentView === "game";
 
@@ -252,43 +242,12 @@ export default function Home() {
             </div>
         )}
 
-        {currentView === "play" && (
-          <div className="grid gap-4 md:gap-8 lg:grid-cols-12">
-            {/* Game Selection & Lobby Combined or Split but smaller */}
-            <div className="lg:col-span-12 space-y-4">
-                {/* Game Select - Compact */}
-                <div className="flex gap-2 md:gap-4">
-                    <BrutalistButton
-                        active={playGameTab === "checkers"}
-                        onClick={() => setPlayGameTab("checkers")}
-                        className={cn(
-                          "flex-1 h-12 md:h-14 text-sm md:text-base font-bold border-2",
-                          playGameTab === "checkers" && "bg-[var(--brown-primary)] text-white border-neo-black"
-                        )}
-                    >
-                        ⚫ CHECKERS
-                    </BrutalistButton>
-                    <BrutalistButton
-                        active={playGameTab === "chess"}
-                        onClick={() => setPlayGameTab("chess")}
-                        className={cn(
-                          "flex-1 h-12 md:h-14 text-sm md:text-base font-bold border-2",
-                          playGameTab === "chess" && "bg-[var(--success)] text-white border-[#15803d]"
-                        )}
-                    >
-                        ♟️ CHESS
-                    </BrutalistButton>
-                </div>
-
-               <MacWindow title={`Match Config: ${playGameTab.toUpperCase()}`}>
-                 {playGameTab === "checkers" ? (
-                    <Lobby onGameCreated={handleGameCreated} onGameJoined={handleGameJoined} />
-                 ) : (
-                    <ChessLobby onGameCreated={handleGameCreated} onGameJoined={handleGameJoined} />
-                 )}
-               </MacWindow>
-            </div>
-          </div>
+        {currentView === "lobby" && (
+          <GuidedLobby
+            onNavigate={(view): void => setCurrentView(view)}
+            onGameCreated={handleGameCreated}
+            onGameJoined={handleGameJoined}
+          />
         )}
 
         {currentView === "tournaments" && (
@@ -304,38 +263,6 @@ export default function Home() {
                 onMatchSelected={(matchId) => setSelectedMatchId(matchId)}
               />
             )}
-          </MacWindow>
-        )}
-
-        {currentView === "practice" && (
-          <MacWindow title="Practice">
-             <div className="mb-6 flex gap-4">
-                <BrutalistButton
-                    active={practiceGameTab === "checkers"}
-                    onClick={() => setPracticeGameTab("checkers")}
-                    className={cn(
-                        "flex-1 border-2",
-                        practiceGameTab === "checkers" && "bg-[var(--brown-primary)] text-white border-neo-black"
-                    )}
-                >
-                    Checkers
-                </BrutalistButton>
-                <BrutalistButton
-                    active={practiceGameTab === "chess"}
-                    onClick={() => setPracticeGameTab("chess")}
-                    className={cn(
-                        "flex-1 border-2",
-                        practiceGameTab === "chess" && "bg-[var(--success)] text-white border-[#15803d]"
-                    )}
-                >
-                    Chess
-                </BrutalistButton>
-             </div>
-            <PracticeSetupCard
-              game={practiceGameTab}
-              onGameChange={setPracticeGameTab}
-              onGameCreated={handleGameCreated}
-            />
           </MacWindow>
         )}
 
