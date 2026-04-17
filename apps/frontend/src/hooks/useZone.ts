@@ -13,8 +13,12 @@ export function useZone() {
 
   const navigateTo = useCallback(
     (zone: ZoneId) => {
+      console.log("[useZone] navigateTo called:", { zone, canNavigate: canNavigate(), activeZone, isTransitioning, isInGame });
       if (canNavigate()) {
+        console.log("[useZone] canNavigate=true, calling setActiveZone");
         setActiveZone(zone);
+      } else {
+        console.log("[useZone] canNavigate=false, blocked");
       }
     },
     [canNavigate, setActiveZone]

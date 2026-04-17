@@ -59,9 +59,16 @@ export function FloatingNav() {
   }, []);
 
   const handleNavClick = useCallback((zone: ZoneId) => {
-    if (zone === activeZone) return;
+    console.log("[FloatingNav] handleNavClick fired:", { zone, activeZone, isTransitioning });
+    if (zone === activeZone) {
+      console.log("[FloatingNav] Blocked: zone === activeZone");
+      return;
+    }
     if (!isTransitioning) {
+      console.log("[FloatingNav] Calling navigateTo:", zone);
       navigateTo(zone);
+    } else {
+      console.log("[FloatingNav] Blocked: isTransitioning is true");
     }
   }, [activeZone, isTransitioning, navigateTo]);
 
@@ -73,9 +80,15 @@ export function FloatingNav() {
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 100, opacity: 0 }}
           transition={{ duration: 0.3, ease: "backOut" }}
-          className="fixed bottom-6 left-1/2 px-4 w-max z-[99999]"
+          className="fixed bottom-6 left-1/2 px-4 w-max z-[99999] debug-nav-wrapper"
           style={{
             x: '-50%',
+          }}
+          onClick={(e) => {
+            console.log("[FloatingNav] RAW click on wrapper:", { target: (e.target as HTMLElement).tagName, currentTarget: (e.currentTarget as HTMLElement).className });
+          }}
+          onPointerDown={(e) => {
+            console.log("[FloatingNav] RAW pointerdown on wrapper:", { target: (e.target as HTMLElement).tagName, x: e.clientX, y: e.clientY });
           }}
         >
           <div id="tour-navigation" className="flex items-center gap-1 p-1.5 bg-neo-white border-2 border-neo-black shadow-[6px_6px_0px_0px_var(--neo-black)] rounded-full" style={{ maxWidth: '95vw' }}>
@@ -85,7 +98,10 @@ export function FloatingNav() {
               return (
                 <button
                   key={zone}
-                  onClick={() => handleNavClick(zone)}
+                  onClick={(e) => {
+                    console.log("[FloatingNav] Button onClick native:", zone, { target: (e.target as HTMLElement).tagName });
+                    handleNavClick(zone);
+                  }}
                   disabled={isTransitioning}
                   className={cn(
                     "relative flex items-center justify-center w-12 h-12 rounded-full transition-all duration-200 active:scale-95 touch-manipulation",
