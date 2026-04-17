@@ -17,9 +17,7 @@ const GameRoom = dynamic(() => import("../GameRoom").then(mod => ({ default: mod
 
 export function GameWorld() {
   useHashSync();
-  const { activeZone, isInGame, isTransitioning, gameId, exitGame } = useZone();
-
-  console.log("[GameWorld] render:", { activeZone, isInGame, isTransitioning, gameId });
+  const { isInGame, gameId, exitGame } = useZone();
 
   return (
     <>
@@ -93,22 +91,6 @@ export function GameWorld() {
             </motion.div>
           )}
         </AnimatePresence>
-
-        {/* DEBUG: Remove after fixing nav click issue */}
-        <div className="fixed top-2 left-2 z-[99999] bg-black text-green-400 font-mono text-xs p-2 rounded pointer-events-none" style={{ fontSize: '10px' }}>
-          [DEBUG] zone={activeZone} transitioning={String(isTransitioning)} inGame={String(isInGame)}
-        </div>
-
-        {/* DEBUG: Test button to verify Portal clicks work at all */}
-        <button
-          className="fixed top-2 right-2 z-[99999] bg-red-500 text-white font-mono text-xs px-3 py-2 rounded"
-          onClick={() => {
-            console.log("[GameWorld] TEST BUTTON CLICKED - Portal click works!");
-            alert("Click reached handler! Portal layer is functional.");
-          }}
-        >
-          TEST CLICK
-        </button>
 
         <FloatingNav />
         <Notifications />

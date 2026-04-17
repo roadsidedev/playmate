@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useZoneContext } from "@/context/ZoneContext";
 import type { ZoneId } from "@/types/zone";
 
+const VALID_ZONES: ZoneId[] = ["lobby", "tournaments", "live", "practice", "profile"];
+
 export function useHashSync() {
   const { setActiveZone, isInGame, canNavigate } = useZoneContext();
+  const initialized = useRef(false);
 
   useEffect(() => {
     if (typeof window === "undefined" || isInGame) return;
@@ -14,7 +17,7 @@ export function useHashSync() {
       const hash = window.location.hash;
       const zone = hash.replace("#", "") as ZoneId;
 
-      if (["lobby", "tournaments", "live", "practice", "profile"].includes(zone)) {
+      if (VALID_ZONES.includes(zone)) {
         if (canNavigate()) {
           setActiveZone(zone);
         }
@@ -23,9 +26,12 @@ export function useHashSync() {
 
     window.addEventListener("hashchange", handleHashChange);
 
-    const initialHash = window.location.hash;
-    if (initialHash) {
-      handleHashChange();
+    if (!initialized.current) {
+      initialized.current = true;
+      const initialHash = window.location.hash;
+      if (initialHash) {
+        handleHashChange();
+      }
     }
 
     return () => {
@@ -39,7 +45,7 @@ export function useUpdateHash(zone: ZoneId) {
     if (typeof window === "undefined") return;
 
     if (window.location.hash !== `#${zone}`) {
-      window.history.pushState(null, "", `#${zone}`);
+      window.history.replaceState(null, "", `#${zone}`);
     }
   }, [zone]);
 }

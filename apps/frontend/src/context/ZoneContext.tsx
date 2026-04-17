@@ -32,23 +32,27 @@ export function ZoneProvider({ children }: { children: React.ReactNode }) {
   });
 
   const setActiveZone = useCallback((zone: ZoneId) => {
-    console.log("[ZoneContext] setActiveZone called:", { zone, isTransitioning: state.isTransitioning, isInGame: state.isInGame, currentZone: state.activeZone });
-    if (state.isTransitioning || state.isInGame) {
-      console.log("[ZoneContext] setActiveZone BLOCKED:", { isTransitioning: state.isTransitioning, isInGame: state.isInGame });
-      return;
+    if (state.isTransitioning || state.isInGame) return;
+
+    let didChange = false;
+
+    setState((prev) => {
+      if (zone === prev.activeZone) return prev;
+
+      didChange = true;
+      return {
+        ...prev,
+        previousZone: prev.activeZone,
+        activeZone: zone,
+        isTransitioning: true,
+      };
+    });
+
+    if (didChange) {
+      setTimeout(() => {
+        setState((prev) => ({ ...prev, isTransitioning: false }));
+      }, TRANSITION_DURATION * 1000);
     }
-
-    setState((prev) => ({
-      ...prev,
-      previousZone: prev.activeZone,
-      activeZone: zone,
-      isTransitioning: true,
-    }));
-
-    setTimeout(() => {
-      console.log("[ZoneContext] Transition complete, setting isTransitioning=false");
-      setState((prev) => ({ ...prev, isTransitioning: false }));
-    }, TRANSITION_DURATION * 1000);
   }, [state.isTransitioning, state.isInGame]);
 
   const goToGame = useCallback((gameId: string) => {
