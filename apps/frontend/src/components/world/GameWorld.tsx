@@ -73,32 +73,27 @@ export function GameWorld() {
         </Viewport>
       </div>
 
-      {/* UI Layer      {/* UI Layer - Rendered via Portal to document.body to bypass all compositing issues */}
+      {/* UI Layer - Rendered via Portal to document.body to bypass compositing issues.
+          Each UI element manages its own pointer-events so nothing accidentally blocks clicks. */}
       <Portal>
-        <div className="ui-layer fixed inset-0 z-[9999999] pointer-events-none">
-          <AnimatePresence>
-            {isInGame && gameId && (
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                className="absolute inset-0 z-[100] bg-neo-platinum overflow-hidden pointer-events-auto"
-              >
-                <GameRoom
-                  gameId={gameId}
-                  onBack={exitGame}
-                />
-              </motion.div>
-            )}
-          </AnimatePresence>
+        <AnimatePresence>
+          {isInGame && gameId && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="fixed inset-0 z-[9999999] bg-neo-platinum overflow-hidden"
+            >
+              <GameRoom
+                gameId={gameId}
+                onBack={exitGame}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
 
-          <div className="pointer-events-auto">
-            <FloatingNav />
-          </div>
-          <div className="pointer-events-auto">
-            <Notifications />
-          </div>
-        </div>
+        <FloatingNav />
+        <Notifications />
       </Portal>
     </>
   );

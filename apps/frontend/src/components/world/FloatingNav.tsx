@@ -76,7 +76,6 @@ export function FloatingNav() {
           className="fixed bottom-6 left-1/2 px-4 w-max z-[99999]"
           style={{
             x: '-50%',
-            translateZ: 0,
           }}
         >
           <div id="tour-navigation" className="flex items-center gap-1 p-1.5 bg-neo-white border-2 border-neo-black shadow-[6px_6px_0px_0px_var(--neo-black)] rounded-full" style={{ maxWidth: '95vw' }}>
@@ -102,7 +101,7 @@ export function FloatingNav() {
                   {isActive && (
                     <motion.div
                       layoutId="activeNavIndicator"
-                      className="absolute inset-0 rounded-full border-2 border-neo-black bg-[var(--brown-primary)]"
+                      className="absolute inset-0 rounded-full border-2 border-neo-black bg-[var(--brown-primary)] pointer-events-none"
                       transition={{ type: "spring", stiffness: 500, damping: 30 }}
                     />
                   )}
