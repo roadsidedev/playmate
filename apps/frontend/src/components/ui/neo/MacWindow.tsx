@@ -25,7 +25,7 @@ export const MacWindow: React.FC<MacWindowProps> = ({
       )}
     >
       {/* Title Bar */}
-      <div className="flex h-12 md:h-14 items-center justify-between border-b border-neo-black-solid/5 bg-neo-white/10 px-4 md:px-6 py-1">
+      <div className="flex h-12 md:h-14 items-center justify-between bg-neo-white/10 px-4 md:px-6 py-1">
         <h3 className="font-sans text-xs md:text-sm font-bold uppercase tracking-[0.2em] text-neo-black-solid/60 truncate">
           {title}
         </h3>
@@ -50,7 +50,7 @@ export const MacWindow: React.FC<MacWindowProps> = ({
       </div>
 
       {/* Content */}
-      <div className="flex-1 p-6 md:p-8">{children}</div>
+      <div className="flex-1 p-2 md:p-8">{children}</div>
     </div>
   );
 };
