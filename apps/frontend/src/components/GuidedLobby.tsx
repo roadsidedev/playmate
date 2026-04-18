@@ -476,7 +476,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
   // === RENDER ===
   return (
     <div className="w-full max-w-md mx-auto">
-      <div className="border-2 border-neo-black bg-neo-white/50 rounded-lg overflow-hidden">
+      <div className="bg-neo-white/50 rounded-lg overflow-hidden">
         {/* Messages area */}
         <div className="max-h-[60vh] sm:max-h-[70vh] overflow-y-auto p-3 sm:p-4 space-y-3">
           <AnimatePresence>
@@ -502,10 +502,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
                     {msg.content && (
                       <SystemMessageBubble text={msg.content} />
                     )}
-                    <div className={cn(
-                      "flex flex-wrap gap-2",
-                      msg.choices.length <= 3 ? "justify-end" : "justify-start"
-                    )}>
+                    <div className="flex flex-wrap gap-2 justify-end">
                       {msg.choices.map((choice) => (
                         <ChoiceChip
                           key={choice.value}

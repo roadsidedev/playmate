@@ -51,133 +51,120 @@ export function Settings() {
     const loginMethod = getLoginMethod();
 
     return (
-        <div className="border-2 border-neo-black bg-neo-white p-6 shadow-neo">
-            <div className="flex items-center gap-4 mb-6">
-                <div className="w-12 h-12 border-2 border-neo-black bg-neo-platinum flex items-center justify-center shadow-neo-sm">
-                    <SettingsIcon className="w-6 h-6 text-neo-black" />
-                </div>
-                <div>
-                    <h3 className="font-mono font-bold text-lg uppercase text-neo-black">Settings</h3>
-                    <p className="font-mono text-xs text-neo-black/60">Preferences and account options</p>
-                </div>
-            </div>
+        <div className="border border-neo-black/20 bg-neo-white rounded-lg shadow-sm font-sans">
+            <div className="p-6">
+                <div className="space-y-4">
+                    {/* Account Info */}
+                    {authenticated && loginMethod && (
+                        <div className="p-4 bg-neo-platinum/30 rounded flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                                <div className="w-8 h-8 rounded bg-neo-white flex items-center justify-center border border-neo-black/10">
+                                    {loginMethod.icon}
+                                </div>
+                                <div>
+                                    <p className="font-mono text-[10px] text-neo-black/50 uppercase font-bold">Connected via</p>
+                                    <p className="font-mono text-xs font-bold uppercase text-neo-black">
+                                        {loginMethod.label}
+                                        {user?.email?.address && <span className="lowercase text-neo-black/60 font-normal ml-1">({user.email.address})</span>}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    )}
 
-            <div className="space-y-4">
-                {/* Account Info */}
-                {authenticated && loginMethod && (
-                    <div className="p-4 border-2 border-neo-black bg-neo-platinum mb-6">
-                        <p className="font-mono text-[10px] text-neo-black/50 uppercase font-bold mb-2">Logged in with</p>
-                        <div className="flex items-center gap-2 text-neo-black">
-                            {loginMethod.icon}
-                            <span className="font-mono text-sm font-bold uppercase">
-                                {loginMethod.label}
-                            </span>
-                            {user?.email?.address && (
-                                <span className="font-mono text-xs text-neo-black/60">
-                                    ({user.email.address})
+                    <div className="divide-y divide-neo-black/10">
+                        {/* Sound Toggle */}
+                        <button
+                            onClick={() => setSoundEnabled(!soundEnabled)}
+                            className="w-full flex items-center justify-between py-4 group"
+                        >
+                            <div className="flex items-center gap-3">
+                                <div className={cn(
+                                    "w-8 h-8 rounded flex items-center justify-center transition-colors",
+                                    soundEnabled ? "bg-[var(--success)]/10 text-[var(--success)]" : "bg-neo-platinum text-neo-black/50"
+                                )}>
+                                    {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+                                </div>
+                                <div className="text-left">
+                                    <p className="font-mono text-sm font-bold text-neo-black">Sound Effects</p>
+                                    <p className="text-xs text-neo-black/50">Game sounds and music</p>
+                                </div>
+                            </div>
+                            <div className={cn(
+                                "w-10 h-5 rounded-full transition-colors relative border border-neo-black/20",
+                                soundEnabled ? "bg-[var(--success)]/20" : "bg-neo-platinum"
+                            )}>
+                                <div className={cn(
+                                    "absolute w-3.5 h-3.5 rounded-full bg-neo-white border border-neo-black/20 top-0.5 transition-transform",
+                                    soundEnabled ? "translate-x-5" : "translate-x-0.5"
+                                )} />
+                            </div>
+                        </button>
+
+                        {/* Notifications Toggle */}
+                        <button
+                            onClick={() => setNotificationsEnabled(!notificationsEnabled)}
+                            className="w-full flex items-center justify-between py-4 group"
+                        >
+                            <div className="flex items-center gap-3">
+                                <div className={cn(
+                                    "w-8 h-8 rounded flex items-center justify-center transition-colors",
+                                    notificationsEnabled ? "bg-[var(--info)]/10 text-[var(--info)]" : "bg-neo-platinum text-neo-black/50"
+                                )}>
+                                    {notificationsEnabled ? <Bell className="w-4 h-4" /> : <BellOff className="w-4 h-4" />}
+                                </div>
+                                <div className="text-left">
+                                    <p className="font-mono text-sm font-bold text-neo-black">Notifications</p>
+                                    <p className="text-xs text-neo-black/50">Invites and updates</p>
+                                </div>
+                            </div>
+                            <div className={cn(
+                                "w-10 h-5 rounded-full transition-colors relative border border-neo-black/20",
+                                notificationsEnabled ? "bg-[var(--info)]/20" : "bg-neo-platinum"
+                            )}>
+                                <div className={cn(
+                                    "absolute w-3.5 h-3.5 rounded-full bg-neo-white border border-neo-black/20 top-0.5 transition-transform",
+                                    notificationsEnabled ? "translate-x-5" : "translate-x-0.5"
+                                )} />
+                            </div>
+                        </button>
+
+                        {/* Theme Toggle */}
+                        <button
+                            onClick={toggleTheme}
+                            className="w-full flex items-center justify-between py-4 group"
+                        >
+                            <div className="flex items-center gap-3">
+                                <div className="w-8 h-8 rounded bg-neo-platinum/50 flex items-center justify-center text-neo-black/70">
+                                     {theme === "dark" ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+                                </div>
+                                <div className="text-left">
+                                    <p className="font-mono text-sm font-bold text-neo-black">Appearance</p>
+                                    <p className="text-xs text-neo-black/50">
+                                        {theme === "dark" ? "Dark mode" : "Light mode"}
+                                    </p>
+                                </div>
+                            </div>
+                            <ChevronRight className="w-4 h-4 text-neo-black/40 group-hover:text-neo-black/70 transition-colors" />
+                        </button>
+                    </div>
+
+                    {/* Logout */}
+                    {authenticated && (
+                        <div className="pt-4 mt-2 border-t border-neo-black/10">
+                            <button
+                                className="w-full justify-center flex items-center gap-2 p-3 rounded bg-[var(--error)]/5 hover:bg-[var(--error)]/10 text-[var(--error)] transition-colors border border-[var(--error)]/20"
+                                onClick={handleLogout}
+                                disabled={isLoggingOut}
+                            >
+                                <LogOut className="w-4 h-4" />
+                                <span className="font-mono text-sm font-bold uppercase tracking-wider">
+                                    {isLoggingOut ? "Logging out..." : "Log out"}
                                 </span>
-                            )}
+                            </button>
                         </div>
-                    </div>
-                )}
-
-                {/* Sound Toggle */}
-                <button
-                    onClick={() => setSoundEnabled(!soundEnabled)}
-                    className="w-full flex items-center justify-between p-4 border-2 border-neo-black bg-neo-white hover:bg-neo-platinum transition-all active:translate-y-1 active:shadow-none shadow-neo-sm"
-                >
-                    <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 flex items-center justify-center border-2 border-neo-black bg-[var(--warning)]/40">
-                            {soundEnabled ? (
-                                <Volume2 className="w-4 h-4 text-neo-black" />
-                            ) : (
-                                <VolumeX className="w-4 h-4 text-neo-black/50" />
-                            )}
-                        </div>
-                        <div className="text-left">
-                            <p className="font-mono text-sm font-bold text-neo-black uppercase">Sound Effects</p>
-                            <p className="font-mono text-[10px] text-neo-black/50">Game sounds and music</p>
-                        </div>
-                    </div>
-                    <div className={cn(
-                        "w-12 h-6 border-2 border-neo-black transition-colors relative",
-                        soundEnabled ? "bg-[var(--success)]" : "bg-neo-platinum"
-                    )}>
-                        <div className={cn(
-                            "absolute w-4 h-4 border-2 border-neo-black bg-neo-white top-0.5 transition-transform",
-                            soundEnabled ? "translate-x-6" : "translate-x-0.5"
-                        )} />
-                    </div>
-                </button>
-
-                {/* Notifications Toggle */}
-                <button
-                    onClick={() => setNotificationsEnabled(!notificationsEnabled)}
-                    className="w-full flex items-center justify-between p-4 border-2 border-neo-black bg-neo-white hover:bg-neo-platinum transition-all active:translate-y-1 active:shadow-none shadow-neo-sm"
-                >
-                    <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 flex items-center justify-center border-2 border-neo-black bg-[var(--info)]/20">
-                            {notificationsEnabled ? (
-                                <Bell className="w-4 h-4 text-neo-black" />
-                            ) : (
-                                <BellOff className="w-4 h-4 text-neo-black/50" />
-                            )}
-                        </div>
-                        <div className="text-left">
-                            <p className="font-mono text-sm font-bold text-neo-black uppercase">Notifications</p>
-                            <p className="font-mono text-[10px] text-neo-black/50">Game invites and updates</p>
-                        </div>
-                    </div>
-                    <div className={cn(
-                        "w-12 h-6 border-2 border-neo-black transition-colors relative",
-                        notificationsEnabled ? "bg-[var(--success)]" : "bg-neo-platinum"
-                    )}>
-                        <div className={cn(
-                            "absolute w-4 h-4 border-2 border-neo-black bg-neo-white top-0.5 transition-transform",
-                            notificationsEnabled ? "translate-x-6" : "translate-x-0.5"
-                        )} />
-                    </div>
-                </button>
-
-                {/* Theme Toggle */}
-                <button
-                    onClick={toggleTheme}
-                    className="w-full flex items-center justify-between p-4 border-2 border-neo-black bg-neo-white hover:bg-neo-platinum transition-all active:translate-y-1 active:shadow-none shadow-neo-sm"
-                >
-                    <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 flex items-center justify-center border-2 border-neo-black bg-neo-platinum">
-                             {theme === "dark" ? (
-                                <Moon className="w-4 h-4 text-neo-black" />
-                            ) : (
-                                <Sun className="w-4 h-4 text-neo-black" />
-                            )}
-                        </div>
-                        <div className="text-left">
-                            <p className="font-mono text-sm font-bold text-neo-black uppercase">Appearance</p>
-                            <p className="font-mono text-[10px] text-neo-black/50">
-                                {theme === "dark" ? "Dark mode" : "Light mode"}
-                            </p>
-                        </div>
-                    </div>
-                    <ChevronRight className="w-5 h-5 text-neo-black" />
-                </button>
-
-                {/* Divider */}
-                <div className="my-6 border-t-2 border-dashed border-neo-black" />
-
-                {/* Logout */}
-                {authenticated && (
-                    <BrutalistButton
-                        className="w-full justify-start gap-3 p-4 h-auto bg-[var(--error)]/10 text-[var(--error)] border-neo-black hover:bg-[var(--error)]/20"
-                        onClick={handleLogout}
-                        disabled={isLoggingOut}
-                    >
-                        <LogOut className="w-5 h-5" />
-                        <span className="font-mono font-bold uppercase">
-                            {isLoggingOut ? "LOGGING OUT..." : "LOG OUT"}
-                        </span>
-                    </BrutalistButton>
-                )}
+                    )}
+                </div>
             </div>
         </div>
     );

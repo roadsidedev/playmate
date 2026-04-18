@@ -9,11 +9,11 @@ import type { ZoneId } from "@/types/zone";
 import { cn } from "@/lib/utils";
 
 const ZONE_ICONS: Record<ZoneId, React.ReactNode> = {
-  lobby: <Gamepad2 className="w-5 h-5" />,
-  tournaments: <Trophy className="w-5 h-5" />,
-  live: <Radio className="w-5 h-5" />,
-  practice: <Sparkles className="w-5 h-5" />,
-  profile: <User className="w-5 h-5" />,
+  lobby: <Gamepad2 className="w-5 h-5 md:w-6 md:h-6" />,
+  tournaments: <Trophy className="w-5 h-5 md:w-6 md:h-6" />,
+  live: <Radio className="w-5 h-5 md:w-6 md:h-6" />,
+  practice: <Sparkles className="w-5 h-5 md:w-6 md:h-6" />,
+  profile: <User className="w-5 h-5 md:w-6 md:h-6" />,
 };
 
 export function FloatingNav() {
@@ -78,7 +78,7 @@ export function FloatingNav() {
             x: '-50%',
           }}
         >
-          <div id="tour-navigation" className="flex items-center gap-1 p-1.5 bg-neo-white border-2 border-neo-black shadow-[6px_6px_0px_0px_var(--neo-black)] rounded-full" style={{ maxWidth: '95vw' }}>
+          <div id="tour-navigation" className="flex items-center gap-1 md:gap-2 p-1.5 md:p-2.5 bg-neo-white border-2 border-neo-black shadow-[6px_6px_0px_0px_var(--neo-black)] rounded-full" style={{ maxWidth: '95vw' }}>
             {ZONE_ORDER.map((zone) => {
               const isActive = activeZone === zone;
 
@@ -88,7 +88,7 @@ export function FloatingNav() {
                   onClick={() => handleNavClick(zone)}
                   disabled={isTransitioning}
                   className={cn(
-                    "relative flex items-center justify-center w-12 h-12 rounded-full transition-all duration-200 active:scale-95 touch-manipulation",
+                    "relative flex items-center justify-center w-12 h-12 md:w-16 md:h-16 rounded-full transition-all duration-200 active:scale-95 touch-manipulation",
                     isActive
                       ? "bg-[var(--brown-primary)] text-white shadow-inner"
                       : "bg-transparent text-neo-black hover:bg-neo-platinum",

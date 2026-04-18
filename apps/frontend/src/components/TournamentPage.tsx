@@ -266,7 +266,7 @@ export function TournamentPage({ onTournamentCreated }: TournamentPageProps) {
 
   return (
     <div className="w-full max-w-md mx-auto">
-      <div className="border-2 border-neo-black bg-neo-white/50 rounded-lg overflow-hidden">
+      <div className="bg-neo-white/50 rounded-lg overflow-hidden">
         <div className="max-h-[60vh] sm:max-h-[70vh] overflow-y-auto p-3 sm:p-4 space-y-3">
           <AnimatePresence>
             {messages.map((msg) => {
@@ -291,9 +291,7 @@ export function TournamentPage({ onTournamentCreated }: TournamentPageProps) {
                     {msg.content && (
                       <SystemMessageBubble text={msg.content} />
                     )}
-                    <div className={
-                      msg.choices.length <= 3 ? "flex flex-wrap gap-2 justify-end" : "flex flex-wrap gap-2 justify-start"
-                    }>
+                    <div className="flex flex-wrap gap-2 justify-end">
                       {msg.choices.map((choice) => (
                         <ChoiceChip
                           key={choice.value}

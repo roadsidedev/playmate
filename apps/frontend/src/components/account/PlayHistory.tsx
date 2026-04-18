@@ -32,7 +32,6 @@ export function PlayHistory() {
     const [isLoadingGames, setIsLoadingGames] = useState(true);
     const [isLoadingTransactions, setIsLoadingTransactions] = useState(true);
     const [userId, setUserId] = useState<string | null>(null);
-    const [activeTab, setActiveTab] = useState<"all" | "games" | "transactions">("all");
 
     const fetchGames = useCallback(async () => {
         if (!address) return;
@@ -93,32 +92,30 @@ export function PlayHistory() {
         return (
             <div
                 key={game.id}
-                className="flex items-center justify-between p-4 border-b-2 border-neo-black last:border-0 hover:bg-neo-platinum transition-colors"
+                className="flex items-center justify-between p-4 bg-neo-white hover:bg-neo-platinum/30 transition-colors"
             >
                 <div className="flex items-center gap-3">
                     <div className={cn(
-                        "w-10 h-10 border-2 border-neo-black flex items-center justify-center shadow-neo-sm",
-                        isDraw ? "bg-neo-platinum" : isWin ? "bg-[var(--success)]/20" : "bg-[var(--error)]/20"
+                        "w-10 h-10 rounded flex items-center justify-center border border-neo-black/10",
+                        isDraw ? "bg-neo-platinum text-neo-black/60" : isWin ? "bg-[var(--success)]/10 text-[var(--success)]" : "bg-[var(--error)]/10 text-[var(--error)]"
                     )}>
                         {isDraw ? (
-                            <div className="w-4 h-4 border-2 border-neo-black bg-neo-black/30" />
+                            <div className="w-4 h-4 border-2 border-current rounded-sm" />
                         ) : isWin ? (
-                            <Trophy className="w-5 h-5 text-neo-black" />
+                            <Trophy className="w-5 h-5" />
                         ) : (
-                            <X className="w-5 h-5 text-neo-black" />
+                            <X className="w-5 h-5" />
                         )}
                     </div>
                     <div>
-                        <p className="font-mono font-bold text-sm text-neo-black uppercase">
+                        <p className="font-sans font-medium text-sm text-neo-black">
                             vs {opponent ? `${opponent.slice(0, 6)}...` : "Unknown"}
                         </p>
                         <div className="flex items-center gap-2 mt-0.5">
-                            <Gamepad2 className="w-3 h-3 text-neo-black" />
-                            <span className="font-mono text-xs text-neo-black/60 uppercase">
+                            <span className="font-mono text-xs text-neo-black/60 capitalize">
                                 {game.game_type || "Checkers"}
                             </span>
-                            <span className="text-xs text-neo-black">•</span>
-                            <Clock className="w-3 h-3 text-neo-black" />
+                            <span className="text-[10px] text-neo-black/30">•</span>
                             <span className="font-mono text-xs text-neo-black/60">
                                 {getTimeSince(game.created_at)}
                             </span>
@@ -133,7 +130,7 @@ export function PlayHistory() {
                     )}>
                         {isDraw ? "$0" : isWin ? `+$${stakeAmount.toFixed(0)}` : `-$${stakeAmount.toFixed(0)}`}
                     </p>
-                    <div className="inline-block px-1.5 py-0.5 border border-neo-black text-[10px] font-bold uppercase bg-neo-white text-neo-black">
+                    <div className="mt-0.5 text-[10px] font-bold uppercase text-neo-black/40 tracking-wider">
                         {isDraw ? "Draw" : isWin ? "Won" : "Lost"}
                     </div>
                 </div>
@@ -148,30 +145,31 @@ export function PlayHistory() {
         return (
             <div
                 key={tx.id}
-                className="flex items-center justify-between p-4 border-b-2 border-neo-black last:border-0 hover:bg-neo-platinum transition-colors"
+                className="flex items-center justify-between p-4 bg-neo-white hover:bg-neo-platinum/30 transition-colors"
             >
                 <div className="flex items-center gap-3">
                     <div className={cn(
-                        "w-10 h-10 border-2 border-neo-black flex items-center justify-center shadow-neo-sm",
-                        isDeposit ? "bg-[var(--success)]/20" : "bg-[var(--warning)]/40"
+                        "w-10 h-10 rounded flex items-center justify-center border border-neo-black/10",
+                        isDeposit ? "bg-[var(--success)]/10 text-[var(--success)]" : "bg-[var(--warning)]/10 text-[var(--warning)]"
                     )}>
                         {isDeposit ? (
-                            <ArrowDownLeft className="w-5 h-5 text-neo-black" />
+                            <ArrowDownLeft className="w-5 h-5" />
                         ) : (
-                            <ArrowUpRight className="w-5 h-5 text-neo-black" />
+                            <ArrowUpRight className="w-5 h-5" />
                         )}
                     </div>
                     <div>
-                        <p className="font-mono font-bold text-sm text-neo-black uppercase">
+                        <p className="font-sans font-medium text-sm text-neo-black capitalize">
                             {isDeposit ? "Deposit" : "Withdrawal"}
                         </p>
                         <div className="flex items-center gap-2 mt-0.5">
                             <span className={cn(
-                                "font-mono text-[10px] px-1 border border-neo-black uppercase text-neo-black",
-                                tx.status === "completed" ? "bg-[var(--success)]/20" : tx.status === "pending" ? "bg-[var(--warning)]/40" : "bg-[var(--error)]/20"
+                                "font-mono text-[10px] uppercase font-bold tracking-wider",
+                                tx.status === "completed" ? "text-[var(--success)]" : tx.status === "pending" ? "text-[var(--warning)]" : "text-[var(--error)]"
                             )}>
                                 {tx.status}
                             </span>
+                            <span className="text-[10px] text-neo-black/30">•</span>
                             <span className="font-mono text-xs text-neo-black/60">
                                 {getTimeSince(tx.createdAt)}
                             </span>
@@ -201,95 +199,40 @@ export function PlayHistory() {
         );
     };
 
+    // Combine and sort activities
+    const activities = [
+        ...games.map(g => ({ ...g, activityType: "game" as const })),
+        ...transactions.map(t => ({ ...t, activityType: "transaction" as const }))
+    ].sort((a, b) => {
+        const dateA = new Date(a.activityType === "game" ? (a as any).created_at : (a as any).createdAt).getTime();
+        const dateB = new Date(b.activityType === "game" ? (b as any).created_at : (b as any).createdAt).getTime();
+        return dateB - dateA;
+    }).slice(0, 5); // Only show top 5
+
     const isLoading = isLoadingGames || isLoadingTransactions;
 
     return (
-        <div className="border-2 border-neo-black bg-neo-white shadow-neo">
-            {/* Header / Tabs */}
-            <div className="flex border-b-2 border-neo-black bg-neo-platinum p-2 gap-2">
-                <BrutalistButton 
-                    active={activeTab === "all"} 
-                    onClick={() => setActiveTab("all")}
-                    className="h-8 text-xs flex-1"
-                >
-                    ALL
-                </BrutalistButton>
-                <BrutalistButton 
-                    active={activeTab === "games"} 
-                    onClick={() => setActiveTab("games")}
-                    className="h-8 text-xs flex-1 gap-1"
-                >
-                    <Gamepad2 className="w-3 h-3" /> GAMES
-                </BrutalistButton>
-                <BrutalistButton 
-                    active={activeTab === "transactions"} 
-                    onClick={() => setActiveTab("transactions")}
-                    className="h-8 text-xs flex-1 gap-1"
-                >
-                    <Wallet className="w-3 h-3" /> WALLET
-                </BrutalistButton>
-            </div>
-
-            {/* Content */}
-            <div className="min-h-[200px]">
-                {activeTab === "all" && (
-                    <div className="divide-y-0">
-                        {isLoading ? (
-                            <div className="flex items-center justify-center py-12">
-                                <Loader2 className="w-8 h-8 animate-spin text-neo-black" />
-                            </div>
-                        ) : games.length === 0 && transactions.length === 0 ? (
-                            <div className="text-center py-12">
-                                <div className="w-12 h-12 border-2 border-neo-black bg-neo-platinum flex items-center justify-center mx-auto mb-3 shadow-neo-sm">
-                                    <Clock className="w-6 h-6 text-neo-black" />
-                                </div>
-                                <p className="font-mono font-bold text-neo-black uppercase">No history yet</p>
-                            </div>
-                        ) : (
-                            <>
-                                {games.slice(0, 5).map(renderGameCard)}
-                                {transactions.slice(0, 3).map(renderTransactionCard)}
-                            </>
-                        )}
+        <div className="border border-neo-black/20 bg-neo-white rounded-lg shadow-sm overflow-hidden">
+            <div className="min-h-[200px] divide-y divide-neo-black/10">
+                {isLoading ? (
+                    <div className="flex items-center justify-center py-12">
+                        <Loader2 className="w-6 h-6 animate-spin text-neo-black/50" />
                     </div>
-                )}
-
-                {activeTab === "games" && (
-                    <div className="divide-y-0">
-                        {isLoadingGames ? (
-                            <div className="flex items-center justify-center py-12">
-                                <Loader2 className="w-8 h-8 animate-spin text-neo-black" />
-                            </div>
-                        ) : games.length === 0 ? (
-                            <div className="text-center py-12">
-                                <div className="w-12 h-12 border-2 border-neo-black bg-neo-platinum flex items-center justify-center mx-auto mb-3 shadow-neo-sm">
-                                    <Gamepad2 className="w-6 h-6 text-neo-black" />
-                                </div>
-                                <p className="font-mono font-bold text-neo-black uppercase">No games played</p>
-                            </div>
-                        ) : (
-                            games.map(renderGameCard)
-                        )}
+                ) : activities.length === 0 ? (
+                    <div className="text-center py-12 px-4">
+                        <div className="w-10 h-10 rounded bg-neo-platinum flex items-center justify-center mx-auto mb-3">
+                            <Clock className="w-5 h-5 text-neo-black/50" />
+                        </div>
+                        <p className="font-mono text-sm text-neo-black/60">No recent activity</p>
                     </div>
-                )}
-
-                {activeTab === "transactions" && (
-                    <div className="divide-y-0">
-                        {isLoadingTransactions ? (
-                            <div className="flex items-center justify-center py-12">
-                                <Loader2 className="w-8 h-8 animate-spin text-neo-black" />
-                            </div>
-                        ) : transactions.length === 0 ? (
-                            <div className="text-center py-12">
-                                <div className="w-12 h-12 border-2 border-neo-black bg-neo-platinum flex items-center justify-center mx-auto mb-3 shadow-neo-sm">
-                                    <Wallet className="w-6 h-6 text-neo-black" />
-                                </div>
-                                <p className="font-mono font-bold text-neo-black uppercase">No transactions</p>
-                            </div>
-                        ) : (
-                            transactions.map(renderTransactionCard)
-                        )}
-                    </div>
+                ) : (
+                    activities.map((activity) => {
+                        if (activity.activityType === "game") {
+                            return renderGameCard(activity as unknown as Game);
+                        } else {
+                            return renderTransactionCard(activity as unknown as Transaction);
+                        }
+                    })
                 )}
             </div>
         </div>
