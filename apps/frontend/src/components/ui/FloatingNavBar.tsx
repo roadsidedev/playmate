@@ -101,8 +101,8 @@ function NavPill<T extends string>({
   layoutId,
 }: Omit<Props<T>, "isVisible"> & { layoutId: string }) {
   return (
-    <div className="rounded-full p-1 bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.08),0_12px_40px_rgba(0,0,0,0.35)]">
-      <div className="flex items-center gap-1 rounded-full bg-[#1a0f08] px-2 py-2">
+    <div className="rounded-full p-[3px] bg-neo-white/70 shadow-[0_8px_32px_rgba(0,0,0,0.2)]">
+      <div className="flex items-center gap-1 rounded-full bg-neo-black px-2 py-1.5">
         {items.map(({ value, label, icon: Icon }) => {
           const isActive = activeItem === value;
           return (
@@ -110,8 +110,8 @@ function NavPill<T extends string>({
               key={value}
               onClick={() => onNavigate(value)}
               className={cn(
-                "relative flex h-14 w-14 items-center justify-center rounded-full transition-colors duration-200 active:scale-95 touch-manipulation md:h-12 md:w-12",
-                isActive ? "text-white" : "text-white/40 hover:text-white/70"
+                "relative flex h-12 w-12 items-center justify-center rounded-full transition-colors duration-200 active:scale-95 touch-manipulation",
+                isActive ? "text-white" : "text-white/50 hover:text-white/80"
               )}
               aria-label={label}
             >
@@ -123,7 +123,7 @@ function NavPill<T extends string>({
                 />
               )}
               <span className="relative z-10">
-                <Icon className="h-6 w-6 md:h-5 md:w-5" />
+                <Icon className="h-5 w-5" />
               </span>
             </button>
           );
