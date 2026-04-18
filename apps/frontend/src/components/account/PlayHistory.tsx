@@ -89,6 +89,7 @@ export function PlayHistory() {
             : game.player1_id;
         const stakeAmount = Number(game.stake) / 1_000_000;
 
+        return (
             <div
                 key={game.id}
                 className="flex items-center justify-between py-2.5 px-3 bg-neo-white/30 hover:bg-neo-platinum/20 transition-colors"
@@ -141,6 +142,7 @@ export function PlayHistory() {
         const isDeposit = tx.type === "deposit";
         const amount = Number(tx.amount) / 1_000_000;
 
+        return (
             <div
                 key={tx.id}
                 className="flex items-center justify-between py-2.5 px-3 bg-neo-white/30 hover:bg-neo-platinum/20 transition-colors"
@@ -209,6 +211,7 @@ export function PlayHistory() {
 
     const isLoading = isLoadingGames || isLoadingTransactions;
 
+    return (
         <div className="border border-neo-black/10 bg-neo-white/30 backdrop-blur-sm rounded-[1.5rem] shadow-soft overflow-hidden">
             <div className="divide-y divide-neo-black/5">
                 {isLoading ? (
