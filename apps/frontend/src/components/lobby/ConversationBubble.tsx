@@ -47,6 +47,7 @@ interface ChoiceChipProps {
   onClick: () => void;
   variant?: "primary" | "secondary" | "chip";
   disabled?: boolean;
+  selected?: boolean;
   className?: string;
 }
 
@@ -55,6 +56,7 @@ export function ChoiceChip({
   onClick,
   variant = "chip",
   disabled = false,
+  selected = false,
   className,
 }: ChoiceChipProps) {
   const variantStyles = {
@@ -69,8 +71,11 @@ export function ChoiceChip({
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        "h-8 sm:h-10 px-3 sm:px-4 border text-xs sm:text-sm font-mono font-bold uppercase transition-colors disabled:opacity-40",
-        variantStyles[variant],
+        "h-8 sm:h-10 px-3 sm:px-4 border text-xs sm:text-sm font-mono font-bold uppercase transition-colors",
+        selected
+          ? "bg-[var(--brown-primary)] text-white border-[var(--brown-primary)]"
+          : variantStyles[variant],
+        disabled && !selected && "opacity-30 pointer-events-none",
         className
       )}
     >
