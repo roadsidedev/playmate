@@ -91,18 +91,16 @@ export function PerformanceStats() {
 
     if (isLoading) {
         return (
-            <div className="border border-neo-black/20 bg-neo-white rounded-lg p-6 shadow-sm">
-                <div className="flex items-center justify-center py-8">
-                    <Loader2 className="h-8 w-8 animate-spin text-neo-black/50" />
-                </div>
+            <div className="flex items-center justify-center py-8">
+                <Loader2 className="h-6 w-6 animate-spin text-neo-black/30" />
             </div>
         );
     }
 
     return (
-        <div className="flex overflow-x-auto gap-3 pb-2 no-scrollbar snap-x snap-mandatory font-mono">
+        <div className="flex overflow-x-auto gap-2 pb-1 no-scrollbar snap-x snap-mandatory font-mono">
             {/* Wins */}
-            <div className="min-w-[130px] flex-shrink-0 snap-start border border-neo-black/10 bg-neo-white/50 rounded-xl p-3 shadow-sm transition-all backdrop-blur-sm">
+            <div className="min-w-[120px] flex-shrink-0 snap-start bg-neo-white/25 rounded-xl p-3 transition-all">
                 <div className="flex flex-col gap-2">
                     <div className="flex items-center justify-between">
                         <p className="text-[9px] uppercase font-bold tracking-wider text-neo-black/40">
@@ -119,7 +117,7 @@ export function PerformanceStats() {
             </div>
 
             {/* Losses */}
-            <div className="min-w-[130px] flex-shrink-0 snap-start border border-neo-black/10 bg-neo-white/50 rounded-xl p-3 shadow-sm transition-all backdrop-blur-sm">
+            <div className="min-w-[120px] flex-shrink-0 snap-start bg-neo-white/25 rounded-xl p-3 transition-all">
                 <div className="flex flex-col gap-2">
                     <div className="flex items-center justify-between">
                         <p className="text-[9px] uppercase font-bold tracking-wider text-neo-black/40">
@@ -136,7 +134,7 @@ export function PerformanceStats() {
             </div>
 
             {/* Win Rate */}
-            <div className="min-w-[150px] flex-shrink-0 snap-start border border-neo-black/10 bg-neo-white/50 rounded-xl p-3 shadow-sm transition-all backdrop-blur-sm">
+            <div className="min-w-[140px] flex-shrink-0 snap-start bg-neo-white/25 rounded-xl p-3 transition-all">
                 <div className="flex flex-col gap-2">
                     <div className="flex items-center justify-between">
                         <p className="text-[9px] uppercase font-bold tracking-wider text-neo-black/40">
@@ -161,7 +159,7 @@ export function PerformanceStats() {
             </div>
 
             {/* Current Streak */}
-            <div className="min-w-[130px] flex-shrink-0 snap-start border border-neo-black/10 bg-neo-white/50 rounded-xl p-3 shadow-sm transition-all backdrop-blur-sm">
+            <div className="min-w-[120px] flex-shrink-0 snap-start bg-neo-white/25 rounded-xl p-3 transition-all">
                 <div className="flex flex-col gap-2">
                     <div className="flex items-center justify-between">
                         <p className="text-[9px] uppercase font-bold tracking-wider text-neo-black/40">
@@ -178,7 +176,7 @@ export function PerformanceStats() {
             </div>
 
             {/* Total Earnings */}
-            <div className="min-w-[150px] flex-shrink-0 snap-start border border-neo-black/20 bg-neo-white/50 rounded-xl p-3 shadow-sm transition-all backdrop-blur-sm">
+            <div className="min-w-[140px] flex-shrink-0 snap-start bg-neo-white/25 rounded-xl p-3 transition-all">
                 <div className="flex flex-col gap-2">
                     <div className="flex items-center justify-between">
                         <p className="text-[9px] uppercase font-bold tracking-wider text-neo-black/40">

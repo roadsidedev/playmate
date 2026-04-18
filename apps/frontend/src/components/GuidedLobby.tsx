@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { Undo2 } from "lucide-react";
 import { MatchmakingType, RuleType, AIDifficulty, GameMode } from "@playmate/shared-types";
 import { cn } from "@/lib/utils";
 import { useSessionStore } from "@/stores/sessionStore";
@@ -79,8 +80,14 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
   const [createdGame, setCreatedGame] = useState<{ id: string; invite_code?: string } | null>(null);
   const [inviteCode, setInviteCode] = useState("");
   const [lastActivity, setLastActivity] = useState(Date.now());
+  const [history, setHistory] = useState<Array<{
+    messages: ConversationMessage[];
+    convState: ConversationState;
+    config: typeof config;
+  }>>([]);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const sessionIdRef = useRef(0);
 
   const { recordVisit, isFirstVisitOfDay, getGreeting, updatePreferences } = useSessionStore();
   const { socket, isConnected } = useExistingSocket();
@@ -163,6 +170,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
   }, []);
 
   const resetConversation = useCallback(() => {
+    sessionIdRef.current += 1;
     setMessages([]);
     setConvState("greeting");
     setConfig({
@@ -177,6 +185,19 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
     });
     setCreatedGame(null);
     setInviteCode("");
+    setHistory([]);
+  }, []);
+
+  const handleUndo = useCallback(() => {
+    sessionIdRef.current += 1;
+    setHistory(prev => {
+      if (prev.length === 0) return prev;
+      const snapshot = prev[prev.length - 1];
+      setMessages(snapshot.messages);
+      setConvState(snapshot.convState);
+      setConfig(snapshot.config);
+      return prev.slice(0, -1);
+    });
   }, []);
 
   // === GREETING ===
@@ -215,6 +236,11 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
   const handleChoice = useCallback((value: string) => {
     trackActivity();
 
+    // Snapshot state before transition so undo can restore it
+    const snap = { messages: messages.map(m => ({ ...m })), convState, config: { ...config } };
+    setHistory(prev => [...prev, snap]);
+    const sid = ++sessionIdRef.current;
+
     // Highlight the selected chip in the last choices message
     const lastChoicesMsg = [...messages].reverse().find((m) => m.type === "choices");
     if (lastChoicesMsg) {
@@ -229,6 +255,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
         }
         if (value === "invite-friend") {
           setTimeout(() => {
+            if (sessionIdRef.current !== sid) return;
             addChoices("Play with a friend — create a game or join one?", [
               { label: "Create Game", value: "create-invite", variant: "primary" },
               { label: "Join with Code", value: "join-code" },
@@ -240,6 +267,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
         setConfig((prev) => ({ ...prev, mode: value as "pvp" | "practice" }));
         updatePreferences({ mode: value as "pvp" | "practice" });
         setTimeout(() => {
+          if (sessionIdRef.current !== sid) return;
           if (value === "practice") {
             addChoices("Practice mode — which game?", [
               { label: "⚫ Checkers", value: "checkers" },
@@ -260,6 +288,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
         if (value === "create-invite") {
           setConfig((prev) => ({ ...prev, isInviteMode: true }));
           setTimeout(() => {
+            if (sessionIdRef.current !== sid) return;
             addChoices("Which game?", [
               { label: "⚫ Checkers", value: "checkers" },
               { label: "♟️ Chess", value: "chess" },
@@ -268,6 +297,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
           }, 300);
         } else if (value === "join-code") {
           setTimeout(() => {
+            if (sessionIdRef.current !== sid) return;
             addSystemMessage("Enter your friend's invite code below to join their game.");
             setConvState("join-code-entry");
           }, 300);
@@ -278,6 +308,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
         setConfig((prev) => ({ ...prev, gameType: value as "checkers" | "chess" }));
         updatePreferences({ gameType: value as "checkers" | "chess" });
         setTimeout(() => {
+          if (sessionIdRef.current !== sid) return;
           if (value === "checkers") {
             addChoices("Pick your rules:", RULE_OPTIONS.map((r) => ({
               label: `${r.flag} ${r.name}`,
@@ -297,6 +328,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
       case "rules-choice":
         setConfig((prev) => ({ ...prev, ruleType: value as RuleType }));
         setTimeout(() => {
+          if (sessionIdRef.current !== sid) return;
           addChoices("What's your stake?", [
             ...QUICK_STAKES.map((a) => ({ label: `$${a}`, value: a.toString() })),
             { label: "Custom", value: "custom" },
@@ -318,6 +350,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
           handleGenerateInvite(newStake);
         } else {
           setTimeout(() => {
+            if (sessionIdRef.current !== sid) return;
             addChoices("How do you want to play?", [
               { label: "Auto Match", value: "auto", variant: "primary" },
               { label: "Invite Friend", value: "invite" },
@@ -341,6 +374,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
       case "practice-game-choice":
         setConfig((prev) => ({ ...prev, gameType: value as "checkers" | "chess" }));
         setTimeout(() => {
+          if (sessionIdRef.current !== sid) return;
           if (value === "checkers") {
             addChoices("Pick your rules:", RULE_OPTIONS.map((r) => ({
               label: `${r.flag} ${r.name}`,
@@ -361,6 +395,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
       case "practice-rules-choice":
         setConfig((prev) => ({ ...prev, ruleType: value as RuleType }));
         setTimeout(() => {
+          if (sessionIdRef.current !== sid) return;
           addChoices("Pick your difficulty:", [
             { label: "🛡️ Easy", value: "easy" },
             { label: "🧠 Medium", value: "medium" },
@@ -383,7 +418,6 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
           }
         } else if (value === "join") {
           addSystemMessage("Enter a code to join a match.");
-          // Show join code input
         }
         break;
     }
@@ -516,8 +550,29 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
   return (
     <div className="w-full max-w-5xl mx-auto flex flex-col" style={{ height: 'calc(100dvh - 10rem)' }}>
       <WallpaperWrapper className="bg-white/[0.02] backdrop-blur-3xl rounded-[3rem] border border-white/5 shadow-[0_30px_100px_rgba(0,0,0,0.5)] overflow-hidden flex flex-col flex-1 transition-all duration-700">
+        {/* Undo / Back button */}
+        <AnimatePresence>
+          {history.length > 0 && convState !== "searching" && convState !== "complete" && (
+            <motion.div
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ type: "spring", stiffness: 300, damping: 25 }}
+              className="flex items-center px-6 pt-4 pb-0 shrink-0"
+            >
+              <button
+                onClick={handleUndo}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 active:scale-95 transition-all text-white/40 hover:text-white/80 border border-white/5 hover:border-white/15"
+              >
+                <Undo2 className="w-3 h-3" />
+                <span className="text-[11px] font-mono font-bold tracking-wide">Back</span>
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         {/* Messages area */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-3">
+        <div className="flex-1 overflow-y-auto px-5 py-6 space-y-5">
           <AnimatePresence>
             {messages.map((msg) => {
               if (msg.type === "system") {
@@ -537,11 +592,11 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
               }
               if (msg.type === "choices" && msg.choices) {
                 return (
-                  <div key={msg.id} className="space-y-2">
+                  <div key={msg.id} className="space-y-4">
                     {msg.content && (
                       <SystemMessageBubble text={msg.content} />
                     )}
-                    <div className="flex flex-wrap gap-2 justify-end">
+                    <div className="flex flex-wrap gap-2.5 justify-end">
                       {msg.choices.map((choice) => (
                         <ChoiceChip
                           key={choice.value}
