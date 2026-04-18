@@ -265,9 +265,15 @@ export function TournamentPage({ onTournamentCreated }: TournamentPageProps) {
   }
 
   return (
+<<<<<<< HEAD
     <div className="w-full max-w-md mx-auto">
       <div className="bg-neo-white/50 rounded-lg overflow-hidden">
         <div className="max-h-[60vh] sm:max-h-[70vh] overflow-y-auto p-3 sm:p-4 space-y-3">
+=======
+    <div className="w-full max-w-2xl mx-auto flex flex-col" style={{ height: 'calc(100dvh - 10.5rem)' }}>
+      <div className="border-2 border-neo-black bg-neo-white/50 rounded-lg overflow-hidden flex flex-col flex-1">
+        <div className="flex-1 overflow-y-auto p-4 space-y-3">
+>>>>>>> ef6435d558a9991759c7fc7077142a97b019574f
           <AnimatePresence>
             {messages.map((msg) => {
               if (msg.type === "system") {

@@ -35,6 +35,8 @@ const QUICK_STAKES = [5, 10, 25, 50];
 type ConversationState =
   | "greeting"
   | "mode-choice"
+  | "friend-choice"
+  | "join-code-entry"
   | "game-choice"
   | "rules-choice"
   | "stake-choice"
@@ -51,6 +53,7 @@ interface ConversationMessage {
   type: "system" | "user" | "choices" | "loading";
   content?: string;
   choices?: { label: string; value: string; variant?: "primary" | "secondary" | "chip" }[];
+  selectedValue?: string;
 }
 
 interface GuidedLobbyProps {
@@ -70,6 +73,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
     matchmakingType: MatchmakingType.AUTO,
     difficulty: "" as AIDifficulty,
     customStake: "",
+    isInviteMode: false,
   });
   const [createdGame, setCreatedGame] = useState<{ id: string; invite_code?: string } | null>(null);
   const [inviteCode, setInviteCode] = useState("");
@@ -153,6 +157,10 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
     addMessage({ id: crypto.randomUUID(), type: "loading", content: text });
   }, [addMessage]);
 
+  const selectChoice = useCallback((msgId: string, value: string) => {
+    setMessages((prev) => prev.map((m) => m.id === msgId ? { ...m, selectedValue: value } : m));
+  }, []);
+
   const resetConversation = useCallback(() => {
     setMessages([]);
     setConvState("greeting");
@@ -164,6 +172,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
       matchmakingType: MatchmakingType.AUTO,
       difficulty: "" as AIDifficulty,
       customStake: "",
+      isInviteMode: false,
     });
     setCreatedGame(null);
     setInviteCode("");
@@ -193,8 +202,8 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
     setTimeout(() => {
       addChoices("What would you like to do?", [
         { label: "Play PvP", value: "pvp", variant: "primary" },
+        { label: "Play with Friend", value: "invite-friend" },
         { label: "Practice", value: "practice" },
-        { label: "Browse Live Games", value: "live" },
         { label: "Create Tournament", value: "tournament" },
       ]);
       setConvState("mode-choice");
@@ -205,20 +214,27 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
   const handleChoice = useCallback((value: string) => {
     trackActivity();
 
-    // Find the choice label for user response
+    // Highlight the selected chip in the last choices message
     const lastChoicesMsg = [...messages].reverse().find((m) => m.type === "choices");
-    const choiceLabel = lastChoicesMsg?.choices?.find((c) => c.value === value)?.label || value;
-    addUserMessage(choiceLabel);
+    if (lastChoicesMsg) {
+      selectChoice(lastChoicesMsg.id, value);
+    }
 
     switch (convState) {
       case "mode-choice":
-        if (value === "live") {
-          onNavigate("live");
-          return;
-        }
         if (value === "tournament") {
           onNavigate("tournaments");
           return;
+        }
+        if (value === "invite-friend") {
+          setTimeout(() => {
+            addChoices("Play with a friend — create a game or join one?", [
+              { label: "Create Game", value: "create-invite", variant: "primary" },
+              { label: "Join with Code", value: "join-code" },
+            ]);
+            setConvState("friend-choice");
+          }, 300);
+          break;
         }
         setConfig((prev) => ({ ...prev, mode: value as "pvp" | "practice" }));
         updatePreferences({ mode: value as "pvp" | "practice" });
@@ -237,6 +253,24 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
             setConvState("game-choice");
           }
         }, 300);
+        break;
+
+      case "friend-choice":
+        if (value === "create-invite") {
+          setConfig((prev) => ({ ...prev, isInviteMode: true }));
+          setTimeout(() => {
+            addChoices("Which game?", [
+              { label: "⚫ Checkers", value: "checkers" },
+              { label: "♟️ Chess", value: "chess" },
+            ]);
+            setConvState("game-choice");
+          }, 300);
+        } else if (value === "join-code") {
+          setTimeout(() => {
+            addSystemMessage("Enter your friend's invite code below to join their game.");
+            setConvState("join-code-entry");
+          }, 300);
+        }
         break;
 
       case "game-choice":
@@ -261,7 +295,6 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
 
       case "rules-choice":
         setConfig((prev) => ({ ...prev, ruleType: value as RuleType }));
-        addUserMessage(RULE_OPTIONS.find((r) => r.value === value)?.name || value);
         setTimeout(() => {
           addChoices("What's your stake?", [
             ...QUICK_STAKES.map((a) => ({ label: `$${a}`, value: a.toString() })),
@@ -271,22 +304,28 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
         }, 300);
         break;
 
-      case "stake-choice":
+      case "stake-choice": {
         if (value === "custom") {
           setConfig((prev) => ({ ...prev, customStake: "10" }));
           addSystemMessage("Type your custom stake amount below, then click Find Opponent.");
           setConvState("matchmaking-choice");
           return;
         }
-        setConfig((prev) => ({ ...prev, stake: Number(value) }));
-        setTimeout(() => {
-          addChoices("How do you want to play?", [
-            { label: "Auto Match", value: "auto", variant: "primary" },
-            { label: "Invite Friend", value: "invite" },
-          ]);
-          setConvState("matchmaking-choice");
-        }, 300);
+        const newStake = Number(value);
+        setConfig((prev) => ({ ...prev, stake: newStake }));
+        if (config.isInviteMode) {
+          handleGenerateInvite(newStake);
+        } else {
+          setTimeout(() => {
+            addChoices("How do you want to play?", [
+              { label: "Auto Match", value: "auto", variant: "primary" },
+              { label: "Invite Friend", value: "invite" },
+            ]);
+            setConvState("matchmaking-choice");
+          }, 300);
+        }
         break;
+      }
 
       case "matchmaking-choice":
         if (value === "auto") {
@@ -320,7 +359,6 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
 
       case "practice-rules-choice":
         setConfig((prev) => ({ ...prev, ruleType: value as RuleType }));
-        addUserMessage(RULE_OPTIONS.find((r) => r.value === value)?.name || value);
         setTimeout(() => {
           addChoices("Pick your difficulty:", [
             { label: "🛡️ Easy", value: "easy" },
@@ -348,7 +386,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
         }
         break;
     }
-  }, [convState, messages, config, createdGame, trackActivity, addUserMessage, addSystemMessage, addChoices, updatePreferences, onNavigate]);
+  }, [convState, messages, config, createdGame, trackActivity, selectChoice, addSystemMessage, addChoices, updatePreferences, onNavigate]);
 
   const handleFindOpponent = useCallback(async () => {
     if (!isAuthenticated) {
@@ -381,7 +419,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
     });
   }, [isAuthenticated, ensureWalletConnected, socket, isConnected, isVerified, requestSignature, createCompetitiveGame, config, addSystemMessage, addLoading]);
 
-  const handleGenerateInvite = useCallback(async () => {
+  const handleGenerateInvite = useCallback(async (stakeOverride?: number) => {
     if (!isAuthenticated) {
       ensureWalletConnected();
       addSystemMessage("Please sign in first to create invite matches.");
@@ -405,7 +443,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
     setConvState("searching");
 
     await createCompetitiveGame({
-      stakeUSDC: config.stake,
+      stakeUSDC: stakeOverride ?? config.stake,
       isPrivate: true,
       ruleType: config.gameType === "chess" ? RuleType.CHESS_STANDARD : (config.ruleType || RuleType.INTERNATIONAL),
       matchmakingType: MatchmakingType.INVITE,
@@ -475,10 +513,15 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
 
   // === RENDER ===
   return (
+<<<<<<< HEAD
     <div className="w-full max-w-md mx-auto">
       <div className="bg-neo-white/50 rounded-lg overflow-hidden">
+=======
+    <div className="w-full max-w-2xl mx-auto flex flex-col" style={{ height: 'calc(100dvh - 10.5rem)' }}>
+      <div className="border-2 border-neo-black bg-neo-white/50 rounded-lg overflow-hidden flex flex-col flex-1">
+>>>>>>> ef6435d558a9991759c7fc7077142a97b019574f
         {/* Messages area */}
-        <div className="max-h-[60vh] sm:max-h-[70vh] overflow-y-auto p-3 sm:p-4 space-y-3">
+        <div className="flex-1 overflow-y-auto p-4 space-y-3">
           <AnimatePresence>
             {messages.map((msg) => {
               if (msg.type === "system") {
@@ -509,6 +552,8 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
                           label={choice.label}
                           onClick={() => handleChoice(choice.value)}
                           variant={choice.variant}
+                          selected={msg.selectedValue === choice.value}
+                          disabled={!!msg.selectedValue && msg.selectedValue !== choice.value}
                         />
                       ))}
                     </div>
@@ -544,6 +589,11 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
                 Copy
               </button>
             </div>
+          </div>
+        )}
+
+        {(convState === "join-code-entry" || (convState === "invite-action" && createdGame?.invite_code)) && (
+          <div className={convState === "join-code-entry" ? "border-t-2 border-neo-black/10 p-3" : "px-3 pb-3"}>
             <div className="flex gap-2">
               <input
                 type="text"

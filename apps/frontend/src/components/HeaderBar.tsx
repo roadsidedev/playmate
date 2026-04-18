@@ -71,7 +71,7 @@ export function HeaderBar() {
           className="h-10 px-4 text-xs gap-2 bg-neo-black text-neo-white border-neo-black hover:bg-gray-800"
         >
           <UserPlus className="h-4 w-4" />
-          <span>Join / Sign In</span>
+          <span>Sign In</span>
         </BrutalistButton>
       )}
     </div>
