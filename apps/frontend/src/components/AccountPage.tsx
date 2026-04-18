@@ -107,14 +107,11 @@ export function AccountPage() {
                 <WalletManagement />
             </section>
 
-            {/* Play History */}
-            <section
-                aria-labelledby="history-heading"
-                className="border-2 border-neo-black bg-neo-white p-4"
-            >
+            {/* Play History - component manages its own container */}
+            <section aria-labelledby="history-heading">
                 <h2
                     id="history-heading"
-                    className="text-sm font-bold uppercase tracking-wider text-neo-black/70 mb-4"
+                    className="text-sm font-bold uppercase tracking-wider text-neo-black/70 mb-3"
                 >
                     Play History
                 </h2>

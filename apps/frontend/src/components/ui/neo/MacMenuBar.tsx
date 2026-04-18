@@ -85,7 +85,7 @@ export const MacMenuBar: React.FC = () => {
             onClick={ensureWalletConnected}
             className="flex items-center gap-2 border-l-2 border-neo-black pl-2 md:pl-4 hover:bg-neo-platinum px-2 transition-colors uppercase font-bold"
           >
-            Join / Sign In
+            Sign In
           </button>
         )}
       </div>

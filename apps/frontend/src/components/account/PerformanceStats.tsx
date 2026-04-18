@@ -91,10 +91,8 @@ export function PerformanceStats() {
 
     if (isLoading) {
         return (
-            <div className="border-2 border-neo-black bg-neo-white p-6 shadow-neo-sm">
-                <div className="flex items-center justify-center py-8">
-                    <Loader2 className="h-8 w-8 animate-spin text-neo-black" />
-                </div>
+            <div className="flex items-center justify-center py-8">
+                <Loader2 className="h-8 w-8 animate-spin text-neo-black" />
             </div>
         );
     }
