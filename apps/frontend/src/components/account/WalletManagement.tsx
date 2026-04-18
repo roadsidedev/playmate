@@ -16,7 +16,8 @@ import {
     Shield,
     Key,
     AlertCircle,
-    RefreshCw
+    RefreshCw,
+    Loader2
 } from "lucide-react";
 
 export function WalletManagement() {
