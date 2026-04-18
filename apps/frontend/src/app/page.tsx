@@ -215,7 +215,7 @@ export default function Home() {
         )}
 
         {currentView === "live" && (
-          <MacWindow title="Live">
+          <MacWindow title="Live Matches">
             <LiveGamePage
                 onGameJoined={handleGameJoined}
                 onTournamentSelected={() => setCurrentView("tournaments")}

@@ -44,9 +44,9 @@ export function AccountPage() {
     };
 
     return (
-        <div className="w-full pb-32">
+        <div className="flex flex-col w-full min-h-full pb-6">
             {/* Profile Header */}
-            <div className="px-4 pt-6 pb-5">
+            <div className="px-3 pt-4 pb-5">
                 <div className="flex items-center gap-4">
                     <AvatarDisplay
                         src={avatarUrl}
@@ -84,7 +84,7 @@ export function AccountPage() {
             </div>
 
             {/* Performance Stats */}
-            <div className="px-4 pb-6">
+            <div className="px-3 pb-6">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-neo-black/40 mb-3">
                     Your Performance
                 </p>
@@ -92,7 +92,7 @@ export function AccountPage() {
             </div>
 
             {/* Wallet */}
-            <div className="px-4 pb-6">
+            <div className="px-3 pb-6">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-neo-black/40 mb-3">
                     Wallet
                 </p>
@@ -100,7 +100,7 @@ export function AccountPage() {
             </div>
 
             {/* Play History */}
-            <div className="px-4 pb-6">
+            <div className="flex-1 px-3 pb-6">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-neo-black/40 mb-3">
                     Play History
                 </p>
@@ -109,14 +109,14 @@ export function AccountPage() {
 
             {/* Logout */}
             {authenticated && (
-                <div className="px-4 pb-6">
+                <div className="mt-auto px-3 pb-2">
                     <button
-                        className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[var(--error)]/5 hover:bg-[var(--error)]/10 text-[var(--error)] transition-all border border-[var(--error)]/10 disabled:opacity-50"
+                        className="w-full flex items-center justify-center gap-2 py-3.5 rounded-xl bg-[var(--error)]/5 hover:bg-[var(--error)]/10 text-[var(--error)] transition-all border border-[var(--error)]/10 disabled:opacity-50"
                         onClick={handleLogout}
                         disabled={isLoggingOut}
                     >
-                        <LogOut className="w-3.5 h-3.5" />
-                        <span className="font-mono text-[10px] font-black uppercase tracking-widest">
+                        <LogOut className="w-4 h-4" />
+                        <span className="font-mono text-xs font-black uppercase tracking-widest">
                             {isLoggingOut ? "Exiting..." : "Log out"}
                         </span>
                     </button>

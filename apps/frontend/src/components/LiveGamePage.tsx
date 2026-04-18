@@ -331,7 +331,7 @@ export function LiveGamePage({ onGameJoined, onTournamentSelected }: LiveGamePag
 
     return (
         <ErrorBoundary>
-            <div className="mx-auto w-full max-w-5xl px-2 font-sans">
+            <div className="mx-auto w-full max-w-5xl font-sans">
                 <Tabs defaultValue="pvp" className="w-full">
                     <TabsList className="grid w-full grid-cols-2 bg-neo-black-solid/[0.03] border border-neo-black-solid/5 p-1 h-12 rounded-2xl mb-6">
                         <TabsTrigger value="pvp" className="gap-2 text-xs font-bold uppercase h-full data-[state=active]:bg-neo-white data-[state=active]:text-neo-black-solid data-[state=active]:shadow-sm rounded-xl transition-all duration-300 border-none">
