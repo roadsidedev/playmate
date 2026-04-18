@@ -294,32 +294,32 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
     <div className="space-y-6 p-2">
       {showLoadingWave && <LoadingWave />}
       {error && (
-        <div className="border-2 border-neo-black bg-[var(--error)] p-4 shadow-neo-sm font-mono">
-          <div className="flex items-start gap-3">
-            <AlertCircle className="h-5 w-5 text-white flex-shrink-0 mt-0.5" />
+        <div className="bg-danger p-5 rounded-2xl shadow-lg border-none animate-in fade-in slide-in-from-top-4">
+          <div className="flex items-start gap-4">
+            <AlertCircle className="h-6 w-6 text-white flex-shrink-0 mt-0.5" />
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-bold text-white uppercase tracking-wider">Setup Failed</p>
-              <p className="font-sans text-xs text-white/80 mt-0.5">{error} — Your funds have not been moved.</p>
+              <p className="text-sm font-black text-white uppercase tracking-[0.2em]">Setup Failed</p>
+              <p className="text-sm text-white/90 mt-1">{error} — Your funds have not been moved.</p>
             </div>
             <button onClick={() => setError("")} className="text-white/70 hover:text-white transition-colors flex-shrink-0" aria-label="Dismiss error">
-              <X className="h-4 w-4" />
+              <X className="h-5 w-5" />
             </button>
           </div>
         </div>
       )}
 
       {/* Game Rules Section */}
-      <div id="tour-game-rules" className="space-y-2">
-        <label className="font-mono text-xs font-bold uppercase tracking-wider text-neo-black">
+      <div id="tour-game-rules" className="space-y-3">
+        <label className="font-sans text-xs font-bold uppercase tracking-[0.2em] text-neo-black-solid/40">
           Game Rules
         </label>
         <Select value={ruleType} onValueChange={(value) => setRuleType(value as RuleType)}>
-          <SelectTrigger className="h-12 w-full border-2 border-neo-black bg-neo-white font-mono rounded-none focus:ring-0">
+          <SelectTrigger className="h-14 w-full border border-neo-black-solid/10 bg-neo-white/50 backdrop-blur-sm font-sans rounded-2xl focus:ring-2 focus:ring-brand-brown/20 transition-all">
             <SelectValue placeholder="Select rule set" />
           </SelectTrigger>
-          <SelectContent className="border-2 border-neo-black bg-neo-white rounded-none">
+          <SelectContent className="border border-neo-black-solid/10 bg-neo-white/90 backdrop-blur-xl rounded-2xl shadow-xl">
             {RULE_OPTIONS.map((rule) => (
-              <SelectItem key={rule.value} value={rule.value} className="font-mono focus:bg-neo-black focus:text-neo-white rounded-none cursor-pointer">
+              <SelectItem key={rule.value} value={rule.value} className="font-sans focus:bg-brand-brown focus:text-white rounded-xl cursor-pointer py-3 px-4">
                 <span className="mr-2">{rule.flag}</span>
                 {rule.name}
               </SelectItem>
@@ -329,8 +329,8 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
       </div>
 
       {/* Stake */}
-      <div id="tour-stake" className="space-y-3">
-        <label className="font-mono text-xs font-bold uppercase tracking-wider text-neo-black">
+      <div id="tour-stake" className="space-y-4">
+        <label className="font-sans text-xs font-bold uppercase tracking-[0.2em] text-neo-black-solid/40">
           Stake (USDC)
         </label>
         <div className="flex flex-wrap gap-2">
@@ -344,7 +344,10 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
                   setStake(amount.toString());
                   setIsCustomStake(false);
                 }}
-                className="h-10 px-4 min-w-[60px]"
+                className={cn(
+                  "h-12 px-6 min-w-[70px] border-none shadow-soft text-sm",
+                  isSelected ? "bg-brand-brown text-white shadow-lg scale-105" : "bg-neo-white/60 text-neo-black-solid"
+                )}
               >
                 ${amount}
               </BrutalistButton>
@@ -367,8 +370,8 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
       </div>
 
       {/* Matchmaking Tabs */}
-      <div id="tour-matchmaking" className="space-y-3">
-        <label className="font-mono text-xs font-bold uppercase tracking-wider text-neo-black">
+      <div id="tour-matchmaking" className="space-y-4">
+        <label className="font-sans text-xs font-bold uppercase tracking-[0.2em] text-neo-black-solid/40">
           Matchmaking
         </label>
         <div className="flex gap-2">
@@ -393,8 +396,8 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
 
       {/* Actions */}
       {matchmakingType === MatchmakingType.INVITE && (
-        <div className="space-y-3 pt-4 border-t-2 border-neo-black border-dashed">
-          <label className="font-mono text-xs font-bold uppercase tracking-wider text-neo-black">
+        <div className="space-y-4 pt-6 border-t border-neo-black-solid/5">
+          <label className="font-sans text-xs font-bold uppercase tracking-[0.2em] text-neo-black-solid/40">
             Invite Code
           </label>
           {createdGame ? (
@@ -428,7 +431,7 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
             <BrutalistButton
               onClick={handleCreateGame}
               disabled={!isConnected}
-              className="w-full h-14 text-lg bg-neo-black text-neo-white hover:bg-neo-black/80"
+              className="w-full h-16 text-xl bg-neo-black-solid text-neo-white hover:brightness-110 shadow-xl border-none rounded-[1.5rem]"
             >
               GENERATE INVITE
             </BrutalistButton>
@@ -440,11 +443,11 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
         <BrutalistButton
           onClick={handleCreateGame}
           disabled={isCreating || !isConnected}
-          className="w-full h-14 mt-4 text-lg bg-[var(--brown-primary)] text-white border-neo-black hover:bg-[var(--brown-hover)]"
+          className="w-full h-16 mt-6 text-xl bg-brand-brown text-white border-none shadow-xl hover:brightness-110 rounded-[1.5rem]"
         >
           {isCreating ? (
             <>
-              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+              <Loader2 className="mr-3 h-6 w-6 animate-spin" />
               {createStep === 'approving' ? 'APPROVING...' : createStep === 'creating' ? 'SIGNING...' : 'SEARCHING...'}
             </>
           ) : (
@@ -454,8 +457,8 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
       )}
 
       {/* Join Section */}
-      <div className="mt-8 pt-6 border-t-4 border-double border-neo-black">
-        <label className="font-mono text-xs font-bold uppercase tracking-wider text-neo-black mb-2 block">
+      <div className="mt-10 pt-8 border-t border-neo-black-solid/5">
+        <label className="font-sans text-xs font-bold uppercase tracking-[0.2em] text-neo-black-solid/40 mb-4 block">
           Join Existing Match
         </label>
         <div className="flex gap-2">
@@ -470,9 +473,9 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
           <BrutalistButton
             onClick={handleJoinWithCode}
             disabled={isJoining || inviteCode.length !== 8 || !isConnected}
-            className="w-24 bg-neo-white"
+            className="w-28 bg-neo-white/60 border-none shadow-soft text-neo-black-solid font-black rounded-2xl"
           >
-            {isJoining ? <Loader2 className="h-5 w-5 animate-spin" /> : "JOIN"}
+            {isJoining ? <Loader2 className="h-6 w-6 animate-spin" /> : "JOIN"}
           </BrutalistButton>
         </div>
       </div>

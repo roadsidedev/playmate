@@ -38,19 +38,19 @@ export function AccountPage() {
             {/* Profile Header */}
             <section
                 aria-labelledby="profile-heading"
-                className="border-2 border-neo-black bg-neo-white p-6"
+                className="bg-neo-white/40 p-8 rounded-[2rem] shadow-soft border border-neo-black-solid/5 backdrop-blur-sm"
             >
-                <div className="flex items-start gap-6">
+                <div className="flex items-center gap-8">
                     <AvatarDisplay
                         src={avatarUrl}
                         name={displayName || truncatedAddress}
-                        size={80}
-                        className="rounded-none flex-shrink-0"
+                        size={100}
+                        className="rounded-3xl flex-shrink-0 shadow-md ring-4 ring-white"
                     />
                     <div className="flex-1 min-w-0">
                         <h1
                             id="profile-heading"
-                            className="text-xl md:text-2xl font-black uppercase tracking-tight text-neo-black"
+                            className="text-2xl md:text-3xl font-black tracking-tight text-neo-black-solid"
                         >
                             {displayName || "Player"}
                         </h1>
@@ -82,7 +82,7 @@ export function AccountPage() {
             {/* Performance Stats */}
             <section
                 aria-labelledby="stats-heading"
-                className="border-2 border-neo-black bg-neo-white p-4"
+                className="bg-neo-white/40 p-8 rounded-[2rem] shadow-soft border border-neo-black-solid/5"
             >
                 <h2
                     id="stats-heading"
@@ -96,7 +96,7 @@ export function AccountPage() {
             {/* Wallet */}
             <section
                 aria-labelledby="wallet-heading"
-                className="border-2 border-neo-black bg-neo-white p-4"
+                className="bg-neo-white/40 p-8 rounded-[2rem] shadow-soft border border-neo-black-solid/5"
             >
                 <h2
                     id="wallet-heading"
@@ -121,7 +121,7 @@ export function AccountPage() {
             {/* Settings */}
             <section
                 aria-labelledby="settings-heading"
-                className="border-2 border-neo-black bg-neo-white p-4"
+                className="bg-neo-white/40 p-8 rounded-[2rem] shadow-soft border border-neo-black-solid/5"
             >
                 <h2
                     id="settings-heading"

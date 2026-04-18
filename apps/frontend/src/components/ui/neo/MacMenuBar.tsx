@@ -21,14 +21,14 @@ export const MacMenuBar: React.FC = () => {
     : null;
 
   return (
-    <div className="fixed top-0 left-0 right-0 z-50 flex h-10 w-full items-center justify-between border-b-2 border-neo-black bg-neo-white px-2 md:px-4 font-mono text-sm shadow-neo-sm">
+    <div className="fixed top-0 left-0 right-0 z-50 flex h-14 w-full items-center justify-between bg-neo-platinum/80 backdrop-blur-xl px-4 md:px-6 font-sans text-sm shadow-[0_4px_20px_rgba(0,0,0,0.04)] transition-all">
       {/* Left: Logo */}
       <div className="flex items-center gap-6">
         <Link href="/" className="flex items-center gap-2 hover:opacity-70 transition-opacity active:scale-95 duration-200">
           <div className="h-8 w-8 relative">
              <Image src="/logo.png" alt="Logo" fill className="object-contain" />
           </div>
-          <span className="inline-block text-xl font-black tracking-tighter text-neo-black" style={{ textShadow: "2px 2px 0px #8B4513" }}>PLAYMATE</span>
+          <span className="inline-block text-xl font-black tracking-tight text-neo-black">PLAYMATE</span>
         </Link>
       </div>
 
@@ -36,7 +36,7 @@ export const MacMenuBar: React.FC = () => {
       <div className="flex items-center gap-2 md:gap-4">
         <button
           onClick={toggleMusic}
-          className="flex items-center gap-2 border-l-2 border-neo-black pl-2 md:pl-4 hover:opacity-70 transition-opacity"
+          className="flex items-center gap-2 pl-2 md:pl-4 hover:opacity-70 transition-opacity"
           aria-label={isPlaying ? "Mute music" : "Unmute music"}
           title={isPlaying ? "Mute" : "Unmute"}
         >
@@ -45,7 +45,7 @@ export const MacMenuBar: React.FC = () => {
 
         <button
           onClick={toggleTheme}
-          className="flex items-center gap-2 border-l-2 border-neo-black pl-2 md:pl-4 hover:opacity-70 transition-opacity"
+          className="flex items-center gap-2 pl-2 md:pl-4 hover:opacity-70 transition-opacity"
           aria-label="Toggle theme"
           title="Toggle Theme"
         >
@@ -53,7 +53,7 @@ export const MacMenuBar: React.FC = () => {
         </button>
 
         {isConnected && isAuthenticated ? (
-          <div className="flex items-center gap-2 border-l-2 border-neo-black pl-2 md:pl-4">
+          <div className="flex items-center gap-3 pl-2 md:pl-4 border-l border-neo-black/10">
             {displayName ? (
               <>
                 <AvatarDisplay
@@ -62,18 +62,18 @@ export const MacMenuBar: React.FC = () => {
                   size={24}
                   className="rounded-none"
                 />
-                <span className="hidden lg:inline uppercase font-bold text-sm">
+                <span className="hidden lg:inline font-semibold text-sm">
                   {displayName}
                 </span>
               </>
             ) : truncatedAddress ? (
-              <span className="hidden md:inline uppercase font-bold text-sm">
+              <span className="hidden md:inline font-semibold text-sm">
                 {truncatedAddress}
               </span>
             ) : null}
             <button
               onClick={logout}
-              className="ml-2 flex h-8 w-8 items-center justify-center border-2 border-neo-black bg-neo-white hover:bg-neo-platinum transition-colors"
+              className="ml-2 flex h-8 w-8 items-center justify-center rounded-full bg-neo-black/5 hover:bg-neo-black/10 transition-colors"
               aria-label="Sign out"
               title="Sign out"
             >
@@ -83,7 +83,7 @@ export const MacMenuBar: React.FC = () => {
         ) : (
           <button
             onClick={ensureWalletConnected}
-            className="flex items-center gap-2 border-l-2 border-neo-black pl-2 md:pl-4 hover:bg-neo-platinum px-2 transition-colors uppercase font-bold"
+            className="flex items-center gap-2 pl-2 md:pl-4 hover:opacity-70 px-2 transition-opacity font-semibold"
           >
             Sign In
           </button>

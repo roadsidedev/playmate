@@ -258,10 +258,10 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
 
   if (!gameData) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-neo-platinum px-4 font-mono">
-        <div className="border-2 border-neo-black bg-neo-white px-6 py-8 text-center shadow-neo">
-          <Loader2 className="h-10 w-10 animate-spin mx-auto mb-4" />
-          <p className="text-xl font-bold uppercase tracking-wider">Loading System...</p>
+      <div className="min-h-screen flex items-center justify-center bg-neo-platinum px-4 font-sans">
+        <div className="bg-neo-white/60 p-12 text-center rounded-[2.5rem] shadow-continuous border border-neo-black-solid/5 backdrop-blur-md">
+          <Loader2 className="h-12 w-12 animate-spin mx-auto mb-6 text-brand-brown" />
+          <p className="text-xl font-black uppercase tracking-[0.2em] text-neo-black-solid/60">Initializing Game Engine...</p>
         </div>
       </div>
     );
@@ -270,15 +270,15 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
   const { isMyTurn, didIWin, prizeAmount, turnIndicatorText, effectiveColor, colorConfirmed } = gameData;
 
   return (
-    <div className="min-h-screen bg-neo-platinum pb-20 font-mono">
-      <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-3 px-2 py-4 md:gap-6 md:justify-center md:min-h-[calc(100vh-10rem)]">
+    <div className="min-h-screen bg-neo-platinum pb-24 font-sans">
+      <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-4 px-2 py-6 md:gap-8 md:justify-center md:min-h-[calc(100vh-12rem)]">
         {error && (
-          <div className="w-full max-w-2xl border-2 border-neo-black bg-[var(--error)] p-4 shadow-neo-sm font-mono">
+          <div className="w-full max-w-2xl bg-danger p-5 rounded-2xl shadow-lg border-none animate-in fade-in slide-in-from-top-4">
             <div className="flex items-start gap-3">
               <AlertCircle className="h-5 w-5 text-white flex-shrink-0 mt-0.5" />
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-bold text-white uppercase tracking-wider">Game Error</p>
-                <p className="font-sans text-xs text-white/80 mt-0.5">{error}</p>
+                <p className="text-sm font-black text-white uppercase tracking-[0.2em]">Game Error</p>
+                <p className="text-sm text-white/90 mt-1">{error}</p>
               </div>
               <button onClick={() => setError("")} className="text-white/70 hover:text-white transition-colors flex-shrink-0" aria-label="Dismiss error">
                 <X className="h-4 w-4" />
@@ -287,18 +287,18 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
           </div>
         )}
         {!isConnected && (
-          <div className="w-full max-w-2xl border-2 border-neo-black bg-[var(--warning)] p-4 shadow-neo-sm font-mono">
+          <div className="w-full max-w-2xl bg-warning p-5 rounded-2xl shadow-lg border-none animate-in fade-in slide-in-from-top-4">
             <div className="flex items-center gap-3">
-              <WifiOff className="h-5 w-5 text-neo-black flex-shrink-0" />
+              <WifiOff className="h-6 w-6 text-neo-black-solid flex-shrink-0" />
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-bold text-neo-black uppercase tracking-wider">Connection Lost</p>
-                <p className="font-sans text-xs text-neo-black/70 mt-0.5">Reconnecting automatically. Your stake is held securely on-chain.</p>
+                <p className="text-sm font-black text-neo-black-solid uppercase tracking-[0.2em]">Connection Lost</p>
+                <p className="text-sm text-neo-black-solid/70 mt-1">Reconnecting automatically. Your stake is held securely on-chain.</p>
               </div>
             </div>
           </div>
         )}
         {game?.game_mode !== GameMode.FREE_PLAY && !opponentConnected && gameStatus === GameStatus.PLAYING && (
-          <div className="w-full max-w-2xl border-2 border-neo-black bg-neo-platinum p-4 shadow-neo-sm font-mono">
+          <div className="w-full max-w-2xl bg-neo-white/40 backdrop-blur-sm p-5 rounded-2xl shadow-lg border border-neo-black-solid/5">
             <div className="flex items-center gap-3">
               <WifiOff className="h-5 w-5 text-neo-black flex-shrink-0" />
               <div className="flex-1">
@@ -313,12 +313,12 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
         <div className="flex w-full max-w-2xl items-center gap-2">
           {/* Turn indicator — shrinks to share space with action buttons */}
           <div className={cn(
-            "flex-1 min-w-0 border-2 border-neo-black px-3 py-2 text-center text-xs font-bold uppercase tracking-wider truncate",
-            gameStatus === GameStatus.PAUSED ? "bg-[var(--warning)]/30"
-            : gameStatus === GameStatus.COMPLETED ? "bg-neo-white"
-            : currentTurn === PlayerColor.RED ? "bg-[var(--piece-red-end)] text-white shadow-neo"
-            : currentTurn === PlayerColor.BLACK ? "bg-[var(--piece-blue-end)] text-white shadow-neo"
-            : "bg-neo-white"
+            "flex-1 min-w-0 px-6 py-3 text-center text-xs font-black uppercase tracking-[0.25em] rounded-2xl shadow-soft border border-neo-black-solid/5 transition-all duration-500",
+            gameStatus === GameStatus.PAUSED ? "bg-warning/20 text-neo-black-solid"
+            : gameStatus === GameStatus.COMPLETED ? "bg-neo-white/80"
+            : currentTurn === PlayerColor.RED ? "bg-piece-red-end text-white shadow-lg scale-105"
+            : currentTurn === PlayerColor.BLACK ? "bg-piece-blue-end text-white shadow-lg scale-105"
+            : "bg-neo-white/60"
           )}>{turnIndicatorText}</div>
 
           {/* Draw offer — competitive + actively playing + no pending draw */}
@@ -344,7 +344,7 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
         </div>
 
         {/* Board */}
-        <div className="relative border-4 border-neo-black bg-neo-white p-1 md:p-6 shadow-neo w-full max-w-[min(96vw,512px)] md:max-w-2xl">
+        <div className="relative bg-neo-white/60 backdrop-blur-xl p-2 md:p-8 rounded-[3rem] shadow-continuous w-full max-w-[min(96vw,512px)] md:max-w-2xl border border-neo-black-solid/5">
           {isChessGame ? (
             <ChessBoard boardState={boardState as ChessBoardState} currentTurn={currentTurn!} playerColor={effectiveColor}
               disabled={gameStatus !== GameStatus.PLAYING || !isMyTurn || !!pendingMove || !colorConfirmed}
@@ -361,33 +361,33 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
         {/* Bottom Controls: Pause/Resume · Exit · Chat — all on one row, no wrapping */}
         <div className="flex w-full max-w-2xl items-center gap-2">
           {gameStatus === GameStatus.PAUSED ? (
-            <BrutalistButton onClick={() => emit("resume_game", { game_id: gameId })} className="flex-1 h-11 text-xs bg-[var(--success)]/20">
-              <Play className="h-4 w-4 mr-1" />
+            <BrutalistButton onClick={() => emit("resume_game", { game_id: gameId })} className="flex-1 h-12 text-sm bg-success/20 border-none shadow-soft">
+              <Play className="h-5 w-5 mr-2" />
               RESUME
             </BrutalistButton>
           ) : gameStatus === GameStatus.PLAYING ? (
-            <BrutalistButton onClick={() => emit("pause_game", { game_id: gameId })} className="flex-1 h-11 text-xs bg-[var(--warning)]/20">
-              <Pause className="h-4 w-4 mr-1" />
+            <BrutalistButton onClick={() => emit("pause_game", { game_id: gameId })} className="flex-1 h-12 text-sm bg-warning/20 border-none shadow-soft">
+              <Pause className="h-5 w-5 mr-2" />
               PAUSE
             </BrutalistButton>
           ) : null}
 
-          <BrutalistButton onClick={handleExitMatch} className="flex-1 h-11 text-xs bg-[var(--error)]/10">
-            <DoorOpen className="h-4 w-4 mr-1" />
+          <BrutalistButton onClick={handleExitMatch} className="flex-1 h-12 text-sm bg-danger/10 border-none shadow-soft">
+            <DoorOpen className="h-5 w-5 mr-2" />
             EXIT
           </BrutalistButton>
 
           {/* Chat — icon-only square button, always fits alongside Pause + Exit */}
           {game?.game_mode === GameMode.COMPETITIVE && address && !isChatOpen && (
             <button
-              className="relative h-11 w-11 flex-none border-2 border-neo-black bg-neo-white flex items-center justify-center shadow-[4px_4px_0px_0px_var(--neo-black)] hover:bg-neo-platinum active:shadow-none active:translate-x-[2px] active:translate-y-[2px] transition-all"
+              className="relative h-12 w-12 flex-none rounded-2xl bg-neo-white/60 backdrop-blur-sm flex items-center justify-center shadow-soft border border-neo-black-solid/5 hover:bg-neo-white hover:-translate-y-1 hover:shadow-glow active:scale-95 transition-all duration-300"
               onClick={() => { setIsChatOpen(true); setUnreadChatCount(0); }}
               aria-label="Open chat"
               title="Chat"
             >
-              <MessageCircle className="h-5 w-5" />
+              <MessageCircle className="h-6 w-6" />
               {unreadChatCount > 0 && (
-                <span className="absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center border-2 border-neo-black bg-[var(--error)] text-xs font-bold text-white">
+                <span className="absolute -top-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-danger text-[10px] font-black text-white shadow-lg ring-2 ring-white">
                   {unreadChatCount}
                 </span>
               )}

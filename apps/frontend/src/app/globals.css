@@ -50,9 +50,10 @@
   /* Neo-Brutalist Colors - Light */
   /* Tinted toward brand brown (hue 55) for subconscious warmth */
   --neo-black: oklch(0.12 0.012 55);
+  --neo-black-solid: oklch(0.12 0.012 55);
   --neo-white: oklch(0.98 0.005 55);
-  --neo-platinum: oklch(0.91 0.008 55);
-  --neo-shadow-color: oklch(0.12 0.012 55);
+  --neo-platinum: oklch(0.96 0.005 55); /* Lighter for softer background */
+  --neo-shadow-color: oklch(0.12 0.012 55 / 0.05);
 
   /* Glass effects - polished and vibrant */
   --glass-bg: rgba(255, 255, 255, 0.85);
@@ -67,9 +68,10 @@
   --card-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
 
   /* Shadows - subtle and refined */
-  --shadow-soft: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
-  --shadow-popover: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
-  --shadow-glow: 0 0 0 2px rgba(0, 0, 0, 0.05);
+  --shadow-soft: 0 2px 4px rgba(0,0,0,0.02), 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-popover: 0 20px 50px rgba(0,0,0,0.04);
+  --shadow-continuous: 0 40px 100px rgba(0,0,0,0.03), 0 10px 30px rgba(0,0,0,0.02);
+  --shadow-glow: 0 0 0 2px rgba(0, 0, 0, 0.03);
 
   /* Text colors */
   --text-primary: oklch(0.145 0 0);
@@ -289,9 +291,10 @@ a:hover {
   select {
     font-family: inherit;
     color: var(--text-primary);
-    background: var(--surface-elevated);
-    border: 1px solid var(--border);
-    transition: all 0.2s ease;
+    background: var(--surface-base);
+    border: 1px solid var(--neo-black-solid);
+    border-color: rgba(0, 0, 0, 0.08);
+    transition: all 0.2s standard;
   }
 
   input:focus,
@@ -312,6 +315,22 @@ a:hover {
 @layer utilities {
   .text-balance {
     text-wrap: balance;
+  }
+
+  .continuous-surface {
+    background: transparent;
+    box-shadow: var(--shadow-continuous);
+    border: none;
+    position: relative;
+  }
+
+  /* Fade effect for continuous UI */
+  .edge-fade-bottom {
+    mask-image: linear-gradient(to bottom, black 80%, transparent 100%);
+  }
+
+  .edge-fade-top {
+    mask-image: linear-gradient(to top, black 80%, transparent 100%);
   }
 
   /* ===== ENHANCED LIQUID GLASS SYSTEM ===== */

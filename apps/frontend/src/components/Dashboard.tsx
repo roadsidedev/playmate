@@ -109,23 +109,23 @@ export function Dashboard() {
   if (isLoading) {
     return (
       <div className="min-h-[400px] flex items-center justify-center">
-        <div className="border-2 border-neo-black bg-neo-white p-8 text-center shadow-neo">
-          <Loader2 className="w-10 h-10 animate-spin mx-auto mb-4 text-neo-black" />
-          <p className="font-mono font-bold text-neo-black uppercase text-xs tracking-wider">Loading stats...</p>
+      <div className="bg-neo-white/60 p-10 text-center rounded-[2.5rem] shadow-continuous border border-neo-black-solid/5 backdrop-blur-md">
+          <Loader2 className="w-12 h-12 animate-spin mx-auto mb-6 text-brand-brown" />
+          <p className="font-sans font-bold text-neo-black-solid uppercase text-xs tracking-[0.2em]">Authenticating Registry...</p>
         </div>
       </div>
     );
   }
 
   const achievementsPanel = (
-    <div className="border-2 border-neo-black bg-neo-white shadow-neo">
-      <div className="border-b-2 border-neo-black bg-neo-platinum px-6 py-4 flex items-center justify-between">
-        <h2 className="font-mono font-bold text-base uppercase tracking-wider text-neo-black">Achievements</h2>
-        <span className="border-2 border-neo-black px-2 py-0.5 font-mono text-xs font-bold text-neo-black bg-neo-white">
+    <div className="bg-neo-white/40 rounded-[2rem] shadow-soft border border-neo-black-solid/5 overflow-hidden backdrop-blur-sm">
+      <div className="border-b border-neo-black-solid/5 bg-neo-white/20 px-8 py-5 flex items-center justify-between">
+        <h2 className="font-sans font-bold text-base uppercase tracking-[0.15em] text-neo-black-solid/70">Achievements</h2>
+        <span className="px-3 py-1 font-sans text-xs font-bold text-neo-black-solid bg-neo-white/80 rounded-full border border-neo-black-solid/5">
           {unlockedAchievements.length}/{ACHIEVEMENT_BADGES.length}
         </span>
       </div>
-      <div className="divide-y-2 divide-neo-black">
+      <div className="divide-y border-neo-black-solid/5">
         {ACHIEVEMENT_BADGES.map((badge) => {
           const isUnlocked = unlockedAchievements.some((a) => a.id === badge.id);
           const progressValue = getAchievementProgressValue(badge);
@@ -139,17 +139,17 @@ export function Dashboard() {
               )}
             >
               <div className={cn(
-                "w-10 h-10 border-2 border-neo-black flex items-center justify-center flex-shrink-0",
-                isUnlocked ? "bg-[var(--brown-primary)]" : "bg-neo-platinum"
+                "w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 transition-transform duration-300",
+                isUnlocked ? "bg-brand-brown shadow-lg scale-110" : "bg-neo-black-solid/5"
               )}>
-                <Star className={cn("w-5 h-5", isUnlocked ? "text-white" : "text-neo-black/40")} />
+                <Star className={cn("w-6 h-6", isUnlocked ? "text-white" : "text-neo-black-solid/20")} />
               </div>
               <div className="flex-1 min-w-0">
                 <p className="font-mono font-bold text-sm text-neo-black uppercase truncate">{badge.name}</p>
                 <p className="font-sans text-xs text-neo-black/60 mt-0.5">{badge.description}</p>
               </div>
               {isUnlocked ? (
-                <div className="w-8 h-8 border-2 border-neo-black bg-[var(--success)] flex items-center justify-center flex-shrink-0">
+                <div className="w-8 h-8 rounded-full bg-success text-white flex items-center justify-center flex-shrink-0 shadow-sm">
                   <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
                   </svg>
@@ -165,12 +165,12 @@ export function Dashboard() {
   );
 
   const recentMatchesPanel = (
-    <div className="border-2 border-neo-black bg-neo-white shadow-neo">
-      <div className="border-b-2 border-neo-black bg-neo-platinum px-6 py-4">
-        <h2 className="font-mono font-bold text-base uppercase tracking-wider text-neo-black">Recent Matches</h2>
+    <div className="bg-neo-white/40 rounded-[2rem] shadow-soft border border-neo-black-solid/5 overflow-hidden backdrop-blur-sm">
+      <div className="border-b border-neo-black-solid/5 bg-neo-white/20 px-8 py-5">
+        <h2 className="font-sans font-bold text-base uppercase tracking-[0.15em] text-neo-black-solid/70">Recent Matches</h2>
       </div>
       {stats.recentGames.length > 0 ? (
-        <div className="divide-y-2 divide-neo-black">
+        <div className="divide-y border-neo-black-solid/5">
           {stats.recentGames.slice(0, 5).map((game) => {
             const isWin = game.winner_id === stats.userId || game.winner_id === address;
             const isDraw = !game.winner_id && game.status === GameStatus.COMPLETED;
@@ -236,22 +236,22 @@ export function Dashboard() {
     return (
       <div className="space-y-4">
         {/* Stats grid */}
-        <div className="grid grid-cols-2 gap-0 border-2 border-neo-black">
-          <div className="border-r-2 border-b-2 border-neo-black p-4 bg-neo-white">
-            <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-neo-black/50 mb-1">Wins</p>
-            <p className="text-2xl font-black font-mono tabular-nums text-neo-black">{stats.totalWins}</p>
+        <div className="grid grid-cols-2 gap-4">
+          <div className="p-6 bg-neo-white/40 rounded-3xl border border-neo-black-solid/5 shadow-sm">
+            <p className="font-sans text-[10px] font-bold uppercase tracking-wider text-neo-black-solid/40 mb-1">Wins</p>
+            <p className="text-3xl font-black font-sans tabular-nums text-neo-black-solid">{stats.totalWins}</p>
           </div>
-          <div className="border-b-2 border-neo-black p-4 bg-neo-white">
-            <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-neo-black/50 mb-1">Losses</p>
-            <p className="text-2xl font-black font-mono tabular-nums text-neo-black">{stats.totalLosses}</p>
+          <div className="p-6 bg-neo-white/40 rounded-3xl border border-neo-black-solid/5 shadow-sm">
+            <p className="font-sans text-[10px] font-bold uppercase tracking-wider text-neo-black-solid/40 mb-1">Losses</p>
+            <p className="text-3xl font-black font-sans tabular-nums text-neo-black-solid">{stats.totalLosses}</p>
           </div>
-          <div className="border-r-2 border-neo-black p-4 bg-neo-white">
-            <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-neo-black/50 mb-1">Win Rate</p>
-            <p className="text-2xl font-black font-mono tabular-nums text-neo-black">{winRate}%</p>
+          <div className="p-6 bg-neo-white/40 rounded-3xl border border-neo-black-solid/5 shadow-sm">
+            <p className="font-sans text-[10px] font-bold uppercase tracking-wider text-neo-black-solid/40 mb-1">Win Rate</p>
+            <p className="text-3xl font-black font-sans tabular-nums text-neo-black-solid">{winRate}%</p>
           </div>
-          <div className="p-4 bg-[var(--brown-primary)]">
-            <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-white/70 mb-1">Earned</p>
-            <p className="text-2xl font-black font-mono tabular-nums text-white">{formattedTotalEarned}</p>
+          <div className="p-6 bg-brand-brown rounded-3xl shadow-lg">
+            <p className="font-sans text-[10px] font-bold uppercase tracking-wider text-white/70 mb-1">Earned</p>
+            <p className="text-3xl font-black font-sans tabular-nums text-white">{formattedTotalEarned}</p>
           </div>
         </div>
 
@@ -291,22 +291,22 @@ export function Dashboard() {
   return (
     <div className="max-w-6xl mx-auto space-y-6">
       {/* Hero Stats Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-0 border-2 border-neo-black">
-        <div className="border-r-0 border-b-2 lg:border-b-0 lg:border-r-2 border-neo-black p-6 bg-neo-white hover:-translate-y-0.5 hover:shadow-neo transition-all duration-150">
-          <p className="font-mono text-xs font-bold uppercase tracking-wider text-neo-black/50 mb-3">Total Wins</p>
-          <p className="text-4xl font-black font-mono tabular-nums text-neo-black">{stats.totalWins}</p>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="p-8 bg-neo-white/40 rounded-[2.5rem] border border-neo-black-solid/5 shadow-soft hover:-translate-y-1 hover:shadow-glow transition-all duration-300">
+          <p className="font-sans text-xs font-bold uppercase tracking-[0.2em] text-neo-black-solid/40 mb-4">Total Wins</p>
+          <p className="text-5xl font-black font-sans tabular-nums text-neo-black-solid">{stats.totalWins}</p>
         </div>
-        <div className="border-b-2 lg:border-b-0 lg:border-r-2 border-neo-black p-6 bg-neo-white hover:-translate-y-0.5 hover:shadow-neo transition-all duration-150">
-          <p className="font-mono text-xs font-bold uppercase tracking-wider text-neo-black/50 mb-3">Total Losses</p>
-          <p className="text-4xl font-black font-mono tabular-nums text-neo-black">{stats.totalLosses}</p>
+        <div className="p-8 bg-neo-white/40 rounded-[2.5rem] border border-neo-black-solid/5 shadow-soft hover:-translate-y-1 hover:shadow-glow transition-all duration-300">
+          <p className="font-sans text-xs font-bold uppercase tracking-[0.2em] text-neo-black-solid/40 mb-4">Total Losses</p>
+          <p className="text-5xl font-black font-sans tabular-nums text-neo-black-solid">{stats.totalLosses}</p>
         </div>
-        <div className="border-r-2 border-neo-black p-6 bg-neo-white hover:-translate-y-0.5 hover:shadow-neo transition-all duration-150">
-          <p className="font-mono text-xs font-bold uppercase tracking-wider text-neo-black/50 mb-3">Win Rate</p>
-          <p className="text-4xl font-black font-mono tabular-nums text-neo-black">{winRate}%</p>
+        <div className="p-8 bg-neo-white/40 rounded-[2.5rem] border border-neo-black-solid/5 shadow-soft hover:-translate-y-1 hover:shadow-glow transition-all duration-300">
+          <p className="font-sans text-xs font-bold uppercase tracking-[0.2em] text-neo-black-solid/40 mb-4">Win Rate</p>
+          <p className="text-5xl font-black font-sans tabular-nums text-neo-black-solid">{winRate}%</p>
         </div>
-        <div className="p-6 bg-[var(--brown-primary)] hover:-translate-y-0.5 hover:shadow-neo transition-all duration-150">
-          <p className="font-mono text-xs font-bold uppercase tracking-wider text-white/70 mb-3">Total Earnings</p>
-          <p className="text-4xl font-black font-mono tabular-nums text-white">{formattedTotalEarned}</p>
+        <div className="p-8 bg-brand-brown rounded-[2.5rem] shadow-lg hover:-translate-y-1 hover:shadow-glow hover:brightness-110 transition-all duration-300">
+          <p className="font-sans text-xs font-bold uppercase tracking-[0.2em] text-white/70 mb-4">Total Earnings</p>
+          <p className="text-5xl font-black font-sans tabular-nums text-white">{formattedTotalEarned}</p>
         </div>
       </div>
 

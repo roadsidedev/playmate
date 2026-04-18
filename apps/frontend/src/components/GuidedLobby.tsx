@@ -513,8 +513,8 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
 
   // === RENDER ===
   return (
-    <div className="w-full mx-auto flex flex-col" style={{ height: 'calc(100dvh - 10.5rem)' }}>
-      <div className="border border-neo-black/20 bg-neo-white rounded-lg shadow-sm overflow-hidden flex flex-col flex-1">
+    <div className="w-full max-w-2xl mx-auto flex flex-col" style={{ height: 'calc(100dvh - 12rem)' }}>
+      <div className="bg-neo-white/60 backdrop-blur-xl rounded-[2.5rem] shadow-continuous overflow-hidden flex flex-col flex-1 transition-all duration-500">
         {/* Messages area */}
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
           <AnimatePresence>
@@ -563,19 +563,19 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
 
         {/* Bottom input area for custom stake / invite code */}
         {(convState === "stake-choice" && config.customStake === "custom" || convState === "matchmaking-choice") && (
-          <div className="border-t-2 border-neo-black/10 p-3 flex gap-2">
+          <div className="border-t border-neo-black-solid/5 p-4 flex gap-2 bg-neo-black-solid/[0.02]">
             <input
               type="number"
               placeholder="Stake amount..."
-              className="flex-1 h-10 px-3 border-2 border-neo-black/30 bg-neo-white text-sm font-mono focus:border-neo-black focus:outline-none"
+              className="flex-1 h-12 px-4 border border-neo-black-solid/10 bg-neo-white/50 text-sm font-sans rounded-xl focus:border-brand-brown focus:ring-2 focus:ring-brand-brown/20 focus:outline-none transition-all"
               onChange={(e) => setConfig((prev) => ({ ...prev, stake: Number(e.target.value) || 0 }))}
             />
           </div>
         )}
 
         {convState === "invite-action" && createdGame?.invite_code && (
-          <div className="border-t-2 border-neo-black/10 p-3 space-y-2">
-            <div className="flex items-center justify-between bg-neo-platinum p-3 border border-neo-black/20">
+          <div className="border-t border-neo-black-solid/5 p-4 space-y-2 bg-neo-black-solid/[0.02]">
+            <div className="flex items-center justify-between bg-neo-white/80 p-4 rounded-xl border border-neo-black-solid/5 shadow-sm">
               <span className="font-mono text-lg font-bold tracking-widest">{createdGame.invite_code}</span>
               <button
                 onClick={() => navigator.clipboard.writeText(createdGame.invite_code!)}
@@ -588,7 +588,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
         )}
 
         {(convState === "join-code-entry" || (convState === "invite-action" && createdGame?.invite_code)) && (
-          <div className={convState === "join-code-entry" ? "border-t-2 border-neo-black/10 p-3" : "px-3 pb-3"}>
+          <div className={convState === "join-code-entry" ? "border-t border-neo-black-solid/5 p-4 bg-neo-black-solid/[0.02]" : "px-4 pb-4"}>
             <div className="flex gap-2">
               <input
                 type="text"
@@ -596,12 +596,12 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
                 onChange={(e) => setInviteCode(e.target.value.toUpperCase().slice(0, 8))}
                 placeholder="ENTER CODE TO JOIN"
                 maxLength={8}
-                className="flex-1 h-10 px-3 border-2 border-neo-black/30 bg-neo-white text-sm font-mono text-center tracking-widest uppercase focus:border-neo-black focus:outline-none"
+                className="flex-1 h-12 px-4 border border-neo-black-solid/10 bg-neo-white/50 text-sm font-sans text-center tracking-[0.2em] uppercase rounded-xl focus:border-brand-brown focus:ring-2 focus:ring-brand-brown/20 focus:outline-none transition-all"
               />
               <button
                 onClick={handleJoinWithCode}
                 disabled={inviteCode.length !== 8}
-                className="h-10 px-6 border-2 border-neo-black bg-neo-black text-neo-white text-xs font-mono font-bold uppercase disabled:opacity-40"
+                className="h-12 px-8 bg-neo-black-solid text-neo-white text-xs font-sans font-bold uppercase rounded-xl disabled:opacity-30 transition-all hover:bg-neo-black-solid/90 hover:shadow-glow active:scale-95"
               >
                 Join
               </button>

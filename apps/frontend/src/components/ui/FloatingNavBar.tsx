@@ -81,8 +81,8 @@ function NavPill<T extends string>({
   layoutId,
 }: Omit<Props<T>, "isVisible"> & { layoutId: string }) {
   return (
-    <div className="rounded-full p-[3px] bg-neo-white/70 shadow-[0_8px_40px_rgba(0,0,0,0.25)]">
-      <div className="flex items-center gap-1 rounded-full bg-neo-black px-2 py-2">
+    <div className="rounded-full p-[3px] bg-neo-white/70 shadow-[0_8px_40px_rgba(0,0,0,0.15)] w-auto lg:w-[60vw] max-w-4xl transition-all duration-300">
+      <div className="flex items-center gap-1 lg:gap-4 lg:justify-evenly rounded-full bg-neo-black px-2 py-2">
         {items.map(({ value, label, icon: Icon }) => {
           const isActive = activeItem === value;
           return (

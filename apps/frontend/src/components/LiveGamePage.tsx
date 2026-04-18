@@ -200,15 +200,15 @@ export function LiveGamePage({ onGameJoined, onTournamentSelected }: LiveGamePag
                 key={game.id}
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="border-2 border-neo-black bg-neo-white hover:bg-neo-platinum transition-colors"
+                className="bg-neo-white/40 rounded-2xl shadow-soft border border-neo-black-solid/5 hover:bg-neo-white/60 hover:-translate-y-0.5 transition-all duration-300 backdrop-blur-sm overflow-hidden"
             >
                 <div className="flex items-center justify-between gap-2 sm:gap-4 p-2 sm:p-4">
                     <div className="flex items-center gap-2 sm:gap-3">
                         <div className={cn(
-                            "flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center border-2 border-neo-black",
-                            isCheckers ? "bg-[var(--warning)]/20" : "bg-[var(--info)]/20"
+                            "flex h-10 w-10 items-center justify-center rounded-xl",
+                            isCheckers ? "bg-[var(--warning)]/10 text-[var(--warning)]" : "bg-[var(--info)]/10 text-[var(--info)]"
                         )}>
-                            <span className="text-base sm:text-lg">{isCheckers ? "⚫" : "♟️"}</span>
+                            <span className="text-xl">{isCheckers ? "⚫" : "♟️"}</span>
                         </div>
                         <div>
                             <p className="text-xs sm:text-sm font-bold uppercase text-neo-black">{isCheckers ? "Checkers" : "Chess"}</p>
@@ -225,7 +225,7 @@ export function LiveGamePage({ onGameJoined, onTournamentSelected }: LiveGamePag
                             </p>
                         </div>
                         <BrutalistButton
-                            className="h-8 sm:h-10 px-3 sm:px-6 text-[10px] sm:text-xs bg-[var(--brown-primary)] text-white border-neo-black hover:bg-[var(--brown-hover)]"
+                            className="h-10 px-6 text-xs bg-brand-brown text-white border-none hover:brightness-110 shadow-md"
                             onClick={() => handleJoinGame(game.id)}
                         >
                             JOIN
@@ -246,15 +246,15 @@ export function LiveGamePage({ onGameJoined, onTournamentSelected }: LiveGamePag
                 key={tournament.id}
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="border-2 border-neo-black bg-neo-white"
+                className="bg-neo-white/40 rounded-2xl shadow-soft border border-neo-black-solid/5 overflow-hidden transition-all duration-300 backdrop-blur-sm"
             >
                 <div
-                    className="flex items-center justify-between p-4 cursor-pointer hover:bg-neo-platinum transition-colors"
+                    className="flex items-center justify-between p-5 cursor-pointer hover:bg-neo-white/60 transition-colors"
                     onClick={() => setExpandedTournamentId(isExpanded ? null : tournament.id)}
                 >
-                    <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 items-center justify-center border-2 border-neo-black bg-[var(--brown-primary)]">
-                            <Trophy className="h-5 w-5 text-white" />
+                    <div className="flex items-center gap-4">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-brown shadow-md">
+                            <Trophy className="h-6 w-6 text-white" />
                         </div>
                         <div>
                             <p className="text-sm font-bold uppercase text-neo-black">{tournament.name}</p>
@@ -301,9 +301,9 @@ export function LiveGamePage({ onGameJoined, onTournamentSelected }: LiveGamePag
                                     </div>
                                 </div>
 
-                                <div className="flex gap-3">
+                                <div className="flex gap-4">
                                     <BrutalistButton
-                                        className="flex-1 h-12 text-sm bg-[var(--brown-primary)] text-white border-neo-black hover:bg-[var(--brown-hover)]"
+                                        className="flex-1 h-12 text-sm bg-brand-brown text-white border-none shadow-lg"
                                         disabled={isFull}
                                         onClick={() => handleRegisterTournament(tournament.id)}
                                     >
@@ -331,14 +331,14 @@ export function LiveGamePage({ onGameJoined, onTournamentSelected }: LiveGamePag
 
     return (
         <ErrorBoundary>
-            <div className="mx-auto w-full max-w-5xl px-2 font-mono">
+            <div className="mx-auto w-full max-w-5xl px-2 font-sans">
                 <Tabs defaultValue="pvp" className="w-full">
-                    <TabsList className="grid w-full grid-cols-2 bg-neo-white border-2 border-neo-black p-0 h-12 mb-4">
-                        <TabsTrigger value="pvp" className="gap-2 text-xs font-bold uppercase h-full data-[state=active]:bg-neo-black data-[state=active]:text-neo-white rounded-none border-r-2 border-neo-black">
+                    <TabsList className="grid w-full grid-cols-2 bg-neo-black-solid/[0.03] border border-neo-black-solid/5 p-1 h-12 rounded-2xl mb-6">
+                        <TabsTrigger value="pvp" className="gap-2 text-xs font-bold uppercase h-full data-[state=active]:bg-neo-white data-[state=active]:text-neo-black-solid data-[state=active]:shadow-sm rounded-xl transition-all duration-300 border-none">
                             <Gamepad2 className="h-4 w-4" />
                             PvP Matches
                         </TabsTrigger>
-                        <TabsTrigger value="tournaments" className="gap-2 text-xs font-bold uppercase h-full data-[state=active]:bg-neo-black data-[state=active]:text-neo-white rounded-none">
+                        <TabsTrigger value="tournaments" className="gap-2 text-xs font-bold uppercase h-full data-[state=active]:bg-neo-white data-[state=active]:text-neo-black-solid data-[state=active]:shadow-sm rounded-xl transition-all duration-300">
                             <Trophy className="h-4 w-4" />
                             Tournaments
                         </TabsTrigger>

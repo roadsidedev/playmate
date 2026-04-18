@@ -20,20 +20,20 @@ export const MacWindow: React.FC<MacWindowProps> = ({
   return (
     <div
       className={cn(
-        "relative flex flex-col overflow-hidden border-2 border-neo-black bg-neo-platinum shadow-neo transition-all",
+        "relative flex flex-col overflow-hidden rounded-[2rem] bg-neo-white/40 backdrop-blur-2xl shadow-continuous transition-all duration-500",
         className
       )}
     >
       {/* Title Bar */}
-      <div className="flex h-8 md:h-10 items-center justify-between border-b-2 border-neo-black bg-neo-black px-2 md:px-3 py-1">
-        <h3 className="font-mono text-xs md:text-sm font-bold uppercase tracking-wider text-neo-white truncate">
+      <div className="flex h-12 md:h-14 items-center justify-between border-b border-neo-black-solid/5 bg-neo-white/10 px-4 md:px-6 py-1">
+        <h3 className="font-sans text-xs md:text-sm font-bold uppercase tracking-[0.2em] text-neo-black-solid/60 truncate">
           {title}
         </h3>
         <div className="flex items-center gap-2">
           {onMinimize && (
             <button
               onClick={onMinimize}
-              className="flex h-6 w-6 items-center justify-center border-2 border-neo-white bg-neo-black text-neo-white hover:bg-neo-white hover:text-neo-black transition-colors"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-neo-black-solid/5 text-neo-black-solid hover:bg-neo-black-solid hover:text-neo-white transition-all duration-200"
             >
               <Minus className="h-4 w-4" />
             </button>
@@ -41,7 +41,7 @@ export const MacWindow: React.FC<MacWindowProps> = ({
           {onClose && (
             <button
               onClick={onClose}
-              className="flex h-6 w-6 items-center justify-center border-2 border-neo-white bg-neo-black text-neo-white hover:bg-neo-white hover:text-neo-black transition-colors"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-neo-black-solid/5 text-neo-black-solid hover:bg-[var(--error)] hover:text-neo-white transition-all duration-200"
             >
               <X className="h-4 w-4" />
             </button>
@@ -50,7 +50,7 @@ export const MacWindow: React.FC<MacWindowProps> = ({
       </div>
 
       {/* Content */}
-      <div className="flex-1 p-4">{children}</div>
+      <div className="flex-1 p-6 md:p-8">{children}</div>
     </div>
   );
 };
