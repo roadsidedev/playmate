@@ -1,9 +1,31 @@
 "use client";
 
+import { useMemo } from "react";
 import { BrutalistButton } from "@/components/ui/neo/BrutalistButton";
 import { SettlementButton } from "./SettlementButton";
 import { RotateCcw } from "lucide-react";
 import { PlayerColor } from "@playmate/shared-types";
+
+const DEFEAT_LINES = [
+  "Study the board. Come back stronger.",
+  "Every champion has a loss story. This is yours.",
+  "Took an L. Gained XP.",
+  "They got lucky. (Results may vary.)",
+  "One game closer to getting it right.",
+  "The comeback starts now.",
+];
+
+const DRAW_LINES = [
+  "Stakes returned to both players.",
+  "A battle of equals. Well played.",
+  "Neither blinked. Respect.",
+];
+
+const FREE_WIN_LINES = [
+  "Free play win — now try it with stakes.",
+  "Clean sweep.",
+  "Dialed in.",
+];
 
 interface GameOverModalProps {
   winner: string | null;
@@ -32,10 +54,14 @@ export function GameOverModal({
 }: GameOverModalProps) {
   const isDraw = winner === null;
 
+  const defeatLine = useMemo(() => DEFEAT_LINES[Math.floor(Math.random() * DEFEAT_LINES.length)], []);
+  const drawLine = useMemo(() => DRAW_LINES[Math.floor(Math.random() * DRAW_LINES.length)], []);
+  const freeWinLine = useMemo(() => FREE_WIN_LINES[Math.floor(Math.random() * FREE_WIN_LINES.length)], []);
+
   const winnerInfo = isDraw
     ? {
         headline: "DRAW",
-        subline: "Stakes returned to both players.",
+        subline: drawLine,
         bgClass: "bg-neo-platinum",
         headerBg: "bg-neo-black",
         headerText: "text-neo-white",
@@ -44,7 +70,7 @@ export function GameOverModal({
     : didIWin
     ? {
         headline: "VICTORY",
-        subline: prizeAmount > 0 ? `+$${prizeAmount.toFixed(2)} USDC` : "Free play win",
+        subline: prizeAmount > 0 ? `+$${prizeAmount.toFixed(2)} USDC` : freeWinLine,
         bgClass: "bg-neo-white",
         headerBg: "bg-[var(--brown-primary)]",
         headerText: "text-white",
@@ -52,7 +78,7 @@ export function GameOverModal({
       }
     : {
         headline: "DEFEAT",
-        subline: "Study the board. Come back stronger.",
+        subline: defeatLine,
         bgClass: "bg-neo-platinum",
         headerBg: "bg-neo-black",
         headerText: "text-neo-white",

@@ -34,6 +34,31 @@ const RULE_OPTIONS = [
 
 const QUICK_STAKES = [5, 10, 25, 50];
 
+const JOKES: { setup: string; punchline: string }[] = [
+  { setup: "Why did the checkers player bring a ladder to the tournament?", punchline: "To reach the king row. 👑" },
+  { setup: "What do you call a checkers player who never loses?", punchline: "Suspicious. 🤨" },
+  { setup: "I asked my opponent for a rematch and they said sure.", punchline: "That was my first mistake. 😅" },
+  { setup: "What's a checkers champion's favorite snack?", punchline: "King-size anything. 👑" },
+  { setup: "I've lost 47 games in a row, but statistically I was due for a win.", punchline: "I am not good at statistics. 📉" },
+  { setup: "Why did the chess piece break up with the checker?", punchline: "'We're just moving in different directions.' 💔" },
+  { setup: "My therapist said I need to stop seeing myself as a loser at board games.", punchline: "So now I tell myself the AI is cheating. 🤖" },
+  { setup: "They say the best offense is a good defense.", punchline: "I went all offense. I have no defense. Send help. 🆘" },
+];
+
+const SEARCHING_QUIPS = [
+  "Finding opponent...",
+  "Scanning the globe for a worthy rival... 🌍",
+  "Summoning your challenger...",
+  "Someone out there is warming up right now... 👀",
+  "The arena awaits...",
+];
+
+const INVITE_QUIPS = [
+  "Generating invite code...",
+  "Minting your golden ticket... 🎟️",
+  "Building the portal...",
+];
+
 type ConversationState =
   | "greeting"
   | "mode-choice"
@@ -48,6 +73,7 @@ type ConversationState =
   | "practice-rules-choice"
   | "practice-difficulty"
   | "searching"
+  | "joke"
   | "complete";
 
 interface ConversationMessage {
@@ -129,7 +155,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
     const handleGameCreated = (game: any) => {
       if (game.matchmaking_type === "invite" && game.invite_code) {
         setCreatedGame({ id: game.id, invite_code: game.invite_code });
-        addSystemMessage("Invite code generated! Share it with your opponent.");
+        addSystemMessage("Code locked in! Send it to your opponent and get ready. 🎟️");
         setConvState("invite-action");
       } else {
         onGameCreated(game.id);
@@ -206,10 +232,10 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
 
     const { time, isFirstVisit } = getGreeting();
     const greetings: Record<string, string[]> = {
-      morning: ["Rise and shine!", "Good morning!", "Morning, champion!"],
-      afternoon: ["Good afternoon!", "Afternoon play awaits!"],
-      evening: ["Good evening!", "Evening, competitor!"],
-      night: ["Burning the midnight oil?", "Night owl detected!"],
+      morning: ["Rise and shine!", "Good morning!", "Morning, champion!", "Ready to dominate before breakfast?"],
+      afternoon: ["Good afternoon!", "Afternoon play awaits!", "The afternoon crowd is ready for you."],
+      evening: ["Good evening!", "Evening, competitor!", "Evening matches hit different."],
+      night: ["Burning the midnight oil?", "Night owl detected!", "Serious players play at night."],
     };
     const msgs = greetings[time] || greetings.morning;
     const greeting = msgs[Math.floor(Math.random() * msgs.length)];
@@ -227,6 +253,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
         { label: "Play with Friend", value: "invite-friend" },
         { label: "Practice", value: "practice" },
         { label: "Create Tournament", value: "tournament" },
+        { label: "😄 Tell me a joke", value: "joke", variant: "chip" },
       ]);
       setConvState("mode-choice");
     }, 400);
@@ -249,6 +276,30 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
 
     switch (convState) {
       case "mode-choice":
+        if (value === "joke") {
+          setConvState("joke");
+          const joke = JOKES[Math.floor(Math.random() * JOKES.length)];
+          setTimeout(() => {
+            if (sessionIdRef.current !== sid) return;
+            addSystemMessage("Let me think of a good one... 🤔");
+            setTimeout(() => {
+              if (sessionIdRef.current !== sid) return;
+              addSystemMessage(joke.setup);
+              setTimeout(() => {
+                if (sessionIdRef.current !== sid) return;
+                addSystemMessage(joke.punchline);
+                setTimeout(() => {
+                  if (sessionIdRef.current !== sid) return;
+                  addChoices("😄", [
+                    { label: "Haha! Let's play 🎮", value: "play-on", variant: "primary" },
+                    { label: "One more! 🎲", value: "another-joke" },
+                  ]);
+                }, 1000);
+              }, 1200);
+            }, 700);
+          }, 300);
+          break;
+        }
         if (value === "tournament") {
           onNavigate("tournaments");
           return;
@@ -410,6 +461,39 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
         handleStartPractice(value as AIDifficulty);
         break;
 
+      case "joke":
+        if (value === "play-on") {
+          setTimeout(() => {
+            if (sessionIdRef.current !== sid) return;
+            addChoices("What would you like to do?", [
+              { label: "Play PvP", value: "pvp", variant: "primary" },
+              { label: "Play with Friend", value: "invite-friend" },
+              { label: "Practice", value: "practice" },
+              { label: "Create Tournament", value: "tournament" },
+              { label: "😄 Tell me a joke", value: "joke", variant: "chip" },
+            ]);
+            setConvState("mode-choice");
+          }, 300);
+        } else if (value === "another-joke") {
+          const nextJoke = JOKES[Math.floor(Math.random() * JOKES.length)];
+          setTimeout(() => {
+            if (sessionIdRef.current !== sid) return;
+            addSystemMessage(nextJoke.setup);
+            setTimeout(() => {
+              if (sessionIdRef.current !== sid) return;
+              addSystemMessage(nextJoke.punchline);
+              setTimeout(() => {
+                if (sessionIdRef.current !== sid) return;
+                addChoices("😄", [
+                  { label: "Haha! Let's play 🎮", value: "play-on", variant: "primary" },
+                  { label: "One more... 🎲", value: "another-joke" },
+                ]);
+              }, 1000);
+            }, 1200);
+          }, 300);
+        }
+        break;
+
       case "invite-action":
         if (value === "copy") {
           if (createdGame?.invite_code) {
@@ -443,7 +527,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
       }
     }
 
-    addLoading("Finding opponent...");
+    addLoading(SEARCHING_QUIPS[Math.floor(Math.random() * SEARCHING_QUIPS.length)]);
     setConvState("searching");
 
     await createCompetitiveGame({
@@ -474,7 +558,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
       }
     }
 
-    addLoading("Generating invite code...");
+    addLoading(INVITE_QUIPS[Math.floor(Math.random() * INVITE_QUIPS.length)]);
     setConvState("searching");
 
     await createCompetitiveGame({
