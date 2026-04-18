@@ -517,7 +517,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
     <div className="w-full max-w-5xl mx-auto flex flex-col" style={{ height: 'calc(100dvh - 10rem)' }}>
       <WallpaperWrapper className="bg-white/[0.02] backdrop-blur-3xl rounded-[3rem] border border-white/5 shadow-[0_30px_100px_rgba(0,0,0,0.5)] overflow-hidden flex flex-col flex-1 transition-all duration-700">
         {/* Messages area */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-3">
+        <div className="flex-1 overflow-y-auto px-5 py-6 space-y-5">
           <AnimatePresence>
             {messages.map((msg) => {
               if (msg.type === "system") {
@@ -537,11 +537,11 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
               }
               if (msg.type === "choices" && msg.choices) {
                 return (
-                  <div key={msg.id} className="space-y-2">
+                  <div key={msg.id} className="space-y-4">
                     {msg.content && (
                       <SystemMessageBubble text={msg.content} />
                     )}
-                    <div className="flex flex-wrap gap-2 justify-end">
+                    <div className="flex flex-wrap gap-2.5 justify-end">
                       {msg.choices.map((choice) => (
                         <ChoiceChip
                           key={choice.value}
