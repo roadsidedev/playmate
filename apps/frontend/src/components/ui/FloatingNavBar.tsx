@@ -64,7 +64,7 @@ export function FloatingNavBar<T extends string>({
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 100, opacity: 0 }}
           transition={{ duration: 0.3, ease: "backOut" }}
-          className="fixed bottom-6 left-1/2 z-40"
+          className="fixed bottom-6 left-1/2 z-40 px-4 w-full sm:w-auto"
           style={{ x: "-50%" }}
         >
           <NavPill items={items} activeItem={activeItem} onNavigate={onNavigate} layoutId="nav" />
@@ -81,8 +81,8 @@ function NavPill<T extends string>({
   layoutId,
 }: Omit<Props<T>, "isVisible"> & { layoutId: string }) {
   return (
-    <div className="rounded-full p-[2px] bg-white/5 backdrop-blur-2xl border border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.3)] w-auto lg:w-[40vw] max-w-2xl transition-all duration-500 hover:shadow-[0_25px_60px_rgba(0,0,0,0.4)]">
-      <div className="flex items-center gap-1 lg:gap-4 lg:justify-evenly rounded-full bg-black/40 px-2 py-2">
+    <div className="rounded-full p-1 bg-white/20 backdrop-blur-2xl border-2 border-white shadow-[0_20px_50px_rgba(0,0,0,0.3)] transition-all duration-500 hover:shadow-[0_25px_60px_rgba(0,0,0,0.4)] max-w-2xl mx-auto">
+      <div className="flex items-center gap-1 sm:gap-2 md:gap-4 rounded-full bg-black/60 px-2 py-2 md:px-3 md:py-3 justify-center sm:justify-start">
         {items.map(({ value, label, icon: Icon }) => {
           const isActive = activeItem === value;
           return (
@@ -90,8 +90,8 @@ function NavPill<T extends string>({
               key={value}
               onClick={() => onNavigate(value)}
               className={cn(
-                "relative flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-full transition-all duration-300 active:scale-90 touch-manipulation group",
-                isActive ? "text-white" : "text-white/40 hover:text-white/70"
+                "relative flex h-12 w-12 sm:h-14 sm:w-14 md:h-16 md:w-16 items-center justify-center rounded-full transition-all duration-300 active:scale-90 touch-manipulation group flex-shrink-0",
+                isActive ? "text-white" : "text-white/50 hover:text-white/70"
               )}
               aria-label={label}
             >
@@ -103,7 +103,7 @@ function NavPill<T extends string>({
                 />
               )}
               <span className="relative z-10">
-                <Icon className={cn("h-6 w-6 transition-transform duration-300 group-hover:scale-110", isActive && "scale-110")} />
+                <Icon className={cn("h-5 w-5 sm:h-6 sm:w-6 md:h-7 md:w-7 transition-transform duration-300 group-hover:scale-110", isActive && "scale-110")} />
               </span>
             </button>
           );
