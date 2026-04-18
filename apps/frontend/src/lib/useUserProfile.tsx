@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { usePrivyAuth } from "@/lib/usePrivyAuth";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
@@ -52,8 +52,9 @@ interface AvatarDisplayProps {
 
 export function AvatarDisplay({ src, name, size = 40, className }: AvatarDisplayProps) {
   const initials = getInitials(name);
+  const [imgError, setImgError] = useState(false);
 
-  if (src) {
+  if (src && !imgError) {
     return (
       <Image
         src={src}
@@ -61,6 +62,7 @@ export function AvatarDisplay({ src, name, size = 40, className }: AvatarDisplay
         width={size}
         height={size}
         className={cn("border-2 border-neo-black object-cover", className)}
+        onError={() => setImgError(true)}
       />
     );
   }

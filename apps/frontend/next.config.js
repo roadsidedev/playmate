@@ -27,6 +27,18 @@ const nextConfig = {
         protocol: 'https',
         hostname: '**.fc.xyz',
       },
+      {
+        protocol: 'https',
+        hostname: 'pbs.twimg.com',
+      },
+      {
+        protocol: 'https',
+        hostname: 'imagedelivery.net',
+      },
+      {
+        protocol: 'https',
+        hostname: 'i.imgur.com',
+      },
     ],
   },
   webpack: (config) => {
