@@ -14,6 +14,7 @@ import dynamic from "next/dynamic";
 import { MacMenuBar } from "@/components/ui/neo/MacMenuBar";
 import { MacWindow } from "@/components/ui/neo/MacWindow";
 import { BrutalistButton } from "@/components/ui/neo/BrutalistButton";
+import { FloatingNavBar } from "@/components/ui/FloatingNavBar";
 
 // Feature flag for new game world - DEPRECATED
 // const USE_GAME_WORLD = process.env.NEXT_PUBLIC_USE_GAME_WORLD === "true";
@@ -199,27 +200,7 @@ export default function Home() {
     <div className="min-h-screen w-full bg-neo-platinum font-sans text-neo-black selection:bg-neo-black selection:text-neo-white">
       <MacMenuBar />
 
-      <main className="mx-auto w-full max-w-7xl px-2 pt-14 pb-24 md:px-6 md:pt-20 md:pb-16">
-        
-        {/* Navigation Tabs (Desktop Only) */}
-        {!currentGameId && (
-            <div className="mb-8 hidden md:flex flex-wrap gap-3 overflow-x-auto pb-2 no-scrollbar">
-            {visibleNavItems.map(({ value, label, icon: Icon }) => (
-                <BrutalistButton
-                key={value}
-                active={currentView === value}
-                onClick={() => handleSafeNavigation(value as View)}
-                className={cn(
-                  "min-w-[120px] gap-2 px-4 py-2 text-sm",
-                  currentView === value && "bg-amber-400 border-amber-900 text-neo-black"
-                )}
-                >
-                <Icon className="h-4 w-4" />
-                <span>{label}</span>
-                </BrutalistButton>
-            ))}
-            </div>
-        )}
+      <main className="mx-auto w-full max-w-7xl px-2 pt-14 pb-28 md:px-6 md:pt-32 md:pb-16">
 
         {currentView === "lobby" && (
           <GuidedLobby
@@ -264,31 +245,13 @@ export default function Home() {
       {/* Product Tour */}
       {/* <ProductTour currentView={currentView} /> */}
 
-      {/* Mobile Bottom Navigation */}
-      {!isGameScreen && (
-        <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 border-t-2 border-neo-black bg-neo-white pb-safe">
-          <div className="flex items-center justify-around px-2 py-2">
-            {visibleNavItems.map(({ value, label, icon: Icon }) => {
-              const active = currentView === value;
-              return (
-                <button
-                  key={value}
-                  onClick={() => handleSafeNavigation(value)}
-                  className={cn(
-                    "flex flex-col items-center gap-1 p-2 transition-all",
-                    active ? "text-[var(--brown-primary)]" : "text-neo-black hover:bg-neo-platinum"
-                  )}
-                >
-                  <Icon className={cn("h-6 w-6", active && "fill-current")} />
-                  <span className={cn("text-[10px] font-bold uppercase", active ? "text-[var(--brown-primary)]" : "text-neo-black/50")}>
-                    {label}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </nav>
-      )}
+      {/* Floating Navigation (mobile bottom, desktop top) */}
+      <FloatingNavBar
+        items={visibleNavItems}
+        activeItem={currentView as LobbyView}
+        onNavigate={(v) => handleSafeNavigation(v)}
+        isVisible={!isGameScreen}
+      />
 
       {/* Forfeiture Warning Dialog */}
       {showNavigationWarning && (
