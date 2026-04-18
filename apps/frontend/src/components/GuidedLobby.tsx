@@ -1,33 +1,56 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { MatchmakingType, RuleType, AIDifficulty, GameMode } from "@playmate/shared-types";
+import { cn } from "@/lib/utils";
 import { useSessionStore } from "@/stores/sessionStore";
 import { useExistingSocket } from "@/lib/useSocket";
 import { useCreateCompetitiveGame } from "@/lib/useCreateCompetitiveGame";
 import { useJoinCompetitiveGame } from "@/lib/useJoinCompetitiveGame";
 import { usePrivyAuth } from "@/lib/usePrivyAuth";
 import { useSocketStore } from "@/stores/socketStore";
-import { StepGreeting } from "./lobby/StepGreeting";
-import { StepGameSelect } from "./lobby/StepGameSelect";
-import { StepPracticeSetup } from "./lobby/StepPracticeSetup";
-import { StepPvPConfig } from "./lobby/StepPvPConfig";
+import { useUserProfile } from "@/lib/useUserProfile";
+import {
+  ConversationBubble,
+  UserResponseBubble,
+  SystemMessageBubble,
+  ChoiceChip,
+  LoadingBubble,
+} from "./lobby/ConversationBubble";
 
-type LobbyStep =
+const SESSION_TIMEOUT_MS = 2 * 60 * 60 * 1000; // 2 hours
+
+const RULE_OPTIONS = [
+  { value: RuleType.INTERNATIONAL, name: "International", flag: "🌍" },
+  { value: RuleType.AMERICAN, name: "American", flag: "🇺🇸" },
+  { value: RuleType.FRENCH, name: "French", flag: "🇫🇷" },
+  { value: RuleType.BRAZILIAN, name: "Brazilian", flag: "🇧🇷" },
+  { value: RuleType.TURKISH, name: "Turkish", flag: "🇹🇷" },
+  { value: RuleType.RUSSIAN, name: "Russian", flag: "🇷🇺" },
+];
+
+const QUICK_STAKES = [5, 10, 25, 50];
+
+type ConversationState =
   | "greeting"
-  | "mode-select"
-  | "game-select"
-  | "practice-setup"
-  | "pvp-config";
+  | "mode-choice"
+  | "game-choice"
+  | "rules-choice"
+  | "stake-choice"
+  | "matchmaking-choice"
+  | "invite-action"
+  | "practice-game-choice"
+  | "practice-rules-choice"
+  | "practice-difficulty"
+  | "searching"
+  | "complete";
 
-interface LobbyConfig {
-  mode: "pvp" | "practice";
-  gameType: "checkers" | "chess";
-  ruleType?: RuleType;
-  stake?: number;
-  matchmakingType?: MatchmakingType;
-  difficulty?: AIDifficulty;
+interface ConversationMessage {
+  id: string;
+  type: "system" | "user" | "choices" | "loading";
+  content?: string;
+  choices?: { label: string; value: string; variant?: "primary" | "secondary" | "chip" }[];
 }
 
 interface GuidedLobbyProps {
@@ -37,41 +60,65 @@ interface GuidedLobbyProps {
 }
 
 export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedLobbyProps) {
-  const [currentStep, setCurrentStep] = useState<LobbyStep>("greeting");
-  const [config, setConfig] = useState<LobbyConfig>({
-    mode: "pvp",
-    gameType: "checkers",
+  const [messages, setMessages] = useState<ConversationMessage[]>([]);
+  const [convState, setConvState] = useState<ConversationState>("greeting");
+  const [config, setConfig] = useState({
+    mode: "" as "pvp" | "practice",
+    gameType: "" as "checkers" | "chess",
+    ruleType: "" as RuleType,
+    stake: 10,
+    matchmakingType: MatchmakingType.AUTO,
+    difficulty: "" as AIDifficulty,
+    customStake: "",
   });
   const [createdGame, setCreatedGame] = useState<{ id: string; invite_code?: string } | null>(null);
+  const [inviteCode, setInviteCode] = useState("");
+  const [lastActivity, setLastActivity] = useState(Date.now());
 
-  const { recordVisit, updatePreferences } = useSessionStore();
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  const { recordVisit, isFirstVisitOfDay, getGreeting, updatePreferences } = useSessionStore();
   const { socket, isConnected } = useExistingSocket();
   const { isVerified, requestSignature } = useSocketStore();
   const { isAuthenticated, ensureWalletConnected } = usePrivyAuth();
+  const { displayName } = useUserProfile();
 
   const {
     createCompetitiveGame,
-    step: createStep,
     isCreatingOnChain,
     isApproving: isApprovingCreate,
   } = useCreateCompetitiveGame();
 
-  const {
-    joinCompetitiveGame,
-    step: joinStep,
-    isProcessing: isJoiningOnChain,
-  } = useJoinCompetitiveGame();
+  const { joinCompetitiveGame } = useJoinCompetitiveGame();
 
+  // Session timeout: reset after 2hrs inactivity
+  useEffect(() => {
+    const interval = setInterval(() => {
+      if (Date.now() - lastActivity > SESSION_TIMEOUT_MS) {
+        resetConversation();
+      }
+    }, 60000);
+    return () => clearInterval(interval);
+  }, [lastActivity]);
+
+  const trackActivity = useCallback(() => {
+    setLastActivity(Date.now());
+  }, []);
+
+  // Record visit on mount
   useEffect(() => {
     recordVisit();
   }, [recordVisit]);
 
+  // Socket listener for game_created
   useEffect(() => {
     if (!socket || !isConnected) return;
 
     const handleGameCreated = (game: any) => {
       if (game.matchmaking_type === "invite" && game.invite_code) {
         setCreatedGame({ id: game.id, invite_code: game.invite_code });
+        addSystemMessage("Invite code generated! Share it with your opponent.");
+        setConvState("invite-action");
       } else {
         onGameCreated(game.id);
       }
@@ -81,95 +128,237 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
     return () => { socket.off("game_created", handleGameCreated); };
   }, [socket, isConnected, onGameCreated]);
 
-  const handleSelectMode = (mode: "pvp" | "practice") => {
-    setConfig((prev) => ({ ...prev, mode }));
-    setCurrentStep(mode === "practice" ? "practice-setup" : "game-select");
-  };
+  // Auto-scroll to bottom
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
 
-  const handleSelectGame = (gameType: "checkers" | "chess") => {
-    setConfig((prev) => ({ ...prev, gameType }));
-    setCurrentStep("pvp-config");
-  };
+  const addMessage = useCallback((msg: ConversationMessage) => {
+    setMessages((prev) => [...prev, msg]);
+  }, []);
 
-  const handlePracticeSetupBack = () => {
-    setCurrentStep("game-select");
-  };
+  const addSystemMessage = useCallback((text: string, delay = 0) => {
+    addMessage({ id: crypto.randomUUID(), type: "system", content: text });
+  }, [addMessage]);
 
-  const handleGameSelectBack = () => {
-    setCurrentStep("greeting");
-  };
+  const addUserMessage = useCallback((text: string) => {
+    addMessage({ id: crypto.randomUUID(), type: "user", content: text });
+  }, [addMessage]);
 
-  const handlePvPConfigBack = () => {
-    if (config.mode === "practice") {
-      setCurrentStep("practice-setup");
-    } else {
-      setCurrentStep("game-select");
+  const addChoices = useCallback((text: string, choices: { label: string; value: string; variant?: "primary" | "secondary" | "chip" }[]) => {
+    addMessage({ id: crypto.randomUUID(), type: "choices", content: text, choices });
+  }, [addMessage]);
+
+  const addLoading = useCallback((text?: string) => {
+    addMessage({ id: crypto.randomUUID(), type: "loading", content: text });
+  }, [addMessage]);
+
+  const resetConversation = useCallback(() => {
+    setMessages([]);
+    setConvState("greeting");
+    setConfig({
+      mode: "" as "pvp" | "practice",
+      gameType: "" as "checkers" | "chess",
+      ruleType: "" as RuleType,
+      stake: 10,
+      matchmakingType: MatchmakingType.AUTO,
+      difficulty: "" as AIDifficulty,
+      customStake: "",
+    });
+    setCreatedGame(null);
+    setInviteCode("");
+  }, []);
+
+  // === GREETING ===
+  useEffect(() => {
+    if (convState !== "greeting") return;
+
+    const { time, isFirstVisit } = getGreeting();
+    const greetings: Record<string, string[]> = {
+      morning: ["Rise and shine!", "Good morning!", "Morning, champion!"],
+      afternoon: ["Good afternoon!", "Afternoon play awaits!"],
+      evening: ["Good evening!", "Evening, competitor!"],
+      night: ["Burning the midnight oil?", "Night owl detected!"],
+    };
+    const msgs = greetings[time] || greetings.morning;
+    const greeting = msgs[Math.floor(Math.random() * msgs.length)];
+    const name = displayName || "player";
+
+    addSystemMessage(`${greeting} ${name}!`, 0);
+
+    if (isFirstVisit) {
+      addSystemMessage("Welcome to PlayMate — let's get you playing.", 200);
     }
-  };
 
-  const handleDifficultySelect = useCallback(
-    (difficulty: AIDifficulty) => {
-      if (!socket || !isConnected) {
-        return;
-      }
+    setTimeout(() => {
+      addChoices("What would you like to do?", [
+        { label: "Play PvP", value: "pvp", variant: "primary" },
+        { label: "Practice", value: "practice" },
+        { label: "Browse Live Games", value: "live" },
+        { label: "Create Tournament", value: "tournament" },
+      ]);
+      setConvState("mode-choice");
+    }, 400);
+  }, [convState]);
 
-      const ruleType = config.gameType === "chess" ? RuleType.CHESS_STANDARD : RuleType.AMERICAN;
+  // === HANDLE CHOICES ===
+  const handleChoice = useCallback((value: string) => {
+    trackActivity();
 
-      socket.emit("create_game", {
-        rule_type: ruleType,
-        stake: "0",
-        matchmaking_type: MatchmakingType.AUTO,
-        game_mode: GameMode.FREE_PLAY,
-        ai_difficulty: difficulty,
-      });
-    },
-    [socket, isConnected, config.gameType, onGameCreated]
-  );
+    // Find the choice label for user response
+    const lastChoicesMsg = [...messages].reverse().find((m) => m.type === "choices");
+    const choiceLabel = lastChoicesMsg?.choices?.find((c) => c.value === value)?.label || value;
+    addUserMessage(choiceLabel);
 
-  const handleGameTypeChange = (type: "checkers" | "chess") => {
-    setConfig((prev) => ({ ...prev, gameType: type }));
-  };
-
-  const handleFindOpponent = useCallback(
-    async (opponentConfig: {
-      ruleType: RuleType;
-      stake: number;
-      matchmakingType: MatchmakingType;
-    }) => {
-      if (!isAuthenticated) {
-        ensureWalletConnected();
-        return;
-      }
-
-      if (!socket || !isConnected) {
-        return;
-      }
-
-      if (!isVerified && requestSignature) {
-        try {
-          await requestSignature();
-        } catch {
+    switch (convState) {
+      case "mode-choice":
+        if (value === "live") {
+          onNavigate("live");
           return;
         }
-      }
+        if (value === "tournament") {
+          onNavigate("tournaments");
+          return;
+        }
+        setConfig((prev) => ({ ...prev, mode: value as "pvp" | "practice" }));
+        updatePreferences({ mode: value as "pvp" | "practice" });
+        setTimeout(() => {
+          if (value === "practice") {
+            addChoices("Practice mode — which game?", [
+              { label: "⚫ Checkers", value: "checkers" },
+              { label: "♟️ Chess", value: "chess" },
+            ]);
+            setConvState("practice-game-choice");
+          } else {
+            addChoices("Which game?", [
+              { label: "⚫ Checkers", value: "checkers" },
+              { label: "♟️ Chess", value: "chess" },
+            ]);
+            setConvState("game-choice");
+          }
+        }, 300);
+        break;
 
-      await createCompetitiveGame({
-        stakeUSDC: opponentConfig.stake,
-        isPrivate: false,
-        ruleType: opponentConfig.ruleType,
-        matchmakingType: opponentConfig.matchmakingType,
-      });
-    },
-    [isAuthenticated, ensureWalletConnected, socket, isConnected, isVerified, requestSignature, createCompetitiveGame]
-  );
+      case "game-choice":
+        setConfig((prev) => ({ ...prev, gameType: value as "checkers" | "chess" }));
+        updatePreferences({ gameType: value as "checkers" | "chess" });
+        setTimeout(() => {
+          if (value === "checkers") {
+            addChoices("Pick your rules:", RULE_OPTIONS.map((r) => ({
+              label: `${r.flag} ${r.name}`,
+              value: r.value,
+            })));
+            setConvState("rules-choice");
+          } else {
+            addChoices("What's your stake?", [
+              ...QUICK_STAKES.map((a) => ({ label: `$${a}`, value: a.toString() })),
+              { label: "Custom", value: "custom" },
+            ]);
+            setConvState("stake-choice");
+          }
+        }, 300);
+        break;
 
-  const handleGenerateInvite = useCallback(async () => {
+      case "rules-choice":
+        setConfig((prev) => ({ ...prev, ruleType: value as RuleType }));
+        addUserMessage(RULE_OPTIONS.find((r) => r.value === value)?.name || value);
+        setTimeout(() => {
+          addChoices("What's your stake?", [
+            ...QUICK_STAKES.map((a) => ({ label: `$${a}`, value: a.toString() })),
+            { label: "Custom", value: "custom" },
+          ]);
+          setConvState("stake-choice");
+        }, 300);
+        break;
+
+      case "stake-choice":
+        if (value === "custom") {
+          setConfig((prev) => ({ ...prev, customStake: "10" }));
+          addSystemMessage("Type your custom stake amount below, then click Find Opponent.");
+          setConvState("matchmaking-choice");
+          return;
+        }
+        setConfig((prev) => ({ ...prev, stake: Number(value) }));
+        setTimeout(() => {
+          addChoices("How do you want to play?", [
+            { label: "Auto Match", value: "auto", variant: "primary" },
+            { label: "Invite Friend", value: "invite" },
+          ]);
+          setConvState("matchmaking-choice");
+        }, 300);
+        break;
+
+      case "matchmaking-choice":
+        if (value === "auto") {
+          setConfig((prev) => ({ ...prev, matchmakingType: MatchmakingType.AUTO }));
+          handleFindOpponent();
+        } else {
+          setConfig((prev) => ({ ...prev, matchmakingType: MatchmakingType.INVITE }));
+          handleGenerateInvite();
+        }
+        break;
+
+      case "practice-game-choice":
+        setConfig((prev) => ({ ...prev, gameType: value as "checkers" | "chess" }));
+        setTimeout(() => {
+          if (value === "checkers") {
+            addChoices("Pick your rules:", RULE_OPTIONS.map((r) => ({
+              label: `${r.flag} ${r.name}`,
+              value: r.value,
+            })));
+            setConvState("practice-rules-choice");
+          } else {
+            addChoices("Pick your difficulty:", [
+              { label: "🛡️ Easy", value: "easy" },
+              { label: "🧠 Medium", value: "medium" },
+              { label: "⚡ Hard", value: "hard" },
+            ]);
+            setConvState("practice-difficulty");
+          }
+        }, 300);
+        break;
+
+      case "practice-rules-choice":
+        setConfig((prev) => ({ ...prev, ruleType: value as RuleType }));
+        addUserMessage(RULE_OPTIONS.find((r) => r.value === value)?.name || value);
+        setTimeout(() => {
+          addChoices("Pick your difficulty:", [
+            { label: "🛡️ Easy", value: "easy" },
+            { label: "🧠 Medium", value: "medium" },
+            { label: "⚡ Hard", value: "hard" },
+          ]);
+          setConvState("practice-difficulty");
+        }, 300);
+        break;
+
+      case "practice-difficulty":
+        setConfig((prev) => ({ ...prev, difficulty: value as AIDifficulty }));
+        handleStartPractice(value as AIDifficulty);
+        break;
+
+      case "invite-action":
+        if (value === "copy") {
+          if (createdGame?.invite_code) {
+            navigator.clipboard.writeText(createdGame.invite_code);
+            addSystemMessage("Code copied to clipboard!");
+          }
+        } else if (value === "join") {
+          addSystemMessage("Enter a code to join a match.");
+          // Show join code input
+        }
+        break;
+    }
+  }, [convState, messages, config, createdGame, trackActivity, addUserMessage, addSystemMessage, addChoices, updatePreferences, onNavigate]);
+
+  const handleFindOpponent = useCallback(async () => {
     if (!isAuthenticated) {
       ensureWalletConnected();
+      addSystemMessage("Please sign in first to play competitive matches.");
       return;
     }
 
     if (!socket || !isConnected) {
+      addSystemMessage("Connecting to server...");
       return;
     }
 
@@ -181,110 +370,203 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
       }
     }
 
+    addLoading("Finding opponent...");
+    setConvState("searching");
+
     await createCompetitiveGame({
-      stakeUSDC: config.stake ?? 10,
+      stakeUSDC: config.stake,
+      isPrivate: false,
+      ruleType: config.gameType === "checkers" ? (config.ruleType || RuleType.INTERNATIONAL) : RuleType.CHESS_STANDARD,
+      matchmakingType: MatchmakingType.AUTO,
+    });
+  }, [isAuthenticated, ensureWalletConnected, socket, isConnected, isVerified, requestSignature, createCompetitiveGame, config, addSystemMessage, addLoading]);
+
+  const handleGenerateInvite = useCallback(async () => {
+    if (!isAuthenticated) {
+      ensureWalletConnected();
+      addSystemMessage("Please sign in first to create invite matches.");
+      return;
+    }
+
+    if (!socket || !isConnected) {
+      addSystemMessage("Connecting to server...");
+      return;
+    }
+
+    if (!isVerified && requestSignature) {
+      try {
+        await requestSignature();
+      } catch {
+        return;
+      }
+    }
+
+    addLoading("Generating invite code...");
+    setConvState("searching");
+
+    await createCompetitiveGame({
+      stakeUSDC: config.stake,
       isPrivate: true,
-      ruleType: config.gameType === "chess" ? RuleType.CHESS_STANDARD : RuleType.INTERNATIONAL,
+      ruleType: config.gameType === "chess" ? RuleType.CHESS_STANDARD : (config.ruleType || RuleType.INTERNATIONAL),
       matchmakingType: MatchmakingType.INVITE,
     });
-  }, [isAuthenticated, ensureWalletConnected, socket, isConnected, isVerified, requestSignature, createCompetitiveGame, config]);
+  }, [isAuthenticated, ensureWalletConnected, socket, isConnected, isVerified, requestSignature, createCompetitiveGame, config, addSystemMessage, addLoading]);
 
-  const handleJoinWithCode = useCallback(
-    async (code: string) => {
-      if (!isAuthenticated) {
-        ensureWalletConnected();
+  const handleStartPractice = useCallback(
+    (difficulty: AIDifficulty) => {
+      if (!socket || !isConnected) {
+        addSystemMessage("Connecting to server...");
         return;
       }
 
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
-      const response = await fetch(`${apiUrl}/api/games/by-invite/${code}`);
+      const ruleType = config.gameType === "chess"
+        ? RuleType.CHESS_STANDARD
+        : (config.ruleType || RuleType.AMERICAN);
 
-      if (!response.ok) {
-        return;
-      }
+      addLoading(`Starting ${difficulty} ${config.gameType}...`);
 
-      const data = await response.json();
-      const gameDetails = data.data;
+      socket.emit("create_game", {
+        rule_type: ruleType,
+        stake: "0",
+        matchmaking_type: MatchmakingType.AUTO,
+        game_mode: GameMode.FREE_PLAY,
+        ai_difficulty: difficulty,
+      });
 
-      if (!gameDetails?.contract_game_id) {
-        return;
-      }
-
-      const stakeUSDC =
-        typeof gameDetails.stakeUSDC === "number"
-          ? gameDetails.stakeUSDC
-          : Number(gameDetails.stakeUSDC ?? Number(gameDetails.stake) / 1_000_000);
-
-      await joinCompetitiveGame({
-        backendGameId: gameDetails.id,
-        contractGameId: gameDetails.contract_game_id,
-        stakeUSDC,
-        inviteCode: code,
+      socket.once("game_created", (game: any) => {
+        onGameCreated(game.id);
       });
     },
-    [isAuthenticated, ensureWalletConnected, joinCompetitiveGame]
+    [socket, isConnected, config.gameType, config.ruleType, onGameCreated, addSystemMessage, addLoading]
   );
 
-  const handleGoToLive = () => {
-    onNavigate("live");
-  };
+  const handleJoinWithCode = useCallback(async () => {
+    if (inviteCode.length !== 8) return;
 
-  const handleGoToTournament = () => {
-    onNavigate("tournaments");
-  };
+    if (!isAuthenticated) {
+      ensureWalletConnected();
+      return;
+    }
+
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
+    const response = await fetch(`${apiUrl}/api/games/by-invite/${inviteCode}`);
+
+    if (!response.ok) return;
+
+    const data = await response.json();
+    const gameDetails = data.data;
+
+    if (!gameDetails?.contract_game_id) return;
+
+    const stakeUSDC =
+      typeof gameDetails.stakeUSDC === "number"
+        ? gameDetails.stakeUSDC
+        : Number(gameDetails.stakeUSDC ?? Number(gameDetails.stake) / 1_000_000);
+
+    await joinCompetitiveGame({
+      backendGameId: gameDetails.id,
+      contractGameId: gameDetails.contract_game_id,
+      stakeUSDC,
+      inviteCode,
+    });
+  }, [inviteCode, isAuthenticated, ensureWalletConnected, joinCompetitiveGame]);
 
   const isCreating = isCreatingOnChain || isApprovingCreate;
-  const isJoining = isJoiningOnChain;
 
-  const stepComponents = {
-    greeting: (
-      <StepGreeting
-        onSelectMode={handleSelectMode}
-        onSelectGameType={handleSelectGame}
-        onGoToLive={handleGoToLive}
-        onGoToTournament={handleGoToTournament}
-      />
-    ),
-    "mode-select": (
-      <StepGameSelect onBack={handleGameSelectBack} onSelectGame={handleSelectGame} />
-    ),
-    "game-select": (
-      <StepGameSelect onBack={handleGameSelectBack} onSelectGame={handleSelectGame} />
-    ),
-    "practice-setup": (
-      <StepPracticeSetup
-        onBack={handlePracticeSetupBack}
-        onSelectDifficulty={handleDifficultySelect}
-        onGameTypeChange={handleGameTypeChange}
-        currentGameType={config.gameType}
-      />
-    ),
-    "pvp-config": (
-      <StepPvPConfig
-        gameType={config.gameType}
-        onBack={handlePvPConfigBack}
-        onFindOpponent={handleFindOpponent}
-        onGenerateInvite={handleGenerateInvite}
-        onJoinWithCode={handleJoinWithCode}
-        isCreating={isCreating}
-        createdGame={createdGame}
-      />
-    ),
-  };
-
+  // === RENDER ===
   return (
-    <div className="w-full max-w-xl mx-auto">
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={currentStep}
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -12 }}
-          transition={{ duration: 0.2, ease: "easeOut" }}
-        >
-          {stepComponents[currentStep]}
-        </motion.div>
-      </AnimatePresence>
+    <div className="w-full max-w-md mx-auto">
+      <div className="border-2 border-neo-black bg-neo-white/50 rounded-lg overflow-hidden">
+        {/* Messages area */}
+        <div className="max-h-[60vh] sm:max-h-[70vh] overflow-y-auto p-3 sm:p-4 space-y-3">
+          <AnimatePresence>
+            {messages.map((msg) => {
+              if (msg.type === "system") {
+                return (
+                  <SystemMessageBubble key={msg.id} text={msg.content || ""} />
+                );
+              }
+              if (msg.type === "user") {
+                return (
+                  <UserResponseBubble key={msg.id} text={msg.content || ""} />
+                );
+              }
+              if (msg.type === "loading") {
+                return (
+                  <LoadingBubble key={msg.id} text={msg.content} />
+                );
+              }
+              if (msg.type === "choices" && msg.choices) {
+                return (
+                  <div key={msg.id} className="space-y-2">
+                    {msg.content && (
+                      <SystemMessageBubble text={msg.content} />
+                    )}
+                    <div className={cn(
+                      "flex flex-wrap gap-2",
+                      msg.choices.length <= 3 ? "justify-end" : "justify-start"
+                    )}>
+                      {msg.choices.map((choice) => (
+                        <ChoiceChip
+                          key={choice.value}
+                          label={choice.label}
+                          onClick={() => handleChoice(choice.value)}
+                          variant={choice.variant}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                );
+              }
+              return null;
+            })}
+          </AnimatePresence>
+          <div ref={messagesEndRef} />
+        </div>
+
+        {/* Bottom input area for custom stake / invite code */}
+        {(convState === "stake-choice" && config.customStake === "custom" || convState === "matchmaking-choice") && (
+          <div className="border-t-2 border-neo-black/10 p-3 flex gap-2">
+            <input
+              type="number"
+              placeholder="Stake amount..."
+              className="flex-1 h-10 px-3 border-2 border-neo-black/30 bg-neo-white text-sm font-mono focus:border-neo-black focus:outline-none"
+              onChange={(e) => setConfig((prev) => ({ ...prev, stake: Number(e.target.value) || 0 }))}
+            />
+          </div>
+        )}
+
+        {convState === "invite-action" && createdGame?.invite_code && (
+          <div className="border-t-2 border-neo-black/10 p-3 space-y-2">
+            <div className="flex items-center justify-between bg-neo-platinum p-3 border border-neo-black/20">
+              <span className="font-mono text-lg font-bold tracking-widest">{createdGame.invite_code}</span>
+              <button
+                onClick={() => navigator.clipboard.writeText(createdGame.invite_code!)}
+                className="text-xs font-mono font-bold uppercase text-neo-black/60 hover:text-neo-black"
+              >
+                Copy
+              </button>
+            </div>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={inviteCode}
+                onChange={(e) => setInviteCode(e.target.value.toUpperCase().slice(0, 8))}
+                placeholder="ENTER CODE TO JOIN"
+                maxLength={8}
+                className="flex-1 h-10 px-3 border-2 border-neo-black/30 bg-neo-white text-sm font-mono text-center tracking-widest uppercase focus:border-neo-black focus:outline-none"
+              />
+              <button
+                onClick={handleJoinWithCode}
+                disabled={inviteCode.length !== 8}
+                className="h-10 px-6 border-2 border-neo-black bg-neo-black text-neo-white text-xs font-mono font-bold uppercase disabled:opacity-40"
+              >
+                Join
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

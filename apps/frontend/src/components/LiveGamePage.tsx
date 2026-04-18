@@ -200,32 +200,32 @@ export function LiveGamePage({ onGameJoined, onTournamentSelected }: LiveGamePag
                 key={game.id}
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="border-2 border-neo-black bg-neo-white p-4 hover:bg-neo-platinum transition-colors"
+                className="border-2 border-neo-black bg-neo-white hover:bg-neo-platinum transition-colors"
             >
-                <div className="flex items-center justify-between gap-4">
-                    <div className="flex items-center gap-3">
+                <div className="flex items-center justify-between gap-2 sm:gap-4 p-2 sm:p-4">
+                    <div className="flex items-center gap-2 sm:gap-3">
                         <div className={cn(
-                            "flex h-10 w-10 items-center justify-center border-2 border-neo-black",
+                            "flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center border-2 border-neo-black",
                             isCheckers ? "bg-[var(--warning)]/20" : "bg-[var(--info)]/20"
                         )}>
-                            <span className="text-lg">{isCheckers ? "⚫" : "♟️"}</span>
+                            <span className="text-base sm:text-lg">{isCheckers ? "⚫" : "♟️"}</span>
                         </div>
                         <div>
-                            <p className="text-sm font-bold uppercase text-neo-black">{isCheckers ? "Checkers" : "Chess"}</p>
+                            <p className="text-xs sm:text-sm font-bold uppercase text-neo-black">{isCheckers ? "Checkers" : "Chess"}</p>
                             {isCheckers && game.rule_type && (
-                                <p className="text-xs text-neo-black/60 uppercase">{game.rule_type}</p>
+                                <p className="text-[10px] sm:text-xs text-neo-black/60 uppercase hidden sm:block">{game.rule_type}</p>
                             )}
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-2 sm:gap-4">
                         <div className="text-right">
-                            <p className="text-lg font-bold font-mono tabular-nums text-neo-black">
+                            <p className="text-sm sm:text-lg font-bold font-mono tabular-nums text-neo-black">
                                 ${(Number(game.stake) / 1_000_000).toFixed(2)}
                             </p>
                         </div>
                         <BrutalistButton
-                            className="h-10 px-6 text-xs bg-[var(--brown-primary)] text-white border-neo-black hover:bg-[var(--brown-hover)]"
+                            className="h-8 sm:h-10 px-3 sm:px-6 text-[10px] sm:text-xs bg-[var(--brown-primary)] text-white border-neo-black hover:bg-[var(--brown-hover)]"
                             onClick={() => handleJoinGame(game.id)}
                         >
                             JOIN

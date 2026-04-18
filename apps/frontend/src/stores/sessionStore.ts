@@ -8,6 +8,7 @@ export type PlayMode = "pvp" | "practice";
 
 interface SessionState {
   lastVisitDate: string | null;
+  lastActivityAt: number | null;
   visitCount: number;
   lastGameType: GameType | null;
   lastMode: PlayMode | null;
@@ -23,6 +24,7 @@ interface SessionState {
   isFirstVisitOfDay: () => boolean;
   getGreeting: () => { time: string; isFirstVisit: boolean };
   getLastActivity: () => { mode: PlayMode; gameType: GameType } | null;
+  touchActivity: () => void;
 }
 
 const getTimeBasedGreeting = (): string => {
@@ -41,6 +43,7 @@ export const useSessionStore = create<SessionState>()(
   persist(
     (set, get) => ({
       lastVisitDate: null,
+      lastActivityAt: null,
       visitCount: 0,
       lastGameType: null,
       lastMode: null,
@@ -51,6 +54,7 @@ export const useSessionStore = create<SessionState>()(
         const today = getTodayDateString();
         set((state) => ({
           lastVisitDate: today,
+          lastActivityAt: Date.now(),
           visitCount: state.lastVisitDate === today ? state.visitCount : state.visitCount + 1,
         }));
       },
@@ -81,6 +85,10 @@ export const useSessionStore = create<SessionState>()(
         const { lastMode, lastGameType } = get();
         if (!lastMode || !lastGameType) return null;
         return { mode: lastMode, gameType: lastGameType };
+      },
+
+      touchActivity: () => {
+        set({ lastActivityAt: Date.now() });
       },
     }),
     {

@@ -18,11 +18,8 @@ import { BrutalistButton } from "@/components/ui/neo/BrutalistButton";
 // Feature flag for new game world - DEPRECATED
 // const USE_GAME_WORLD = process.env.NEXT_PUBLIC_USE_GAME_WORLD === "true";
 
-// Lazy load heavy components
-const Lobby = dynamic(() => import("@/components/Lobby").then(mod => ({ default: mod.Lobby })), {
-  loading: () => <div className="p-8 font-mono text-center">LOADING MODULE...</div>,
-  ssr: false
-});
+import { TournamentPage } from "@/components/TournamentPage";
+import { GuidedLobby } from "@/components/GuidedLobby";
 
 const GameRoom = dynamic(() => import("@/components/GameRoom").then(mod => ({ default: mod.GameRoom })), {
   loading: () => <div className="p-8 font-mono text-center">LOADING MODULE...</div>,
@@ -44,28 +41,14 @@ const ChessLobby = dynamic(() => import("@/components/ChessLobby").then(mod => (
   ssr: false
 });
 
-const TournamentLobby = dynamic(() => import("@/components/TournamentLobby").then(mod => ({ default: mod.TournamentLobby })), {
-  loading: () => <div className="p-8 font-mono text-center">LOADING MODULE...</div>,
-  ssr: false
-});
-
-const TournamentDetails = dynamic(() => import("@/components/TournamentDetails").then(mod => ({ default: mod.TournamentDetails })), {
-  loading: () => <div className="p-8 font-mono text-center">LOADING MODULE...</div>,
-  ssr: false
-});
-
-import { PracticeSetupCard } from "@/components/PracticeSetupCard";
-import { ProductTour } from "@/components/ProductTour";
-import { GuidedLobby } from "@/components/GuidedLobby";
-import { useExistingSocket } from "@/lib/useSocket";
 import { disconnectSocket } from "@/lib/socket";
+import { useExistingSocket } from "@/lib/useSocket";
 import { usePrivyAuth } from "@/lib/usePrivyAuth";
 import { cn } from "@/lib/utils";
 import {
   AlertCircle,
   Gamepad2,
   Radio,
-  Sparkles,
   Trophy,
   User,
 } from "lucide-react";
@@ -110,10 +93,6 @@ export default function Home() {
   // Game type tabs for Play and Practice sections
   const [playGameTab, setPlayGameTab] = useState<"checkers" | "chess">("checkers");
   const [practiceGameTab, setPracticeGameTab] = useState<"checkers" | "chess">("checkers");
-
-  // Tournament state
-  const [selectedTournamentId, setSelectedTournamentId] = useState<string | null>(null);
-  const [selectedMatchId, setSelectedMatchId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!socket) return;
@@ -251,29 +230,14 @@ export default function Home() {
         )}
 
         {currentView === "tournaments" && (
-          <MacWindow title="Tournaments">
-            {!selectedTournamentId ? (
-              <TournamentLobby
-                onTournamentSelected={(tournamentId) => setSelectedTournamentId(tournamentId)}
-              />
-            ) : (
-              <TournamentDetails
-                tournamentId={selectedTournamentId}
-                onBack={() => setSelectedTournamentId(null)}
-                onMatchSelected={(matchId) => setSelectedMatchId(matchId)}
-              />
-            )}
-          </MacWindow>
+          <TournamentPage onTournamentCreated={() => {}} />
         )}
 
         {currentView === "live" && (
           <MacWindow title="Live">
             <LiveGamePage
                 onGameJoined={handleGameJoined}
-                onTournamentSelected={(tournamentId) => {
-                setSelectedTournamentId(tournamentId);
-                setCurrentView("tournaments");
-                }}
+                onTournamentSelected={() => setCurrentView("tournaments")}
             />
           </MacWindow>
         )}
@@ -298,7 +262,7 @@ export default function Home() {
       </main>
 
       {/* Product Tour */}
-      <ProductTour currentView={currentView} />
+      {/* <ProductTour currentView={currentView} /> */}
 
       {/* Mobile Bottom Navigation */}
       {!isGameScreen && (
