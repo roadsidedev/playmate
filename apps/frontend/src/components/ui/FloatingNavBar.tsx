@@ -81,8 +81,8 @@ function NavPill<T extends string>({
   layoutId,
 }: Omit<Props<T>, "isVisible"> & { layoutId: string }) {
   return (
-    <div className="rounded-full p-1 bg-white/20 backdrop-blur-2xl border-2 border-white shadow-[0_20px_50px_rgba(0,0,0,0.3)] transition-all duration-500 hover:shadow-[0_25px_60px_rgba(0,0,0,0.4)] max-w-2xl mx-auto sm:w-auto">
-      <div className="flex items-center gap-0 sm:gap-2 md:gap-4 rounded-full bg-black/60 px-3 py-2 md:px-4 md:py-3 justify-between sm:justify-start w-full sm:w-auto">
+    <div className="rounded-full p-1 bg-white/20 backdrop-blur-2xl border-2 border-white shadow-[0_20px_50px_rgba(0,0,0,0.3)] transition-all duration-500 hover:shadow-[0_25px_60px_rgba(0,0,0,0.4)] max-w-2xl mx-auto sm:max-w-3xl md:max-w-4xl lg:max-w-5xl">
+      <div className="flex items-center gap-0 sm:gap-0 md:gap-0 rounded-full bg-black/60 px-3 py-2 md:px-4 md:py-3 justify-between w-full">
         {items.map(({ value, label, icon: Icon }) => {
           const isActive = activeItem === value;
           return (
