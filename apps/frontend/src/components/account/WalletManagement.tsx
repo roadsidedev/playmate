@@ -87,9 +87,9 @@ export function WalletManagement() {
     const [activeAction, setActiveAction] = useState<"deposit" | "withdraw" | null>(null);
 
     return (
-        <div className="border border-neo-black/10 bg-neo-white/20 backdrop-blur-sm rounded-2xl shadow-soft font-sans overflow-hidden">
+        <div className="font-sans">
             {/* Balance Card */}
-            <div className="p-4 border-b border-neo-black/5">
+            <div className="pb-4">
                 <div className="flex flex-col gap-3">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2.5">
@@ -148,7 +148,7 @@ export function WalletManagement() {
 
             {/* Action Sections */}
             {activeAction === "deposit" && (
-                <div className="p-4 bg-neo-platinum/10 border-b border-neo-black/5">
+                <div className="pb-4">
                     <h4 className="font-mono text-[10px] font-black uppercase text-neo-black mb-2 flex items-center gap-2">
                         <ArrowDownLeft className="w-3 h-3 text-[var(--success)]" /> Deposit funds
                     </h4>
@@ -170,7 +170,7 @@ export function WalletManagement() {
             )}
 
             {activeAction === "withdraw" && (
-                <div className="p-4 bg-neo-platinum/10 border-b border-neo-black/5">
+                <div className="pb-4">
                     <h4 className="font-mono text-[10px] font-black uppercase text-neo-black mb-3 flex items-center gap-2">
                         <ArrowUpRight className="w-3 h-3 text-[var(--warning)]" /> Withdraw funds
                     </h4>
@@ -216,7 +216,7 @@ export function WalletManagement() {
 
             {/* Privy Social Login Export Options */}
             {isSocialLogin && (
-                <div className="p-6 bg-amber-50/50">
+                <div className="pb-4">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
                             <Key className="w-4 h-4 text-amber-600" />

@@ -92,7 +92,7 @@ export function PlayHistory() {
         return (
             <div
                 key={game.id}
-                className="flex items-center justify-between py-2.5 px-3 bg-neo-white/30 hover:bg-neo-platinum/20 transition-colors"
+                className="flex items-center justify-between py-2.5 px-1 hover:bg-neo-white/20 transition-colors rounded-xl"
             >
                 <div className="flex items-center gap-3">
                     <div className={cn(
@@ -145,7 +145,7 @@ export function PlayHistory() {
         return (
             <div
                 key={tx.id}
-                className="flex items-center justify-between py-2.5 px-3 bg-neo-white/30 hover:bg-neo-platinum/20 transition-colors"
+                className="flex items-center justify-between py-2.5 px-1 hover:bg-neo-white/20 transition-colors rounded-xl"
             >
                 <div className="flex items-center gap-3">
                     <div className={cn(
@@ -212,7 +212,7 @@ export function PlayHistory() {
     const isLoading = isLoadingGames || isLoadingTransactions;
 
     return (
-        <div className="border border-neo-black/10 bg-neo-white/30 backdrop-blur-sm rounded-[1.5rem] shadow-soft overflow-hidden">
+        <div className="overflow-hidden">
             <div className="divide-y divide-neo-black/5">
                 {isLoading ? (
                     <div className="flex items-center justify-center py-10">

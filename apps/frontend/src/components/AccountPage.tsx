@@ -2,21 +2,19 @@
 
 import { useState } from "react";
 import { useAccount } from "wagmi";
+import { usePrivy } from "@privy-io/react-auth";
 import { useUserProfile, AvatarDisplay } from "@/lib/useUserProfile";
 import { PerformanceStats } from "./account/PerformanceStats";
 import { PlayHistory } from "./account/PlayHistory";
 import { WalletManagement } from "./account/WalletManagement";
-import { Settings } from "./account/Settings";
-import {
-    History,
-    Copy,
-    Check,
-} from "lucide-react";
+import { Copy, Check, LogOut } from "lucide-react";
 
 export function AccountPage() {
-    const { address, isConnected } = useAccount();
+    const { address } = useAccount();
     const { displayName, avatarUrl, loginMethod } = useUserProfile();
+    const { logout, authenticated } = usePrivy();
     const [copied, setCopied] = useState(false);
+    const [isLoggingOut, setIsLoggingOut] = useState(false);
 
     const truncatedAddress = address
         ? `${address.slice(0, 6)}...${address.slice(-4)}`
@@ -33,13 +31,22 @@ export function AccountPage() {
         }
     };
 
+    const handleLogout = async () => {
+        try {
+            setIsLoggingOut(true);
+            await logout();
+            window.location.reload();
+        } catch (error) {
+            console.error("Logout failed:", error);
+        } finally {
+            setIsLoggingOut(false);
+        }
+    };
+
     return (
-        <div className="mx-auto w-full max-w-4xl px-4 space-y-4 pb-32">
+        <div className="w-full pb-32">
             {/* Profile Header */}
-            <section
-                aria-labelledby="profile-heading"
-                className="bg-neo-white/40 p-4 rounded-[1.5rem] shadow-soft border border-neo-black-solid/5 backdrop-blur-sm"
-            >
+            <div className="px-4 pt-6 pb-5">
                 <div className="flex items-center gap-4">
                     <AvatarDisplay
                         src={avatarUrl}
@@ -48,13 +55,10 @@ export function AccountPage() {
                         className="rounded-2xl flex-shrink-0 shadow-sm ring-2 ring-white"
                     />
                     <div className="flex-1 min-w-0">
-                        <h1
-                            id="profile-heading"
-                            className="text-xl font-black tracking-tight text-neo-black-solid truncate"
-                        >
+                        <h1 className="text-xl font-black tracking-tight text-neo-black-solid truncate">
                             {displayName || "Player"}
                         </h1>
-                        <div className="flex flex-col gap-0.5">
+                        <div className="flex flex-col gap-0.5 mt-0.5">
                             {address && (
                                 <button
                                     onClick={handleCopyAddress}
@@ -77,60 +81,47 @@ export function AccountPage() {
                         </div>
                     </div>
                 </div>
-            </section>
+            </div>
 
             {/* Performance Stats */}
-            <section
-                aria-labelledby="stats-heading"
-                className="bg-neo-white/40 p-4 rounded-[1.5rem] shadow-soft border border-neo-black-solid/5"
-            >
-                <h2
-                    id="stats-heading"
-                    className="text-[10px] font-bold uppercase tracking-wider text-neo-black/50 mb-3"
-                >
+            <div className="px-4 pb-6">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-neo-black/40 mb-3">
                     Your Performance
-                </h2>
+                </p>
                 <PerformanceStats />
-            </section>
+            </div>
 
             {/* Wallet */}
-            <section
-                aria-labelledby="wallet-heading"
-                className="bg-neo-white/40 p-4 rounded-[1.5rem] shadow-soft border border-neo-black-solid/5"
-            >
-                <h2
-                    id="wallet-heading"
-                    className="text-[10px] font-bold uppercase tracking-wider text-neo-black/50 mb-3"
-                >
+            <div className="px-4 pb-6">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-neo-black/40 mb-3">
                     Wallet
-                </h2>
+                </p>
                 <WalletManagement />
-            </section>
+            </div>
 
             {/* Play History */}
-            <section aria-labelledby="history-heading" className="space-y-2">
-                <h2
-                    id="history-heading"
-                    className="text-[10px] font-bold uppercase tracking-wider text-neo-black/50 px-1"
-                >
+            <div className="px-4 pb-6">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-neo-black/40 mb-3">
                     Play History
-                </h2>
+                </p>
                 <PlayHistory />
-            </section>
+            </div>
 
-            {/* Settings */}
-            <section
-                aria-labelledby="settings-heading"
-                className="bg-neo-white/40 p-4 rounded-[1.5rem] shadow-soft border border-neo-black-solid/5"
-            >
-                <h2
-                    id="settings-heading"
-                    className="text-[10px] font-bold uppercase tracking-wider text-neo-black/50 mb-3"
-                >
-                    Settings
-                </h2>
-                <Settings />
-            </section>
+            {/* Logout */}
+            {authenticated && (
+                <div className="px-4 pb-6">
+                    <button
+                        className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[var(--error)]/5 hover:bg-[var(--error)]/10 text-[var(--error)] transition-all border border-[var(--error)]/10 disabled:opacity-50"
+                        onClick={handleLogout}
+                        disabled={isLoggingOut}
+                    >
+                        <LogOut className="w-3.5 h-3.5" />
+                        <span className="font-mono text-[10px] font-black uppercase tracking-widest">
+                            {isLoggingOut ? "Exiting..." : "Log out"}
+                        </span>
+                    </button>
+                </div>
+            )}
         </div>
     );
 }
