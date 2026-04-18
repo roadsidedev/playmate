@@ -114,6 +114,12 @@ async function makeAIMove(io: Server, gameId: string) {
       const isChess = getGameTypeFromRule(game.rule_type as RuleType) === GameType.CHESS;
       let aiMove: Move | ChessMove | null = null;
 
+      // Yield to the event loop so Socket.IO can flush the player's move_made
+      // broadcast and send any pending ping/pong before we enter the synchronous
+      // minimax search. Without this, every AI turn back-to-back blocks the loop
+      // and long practice games eventually trip the client ping timeout.
+      await new Promise<void>(resolve => setImmediate(resolve));
+
       if (isChess) {
         // Pass isFreePlay so chess AI uses the shorter time budget (200 ms vs 800 ms)
         aiMove = chessAIService.getAIMove(engine as ChessEngine, game.board_state as ChessBoardState, "black" as PlayerColor, aiDifficulty, isFreePlay);

@@ -131,6 +131,7 @@ export class AIService {
     const MAX_DEPTH = AI_MAX_DEPTH;
     const TIME_LIMIT_MS = timeLimitMs;
     const startTime = Date.now();
+    const deadline = startTime + TIME_LIMIT_MS;
 
     let bestMove = moves[0];
 
@@ -140,7 +141,7 @@ export class AIService {
     // Iterative Deepening - Start at depth 1 and increase
     for (let currentDepth = 1; currentDepth <= MAX_DEPTH; currentDepth++) {
       // Check time limit (except for depth 1 which is mandatory)
-      if (currentDepth > 1 && Date.now() - startTime > TIME_LIMIT_MS) {
+      if (currentDepth > 1 && Date.now() > deadline) {
         logger.debug(`AI time limit reached at depth ${currentDepth - 1}`);
         break;
       }
@@ -159,6 +160,11 @@ export class AIService {
       const orderedMoves = this.orderMoves(moves, bestMove);
 
       for (const move of orderedMoves) {
+        // Hard time-budget check at every top-level branch — prevents a single
+        // deep branch late in the game from blocking the event loop long enough
+        // to starve Socket.IO heartbeats.
+        if (currentDepth > 1 && Date.now() > deadline) break;
+
         const newBoard = engine.applyMove(board, move, aiColor);
         if (!newBoard) continue;
 
@@ -171,7 +177,8 @@ export class AIService {
           alpha,
           beta,
           transpositionTable,
-          MAX_TT_SIZE
+          MAX_TT_SIZE,
+          deadline
         );
 
         if (score > currentBestScore) {
@@ -245,8 +252,16 @@ export class AIService {
     alpha: number,
     beta: number,
     tt: Map<string, { score: number; depth: number; flag: 'exact' | 'lower' | 'upper'; bestMove?: Move }>,
-    maxTTSize: number
+    maxTTSize: number,
+    deadline: number
   ): number {
+    // Hard time budget: fail-soft with a static evaluation when exceeded.
+    // Prevents a single deep branch from overshooting the top-level budget
+    // and starving Socket.IO heartbeats.
+    if (Date.now() > deadline) {
+      return this.evaluatePosition(board, aiColor);
+    }
+
     const originalAlpha = alpha;
     const currentColor = isMaximizing
       ? aiColor
@@ -286,6 +301,7 @@ export class AIService {
     if (isMaximizing) {
       let maxScore = -Infinity;
       for (const move of orderedMoves) {
+        if (Date.now() > deadline) break;
         const newBoard = engine.applyMove(board, move, currentColor);
         if (!newBoard) continue;
 
@@ -298,7 +314,8 @@ export class AIService {
           alpha,
           beta,
           tt,
-          maxTTSize
+          maxTTSize,
+          deadline
         );
 
         if (score > maxScore) {
@@ -309,10 +326,11 @@ export class AIService {
 
         if (beta <= alpha) break; // Alpha-beta pruning
       }
-      resultScore = maxScore;
+      resultScore = maxScore === -Infinity ? this.evaluatePosition(board, aiColor) : maxScore;
     } else {
       let minScore = Infinity;
       for (const move of orderedMoves) {
+        if (Date.now() > deadline) break;
         const newBoard = engine.applyMove(board, move, currentColor);
         if (!newBoard) continue;
 
@@ -325,7 +343,8 @@ export class AIService {
           alpha,
           beta,
           tt,
-          maxTTSize
+          maxTTSize,
+          deadline
         );
 
         if (score < minScore) {
@@ -336,7 +355,7 @@ export class AIService {
 
         if (beta <= alpha) break; // Alpha-beta pruning
       }
-      resultScore = minScore;
+      resultScore = minScore === Infinity ? this.evaluatePosition(board, aiColor) : minScore;
     }
 
     // MEMORY OPTIMIZATION: Only cache if we haven't exceeded size limit
@@ -566,21 +585,16 @@ export class ChessAIService {
 
       return move;
     } finally {
-      // MEMORY OPTIMIZATION: Force garbage collection after AI calculation
-      if (global.gc) {
-        const beforeGC = process.memoryUsage().heapUsed;
-        global.gc();
-        const afterGC = process.memoryUsage().heapUsed;
-        const freed = (beforeGC - afterGC) / 1024 / 1024;
-
-        const duration = Date.now() - startTime;
-        const memUsed = (process.memoryUsage().heapUsed - startMemory) / 1024 / 1024;
-
-        if (freed > 5 || duration > 1000) {
-          chessLogger.debug(
-            `Chess AI move (${difficulty}) completed in ${duration}ms, freed ${freed.toFixed(1)}MB via GC, used ${memUsed.toFixed(1)}MB`
-          );
-        }
+      const duration = Date.now() - startTime;
+      if (duration > 500) {
+        chessLogger.debug(`Chess AI move (${difficulty}) completed in ${duration}ms`);
+      }
+      // Schedule GC off the hot path and only when the heap is actually elevated.
+      // A synchronous full-GC here used to stall the event loop for 100–500ms after
+      // every AI move, which blocked Socket.IO heartbeats and caused ping-timeout
+      // disconnects in long practice games.
+      if (global.gc && process.memoryUsage().heapUsed > 200 * 1024 * 1024) {
+        setImmediate(() => global.gc!());
       }
     }
   }
@@ -616,6 +630,9 @@ export class ChessAIService {
     const depth = 2;
     let bestMove = moves[0];
     let bestScore = -Infinity;
+    // Medium difficulty gets a fixed short budget — prevents event-loop stalls on
+    // positions where depth-2 still has a lot of branching.
+    const deadline = Date.now() + AI_TIME_LIMIT_FREE_PLAY_MS;
 
     // MEMORY OPTIMIZATION: Small transposition table for medium difficulty
     const tt = new Map<string, { score: number; depth: number }>();
@@ -625,6 +642,7 @@ export class ChessAIService {
     const orderedMoves = this.orderMoves(moves);
 
     for (const move of orderedMoves) {
+      if (Date.now() > deadline) break;
       const newBoard = engine.applyMoveToBoard(board, move);
       const score = this.minimax(
         engine,
@@ -635,7 +653,8 @@ export class ChessAIService {
         -Infinity,
         Infinity,
         tt,
-        MAX_TT_SIZE
+        MAX_TT_SIZE,
+        deadline
       );
 
       if (score > bestScore) {
@@ -663,6 +682,7 @@ export class ChessAIService {
   ): ChessMove {
     const depth = 3; // Maintained depth 3 for AI strength
     const startTime = Date.now();
+    const deadline = startTime + timeLimitMs;
     let bestMove = moves[0];
     let bestScore = -Infinity;
     let alpha = -Infinity;
@@ -677,7 +697,7 @@ export class ChessAIService {
 
     for (const move of orderedMoves) {
       // Bail out early if we've used our time budget (keeps free-play snappy)
-      if (Date.now() - startTime > timeLimitMs) break;
+      if (Date.now() > deadline) break;
 
       const newBoard = engine.applyMoveToBoard(board, move);
       const score = this.minimax(
@@ -689,7 +709,8 @@ export class ChessAIService {
         alpha,
         beta,
         tt,
-        MAX_TT_SIZE
+        MAX_TT_SIZE,
+        deadline
       );
 
       if (score > bestScore) {
@@ -751,8 +772,16 @@ export class ChessAIService {
     alpha: number,
     beta: number,
     tt: Map<string, { score: number; depth: number }>,
-    maxTTSize: number
+    maxTTSize: number,
+    deadline: number
   ): number {
+    // Hard time budget: bail with static evaluation if exceeded. Without this a single
+    // deep branch can run many multiples of the top-level budget and block the event
+    // loop long enough to trip Socket.IO's ping timeout.
+    if (Date.now() > deadline) {
+      return this.evaluatePosition(engine, board, aiColor);
+    }
+
     // Check transposition table
     const signature = this.getBoardSignature(board, aiColor);
     const ttEntry = tt.get(signature);
@@ -792,6 +821,7 @@ export class ChessAIService {
     if (isMaximizing) {
       let maxScore = -Infinity;
       for (const move of orderedMoves) {
+        if (Date.now() > deadline) break;
         const newBoard = engine.applyMoveToBoard(board, move);
         const score = this.minimax(
           engine,
@@ -802,7 +832,8 @@ export class ChessAIService {
           alpha,
           beta,
           tt,
-          maxTTSize
+          maxTTSize,
+          deadline
         );
 
         maxScore = Math.max(maxScore, score);
@@ -810,10 +841,11 @@ export class ChessAIService {
 
         if (beta <= alpha) break; // Alpha-beta pruning
       }
-      resultScore = maxScore;
+      resultScore = maxScore === -Infinity ? this.evaluatePosition(engine, board, aiColor) : maxScore;
     } else {
       let minScore = Infinity;
       for (const move of orderedMoves) {
+        if (Date.now() > deadline) break;
         const newBoard = engine.applyMoveToBoard(board, move);
         const score = this.minimax(
           engine,
@@ -824,7 +856,8 @@ export class ChessAIService {
           alpha,
           beta,
           tt,
-          maxTTSize
+          maxTTSize,
+          deadline
         );
 
         minScore = Math.min(minScore, score);
@@ -832,7 +865,7 @@ export class ChessAIService {
 
         if (beta <= alpha) break; // Alpha-beta pruning
       }
-      resultScore = minScore;
+      resultScore = minScore === Infinity ? this.evaluatePosition(engine, board, aiColor) : minScore;
     }
 
     // MEMORY OPTIMIZATION: Only cache if we haven't exceeded size limit
