@@ -71,7 +71,7 @@ export function useGameSocket(gameId: string) {
   // Stores activeCapturePosition before optimistic update for rollback
   const preMoveCapturePositionRef = useRef<Position | null>(null);
 
-  const applyGameSnapshot = useCallback((snapshot: GameWithPlayers) => {
+  const applyGameSnapshot = useCallback((snapshot: GameWithPlayers, options?: { authoritative?: boolean }) => {
     setGame((prev) => {
       const merged: GameWithPlayers = {
         ...(prev ?? {}),
@@ -90,12 +90,16 @@ export function useGameSocket(gameId: string) {
     // authoritative. Don't overwrite with a potentially-stale snapshot — this prevents
     // reversion caused by socket reconnect game_started, HTTP fetch races, or the brief
     // window during free-play replay before the new GameRoom mounts.
+    //
+    // Exception: `authoritative` callers (explicit join_game reconnect) always win. After
+    // a ping-timeout reconnect the client has likely missed the AI's move_made, so the
+    // server snapshot is newer even though the client's moveSequence is > 0.
     setMoveState(prev => ({
       boardState: snapshot.board_state
-        ? (prev.moveSequence === 0 ? (snapshot.board_state as BoardState) : prev.boardState)
+        ? (prev.moveSequence === 0 || options?.authoritative ? (snapshot.board_state as BoardState) : prev.boardState)
         : prev.boardState,
       currentTurn: snapshot.current_turn
-        ? (prev.moveSequence === 0 ? (snapshot.current_turn as PlayerColor) : prev.currentTurn)
+        ? (prev.moveSequence === 0 || options?.authoritative ? (snapshot.current_turn as PlayerColor) : prev.currentTurn)
         : prev.currentTurn,
       lastMove: prev.lastMove,
       moveSequence: prev.moveSequence,
@@ -153,7 +157,10 @@ export function useGameSocket(gameId: string) {
     }
 
     const handlers = {
-      game_joined: (incoming: Game) => applyGameSnapshot(incoming as GameWithPlayers),
+      // Reconnect/explicit-join always trusts the server snapshot — otherwise a
+      // client that missed a move_made during a ping-timeout disconnect stays
+      // stuck on its pre-disconnect state and the game appears to freeze.
+      game_joined: (incoming: Game) => applyGameSnapshot(incoming as GameWithPlayers, { authoritative: true }),
       game_matched: (incoming: Game) => applyGameSnapshot(incoming as GameWithPlayers),
       game_started: (incoming: Game) => {
         applyGameSnapshot(incoming as GameWithPlayers);
