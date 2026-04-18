@@ -87,47 +87,47 @@ export function WalletManagement() {
     const [activeAction, setActiveAction] = useState<"deposit" | "withdraw" | null>(null);
 
     return (
-        <div className="border border-neo-black/20 bg-neo-white rounded-lg shadow-sm font-sans">
+        <div className="border border-neo-black/10 bg-neo-white/20 backdrop-blur-sm rounded-2xl shadow-soft font-sans overflow-hidden">
             {/* Balance Card */}
-            <div className="p-6 border-b border-neo-black/10">
-                <div className="flex flex-col gap-4">
+            <div className="p-4 border-b border-neo-black/5">
+                <div className="flex flex-col gap-3">
                     <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded bg-blue-500/10 flex items-center justify-center">
-                                <Wallet className="w-5 h-5 text-blue-600" />
+                        <div className="flex items-center gap-2.5">
+                            <div className="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center">
+                                <Wallet className="w-4 h-4 text-blue-600" />
                             </div>
                             <div>
-                                <p className="font-mono text-[10px] uppercase tracking-wider text-neo-black/50">Available Balance</p>
-                                <div className="flex items-center gap-2">
-                                    <p className="font-mono text-2xl font-bold text-neo-black">
+                                <p className="font-mono text-[9px] uppercase font-black tracking-widest text-neo-black/30">Balance</p>
+                                <div className="flex items-center gap-1.5">
+                                    <p className="font-mono text-xl font-black text-neo-black">
                                         {isLoadingBalance ? (
-                                            <Loader2 className="w-5 h-5 animate-spin text-neo-black/40 mt-1" />
+                                            <Loader2 className="w-4 h-4 animate-spin text-neo-black/20 mt-1" />
                                         ) : (
                                             `$${balanceUSDC.toFixed(2)}`
                                         )}
                                     </p>
-                                    <button onClick={fetchBalance} className="text-neo-black/40 hover:text-neo-black">
-                                        <RefreshCw className={cn("w-3 h-3", isLoadingBalance && "animate-spin")} />
+                                    <button onClick={fetchBalance} className="text-neo-black/30 hover:text-neo-black transition-colors">
+                                        <RefreshCw className={cn("w-2.5 h-2.5", isLoadingBalance && "animate-spin")} />
                                     </button>
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <div className="flex items-center justify-between px-3 py-2 bg-neo-platinum/50 rounded-md">
-                        <p className="font-mono text-xs text-neo-black/60 truncate mr-2">
+                    <div className="flex items-center justify-between px-2.5 py-1.5 bg-neo-platinum/30 rounded-lg">
+                        <p className="font-mono text-[10px] text-neo-black/40 truncate mr-2">
                             {address || "Not connected"}
                         </p>
-                        <button onClick={handleCopyAddress} className="text-neo-black/60 hover:text-neo-black shrink-0 flex items-center gap-1">
-                            {copied ? <span className="font-mono text-[10px]">COPIED</span> : <Copy className="w-3.5 h-3.5" />}
+                        <button onClick={handleCopyAddress} className="text-neo-black/40 hover:text-neo-black shrink-0 flex items-center gap-1">
+                            {copied ? <span className="font-mono text-[8px] font-black">COPIED</span> : <Copy className="w-3 h-3" />}
                         </button>
                     </div>
 
-                    <div className="flex gap-2 mt-2">
+                    <div className="flex gap-2">
                         <button 
                             className={cn(
-                                "flex-1 py-2 rounded text-xs font-mono font-bold transition-colors border",
-                                activeAction === "deposit" ? "bg-neo-black text-white border-neo-black" : "bg-neo-white text-neo-black border-neo-black/20 hover:bg-neo-platinum"
+                                "flex-1 py-1.5 rounded-lg text-[10px] font-mono font-black transition-all border",
+                                activeAction === "deposit" ? "bg-neo-black text-white border-neo-black" : "bg-neo-white/50 text-neo-black border-neo-black/5 hover:bg-neo-platinum/50"
                             )}
                             onClick={() => setActiveAction(prev => prev === "deposit" ? null : "deposit")}
                         >
@@ -135,8 +135,8 @@ export function WalletManagement() {
                         </button>
                         <button 
                             className={cn(
-                                "flex-1 py-2 rounded text-xs font-mono font-bold transition-colors border",
-                                activeAction === "withdraw" ? "bg-neo-black text-white border-neo-black" : "bg-neo-white text-neo-black border-neo-black/20 hover:bg-neo-platinum"
+                                "flex-1 py-1.5 rounded-lg text-[10px] font-mono font-black transition-all border",
+                                activeAction === "withdraw" ? "bg-neo-black text-white border-neo-black" : "bg-neo-white/50 text-neo-black border-neo-black/5 hover:bg-neo-platinum/50"
                             )}
                             onClick={() => setActiveAction(prev => prev === "withdraw" ? null : "withdraw")}
                         >
@@ -148,45 +148,45 @@ export function WalletManagement() {
 
             {/* Action Sections */}
             {activeAction === "deposit" && (
-                <div className="p-6 bg-neo-platinum/20 border-b border-neo-black/10">
-                    <h4 className="font-mono text-sm font-bold uppercase text-neo-black mb-4 flex items-center gap-2">
-                        <ArrowDownLeft className="w-4 h-4 text-[var(--success)]" /> Deposit funds
+                <div className="p-4 bg-neo-platinum/10 border-b border-neo-black/5">
+                    <h4 className="font-mono text-[10px] font-black uppercase text-neo-black mb-2 flex items-center gap-2">
+                        <ArrowDownLeft className="w-3 h-3 text-[var(--success)]" /> Deposit funds
                     </h4>
-                    <p className="text-sm text-neo-black/70 mb-4">
-                        Send USDC on the <b>Base network</b> to your wallet address below:
+                    <p className="text-[11px] text-neo-black/60 mb-3 leading-relaxed">
+                        Send USDC on <b>Base</b> to your address:
                     </p>
-                    <div className="flex items-center justify-between px-3 py-2 bg-neo-white border border-neo-black/20 rounded mb-4">
-                        <p className="font-mono text-xs text-neo-black truncate">
+                    <div className="flex items-center justify-between px-2.5 py-1.5 bg-neo-white/50 border border-neo-black/5 rounded-lg mb-3">
+                        <p className="font-mono text-[10px] text-neo-black truncate">
                             {address}
                         </p>
                     </div>
                     <button 
-                        className="w-full py-2.5 rounded bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 font-mono text-xs font-bold transition-colors flex items-center justify-center gap-2"
+                        className="w-full py-2 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 font-mono text-[10px] font-black transition-all flex items-center justify-center gap-2"
                         onClick={() => window.open("https://bridge.base.org", "_blank")}
                     >
-                        BRIDGE FROM ETHEREUM <ExternalLink className="w-3.5 h-3.5" />
+                        BRIDGE FROM ETHEREUM <ExternalLink className="w-3 h-3" />
                     </button>
                 </div>
             )}
 
             {activeAction === "withdraw" && (
-                <div className="p-6 bg-neo-platinum/20 border-b border-neo-black/10">
-                    <h4 className="font-mono text-sm font-bold uppercase text-neo-black mb-4 flex items-center gap-2">
-                        <ArrowUpRight className="w-4 h-4 text-[var(--warning)]" /> Withdraw funds
+                <div className="p-4 bg-neo-platinum/10 border-b border-neo-black/5">
+                    <h4 className="font-mono text-[10px] font-black uppercase text-neo-black mb-3 flex items-center gap-2">
+                        <ArrowUpRight className="w-3 h-3 text-[var(--warning)]" /> Withdraw funds
                     </h4>
-                    <div className="space-y-4">
+                    <div className="space-y-3">
                         <div>
-                            <label className="font-mono text-[10px] uppercase font-bold text-neo-black/60 mb-1 block">Amount (USDC)</label>
+                            <label className="font-mono text-[8px] uppercase font-black text-neo-black/30 mb-1 block">Amount (USDC)</label>
                             <div className="relative">
                                 <input
                                     type="number"
                                     value={withdrawAmount}
                                     onChange={(e) => setWithdrawAmount(e.target.value)}
                                     placeholder="0.00"
-                                    className="w-full px-3 py-2 bg-neo-white border border-neo-black/20 rounded font-mono text-sm"
+                                    className="w-full px-2.5 py-1.5 bg-neo-white/50 border border-neo-black/5 rounded-lg font-mono text-xs focus:ring-1 focus:ring-neo-black/10 outline-none"
                                 />
                                 <button
-                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold font-mono text-neo-black/50 hover:text-neo-black"
+                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[9px] font-black font-mono text-neo-black/30 hover:text-neo-black"
                                     onClick={() => setWithdrawAmount(balanceUSDC.toString())}
                                 >
                                     MAX
@@ -194,17 +194,17 @@ export function WalletManagement() {
                             </div>
                         </div>
                         <div>
-                            <label className="font-mono text-[10px] uppercase font-bold text-neo-black/60 mb-1 block">Destination Address</label>
+                            <label className="font-mono text-[8px] uppercase font-black text-neo-black/30 mb-1 block">To Address</label>
                             <input
                                 type="text"
                                 value={withdrawAddress}
                                 onChange={(e) => setWithdrawAddress(e.target.value)}
                                 placeholder="0x..."
-                                className="w-full px-3 py-2 bg-neo-white border border-neo-black/20 rounded font-mono text-sm"
+                                className="w-full px-2.5 py-1.5 bg-neo-white/50 border border-neo-black/5 rounded-lg font-mono text-xs focus:ring-1 focus:ring-neo-black/10 outline-none"
                             />
                         </div>
                         <button
-                            className="w-full py-2.5 rounded bg-neo-black hover:bg-neo-black/90 text-white font-mono text-xs font-bold transition-colors disabled:opacity-50"
+                            className="w-full py-2 rounded-lg bg-neo-black hover:opacity-90 text-white font-mono text-[10px] font-black transition-all disabled:opacity-30"
                             disabled={!withdrawAmount || !withdrawAddress || Number(withdrawAmount) > balanceUSDC}
                             onClick={handleWithdraw}
                         >

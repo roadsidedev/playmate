@@ -100,60 +100,60 @@ export function PerformanceStats() {
     }
 
     return (
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-3 font-mono">
+        <div className="flex overflow-x-auto gap-3 pb-2 no-scrollbar snap-x snap-mandatory font-mono">
             {/* Wins */}
-            <div className="border border-neo-black/20 bg-neo-white rounded-lg p-4 shadow-sm transition-all hover:shadow hover:-translate-y-0.5">
-                <div className="flex items-center justify-between">
-                    <div className="space-y-1">
-                        <p className="text-[10px] uppercase tracking-wider text-neo-black/50">
+            <div className="min-w-[130px] flex-shrink-0 snap-start border border-neo-black/10 bg-neo-white/50 rounded-xl p-3 shadow-sm transition-all backdrop-blur-sm">
+                <div className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between">
+                        <p className="text-[9px] uppercase font-bold tracking-wider text-neo-black/40">
                             Wins
                         </p>
-                        <p className="text-xl font-bold font-mono tabular-nums text-neo-black">
-                            {stats.totalWins}
-                        </p>
+                        <div className="flex h-6 w-6 items-center justify-center rounded bg-[var(--success)]/10 text-[var(--success)]">
+                            <Trophy className="h-3 w-3" />
+                        </div>
                     </div>
-                    <div className="flex h-8 w-8 items-center justify-center rounded bg-[var(--success)]/10 text-[var(--success)]">
-                        <Trophy className="h-4 w-4" />
-                    </div>
+                    <p className="text-xl font-black font-mono tabular-nums text-neo-black">
+                        {stats.totalWins}
+                    </p>
                 </div>
             </div>
 
             {/* Losses */}
-            <div className="border border-neo-black/20 bg-neo-white rounded-lg p-4 shadow-sm transition-all hover:shadow hover:-translate-y-0.5">
-                <div className="flex items-center justify-between">
-                    <div className="space-y-1">
-                        <p className="text-[10px] uppercase tracking-wider text-neo-black/50">
+            <div className="min-w-[130px] flex-shrink-0 snap-start border border-neo-black/10 bg-neo-white/50 rounded-xl p-3 shadow-sm transition-all backdrop-blur-sm">
+                <div className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between">
+                        <p className="text-[9px] uppercase font-bold tracking-wider text-neo-black/40">
                             Losses
                         </p>
-                        <p className="text-xl font-bold font-mono tabular-nums text-neo-black">
-                            {stats.totalLosses}
-                        </p>
+                        <div className="flex h-6 w-6 items-center justify-center rounded bg-[var(--error)]/10 text-[var(--error)]">
+                            <Target className="h-3 w-3" />
+                        </div>
                     </div>
-                    <div className="flex h-8 w-8 items-center justify-center rounded bg-[var(--error)]/10 text-[var(--error)]">
-                        <Target className="h-4 w-4" />
-                    </div>
+                    <p className="text-xl font-black font-mono tabular-nums text-neo-black">
+                        {stats.totalLosses}
+                    </p>
                 </div>
             </div>
 
             {/* Win Rate */}
-            <div className="border border-neo-black/20 bg-neo-white rounded-lg p-4 shadow-sm transition-all hover:shadow hover:-translate-y-0.5">
-                <div className="flex items-center justify-between">
-                    <div className="space-y-1">
-                        <p className="text-[10px] uppercase tracking-wider text-neo-black/50">
+            <div className="min-w-[150px] flex-shrink-0 snap-start border border-neo-black/10 bg-neo-white/50 rounded-xl p-3 shadow-sm transition-all backdrop-blur-sm">
+                <div className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between">
+                        <p className="text-[9px] uppercase font-bold tracking-wider text-neo-black/40">
                             Win Rate
                         </p>
-                        <p className="text-xl font-bold font-mono tabular-nums text-neo-black">
+                        <div className="flex h-6 w-6 items-center justify-center rounded bg-[var(--info)]/10 text-[var(--info)]">
+                            <TrendingUp className="h-3 w-3" />
+                        </div>
+                    </div>
+                    <div className="flex items-baseline gap-2">
+                        <p className="text-xl font-black font-mono tabular-nums text-neo-black">
                             {winRate}%
                         </p>
                     </div>
-                    <div className="flex h-8 w-8 items-center justify-center rounded bg-[var(--info)]/10 text-[var(--info)]">
-                        <TrendingUp className="h-4 w-4" />
-                    </div>
-                </div>
-                <div className="mt-3">
-                    <div className="h-1.5 w-full bg-neo-platinum rounded-full overflow-hidden">
+                    <div className="w-full bg-neo-platinum/50 rounded-full h-1 overflow-hidden">
                         <div
-                            className="h-full bg-[var(--info)] rounded-full"
+                            className="h-full bg-[var(--info)] rounded-full transition-all duration-500"
                             style={{ width: `${winRate}%` }}
                         />
                     </div>
@@ -161,36 +161,36 @@ export function PerformanceStats() {
             </div>
 
             {/* Current Streak */}
-            <div className="border border-neo-black/20 bg-neo-white rounded-lg p-4 shadow-sm transition-all hover:shadow hover:-translate-y-0.5">
-                <div className="flex items-center justify-between">
-                    <div className="space-y-1">
-                        <p className="text-[10px] uppercase tracking-wider text-neo-black/50">
+            <div className="min-w-[130px] flex-shrink-0 snap-start border border-neo-black/10 bg-neo-white/50 rounded-xl p-3 shadow-sm transition-all backdrop-blur-sm">
+                <div className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between">
+                        <p className="text-[9px] uppercase font-bold tracking-wider text-neo-black/40">
                             Streak
                         </p>
-                        <p className="text-xl font-bold font-mono tabular-nums text-neo-black">
-                            {stats.currentStreak}
-                        </p>
+                        <div className="flex h-6 w-6 items-center justify-center rounded bg-[var(--warning)]/10 text-[var(--warning)]">
+                            <Flame className="h-3 w-3" />
+                        </div>
                     </div>
-                    <div className="flex h-8 w-8 items-center justify-center rounded bg-[var(--warning)]/10 text-[var(--warning)]">
-                        <Flame className="h-4 w-4" />
-                    </div>
+                    <p className="text-xl font-black font-mono tabular-nums text-neo-black">
+                        {stats.currentStreak}
+                    </p>
                 </div>
             </div>
 
             {/* Total Earnings */}
-            <div className="border border-neo-black/20 bg-neo-white rounded-lg p-4 shadow-sm transition-all hover:shadow hover:-translate-y-0.5 col-span-2 md:col-span-1">
-                <div className="flex items-center justify-between">
-                    <div className="space-y-1">
-                        <p className="text-[10px] uppercase tracking-wider text-neo-black/50">
-                            Total Earnings
+            <div className="min-w-[150px] flex-shrink-0 snap-start border border-neo-black/20 bg-neo-white/50 rounded-xl p-3 shadow-sm transition-all backdrop-blur-sm">
+                <div className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between">
+                        <p className="text-[9px] uppercase font-bold tracking-wider text-neo-black/40">
+                            Earnings
                         </p>
-                        <p className="text-xl font-bold font-mono tabular-nums text-[var(--brown-primary)]">
-                            ${(stats.totalEarned / 1_000_000).toFixed(2)}
-                        </p>
+                        <div className="flex h-6 w-6 items-center justify-center rounded bg-[var(--brown-primary)]/10 text-[var(--brown-primary)]">
+                            <DollarSign className="h-3 w-3" />
+                        </div>
                     </div>
-                    <div className="flex h-8 w-8 items-center justify-center rounded bg-[var(--brown-primary)]/10 text-[var(--brown-primary)]">
-                        <DollarSign className="h-4 w-4" />
-                    </div>
+                    <p className="text-xl font-black font-mono tabular-nums text-[var(--brown-primary)]">
+                        ${(stats.totalEarned / 1_000_000).toFixed(2)}
+                    </p>
                 </div>
             </div>
         </div>

@@ -22,7 +22,7 @@ export function GameWorld() {
   return (
     <>
       {/* World Layer - Contains the 3D transformed game world */}
-      <div className="world-layer fixed inset-0 z-0 overflow-hidden bg-neo-platinum">
+      <div className="world-layer fixed inset-0 z-0 overflow-hidden bg-transparent">
         <Viewport>
           <World>
             <div
@@ -82,7 +82,7 @@ export function GameWorld() {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="fixed inset-0 z-[9999999] bg-neo-platinum overflow-hidden"
+              className="fixed inset-0 z-[9999999] bg-transparent overflow-hidden"
             >
               <GameRoom
                 gameId={gameId}

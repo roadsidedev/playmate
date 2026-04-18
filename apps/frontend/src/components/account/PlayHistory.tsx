@@ -89,34 +89,33 @@ export function PlayHistory() {
             : game.player1_id;
         const stakeAmount = Number(game.stake) / 1_000_000;
 
-        return (
             <div
                 key={game.id}
-                className="flex items-center justify-between p-4 bg-neo-white hover:bg-neo-platinum/30 transition-colors"
+                className="flex items-center justify-between py-2.5 px-3 bg-neo-white/30 hover:bg-neo-platinum/20 transition-colors"
             >
                 <div className="flex items-center gap-3">
                     <div className={cn(
-                        "w-10 h-10 rounded flex items-center justify-center border border-neo-black/10",
-                        isDraw ? "bg-neo-platinum text-neo-black/60" : isWin ? "bg-[var(--success)]/10 text-[var(--success)]" : "bg-[var(--error)]/10 text-[var(--error)]"
+                        "w-8 h-8 rounded-lg flex items-center justify-center border border-neo-black/5",
+                        isDraw ? "bg-neo-platinum/50 text-neo-black/40" : isWin ? "bg-[var(--success)]/10 text-[var(--success)]" : "bg-[var(--error)]/10 text-[var(--error)]"
                     )}>
                         {isDraw ? (
-                            <div className="w-4 h-4 border-2 border-current rounded-sm" />
+                            <div className="w-3 h-3 border-2 border-current rounded-sm" />
                         ) : isWin ? (
-                            <Trophy className="w-5 h-5" />
+                            <Trophy className="w-4 h-4" />
                         ) : (
-                            <X className="w-5 h-5" />
+                            <X className="w-4 h-4" />
                         )}
                     </div>
                     <div>
-                        <p className="font-sans font-medium text-sm text-neo-black">
+                        <p className="font-sans font-bold text-xs text-neo-black">
                             vs {opponent ? `${opponent.slice(0, 6)}...` : "Unknown"}
                         </p>
-                        <div className="flex items-center gap-2 mt-0.5">
-                            <span className="font-mono text-xs text-neo-black/60 capitalize">
+                        <div className="flex items-center gap-1.5 mt-0.5">
+                            <span className="font-mono text-[9px] text-neo-black/40 uppercase font-black">
                                 {game.game_type || "Checkers"}
                             </span>
-                            <span className="text-[10px] text-neo-black/30">•</span>
-                            <span className="font-mono text-xs text-neo-black/60">
+                            <span className="text-[9px] text-neo-black/20">•</span>
+                            <span className="font-mono text-[9px] text-neo-black/40">
                                 {getTimeSince(game.created_at)}
                             </span>
                         </div>
@@ -125,12 +124,12 @@ export function PlayHistory() {
 
                 <div className="text-right">
                     <p className={cn(
-                        "font-mono font-bold",
-                        isDraw ? "text-neo-black/50" : isWin ? "text-[var(--success)]" : "text-[var(--error)]"
+                        "font-mono font-black text-xs",
+                        isDraw ? "text-neo-black/30" : isWin ? "text-[var(--success)]" : "text-[var(--error)]"
                     )}>
                         {isDraw ? "$0" : isWin ? `+$${stakeAmount.toFixed(0)}` : `-$${stakeAmount.toFixed(0)}`}
                     </p>
-                    <div className="mt-0.5 text-[10px] font-bold uppercase text-neo-black/40 tracking-wider">
+                    <div className="mt-0.5 text-[8px] font-black uppercase text-neo-black/30 tracking-widest">
                         {isDraw ? "Draw" : isWin ? "Won" : "Lost"}
                     </div>
                 </div>
@@ -142,35 +141,34 @@ export function PlayHistory() {
         const isDeposit = tx.type === "deposit";
         const amount = Number(tx.amount) / 1_000_000;
 
-        return (
             <div
                 key={tx.id}
-                className="flex items-center justify-between p-4 bg-neo-white hover:bg-neo-platinum/30 transition-colors"
+                className="flex items-center justify-between py-2.5 px-3 bg-neo-white/30 hover:bg-neo-platinum/20 transition-colors"
             >
                 <div className="flex items-center gap-3">
                     <div className={cn(
-                        "w-10 h-10 rounded flex items-center justify-center border border-neo-black/10",
+                        "w-8 h-8 rounded-lg flex items-center justify-center border border-neo-black/5",
                         isDeposit ? "bg-[var(--success)]/10 text-[var(--success)]" : "bg-[var(--warning)]/10 text-[var(--warning)]"
                     )}>
                         {isDeposit ? (
-                            <ArrowDownLeft className="w-5 h-5" />
+                            <ArrowDownLeft className="w-4 h-4" />
                         ) : (
-                            <ArrowUpRight className="w-5 h-5" />
+                            <ArrowUpRight className="w-4 h-4" />
                         )}
                     </div>
                     <div>
-                        <p className="font-sans font-medium text-sm text-neo-black capitalize">
+                        <p className="font-sans font-bold text-xs text-neo-black">
                             {isDeposit ? "Deposit" : "Withdrawal"}
                         </p>
-                        <div className="flex items-center gap-2 mt-0.5">
+                        <div className="flex items-center gap-1.5 mt-0.5">
                             <span className={cn(
-                                "font-mono text-[10px] uppercase font-bold tracking-wider",
+                                "font-mono text-[8px] uppercase font-black tracking-widest",
                                 tx.status === "completed" ? "text-[var(--success)]" : tx.status === "pending" ? "text-[var(--warning)]" : "text-[var(--error)]"
                             )}>
                                 {tx.status}
                             </span>
-                            <span className="text-[10px] text-neo-black/30">•</span>
-                            <span className="font-mono text-xs text-neo-black/60">
+                            <span className="text-[9px] text-neo-black/20">•</span>
+                            <span className="font-mono text-[9px] text-neo-black/40">
                                 {getTimeSince(tx.createdAt)}
                             </span>
                         </div>
@@ -179,7 +177,7 @@ export function PlayHistory() {
 
                 <div className="text-right">
                     <p className={cn(
-                        "font-mono font-bold",
+                        "font-mono font-black text-xs",
                         isDeposit ? "text-[var(--success)]" : "text-[var(--warning)]"
                     )}>
                         {isDeposit ? "+" : "-"}${amount.toFixed(2)}
@@ -189,7 +187,7 @@ export function PlayHistory() {
                             href={`https://basescan.org/tx/${tx.txHash}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-[10px] font-mono underline hover:no-underline text-neo-black"
+                            className="text-[8px] font-mono font-black underline hover:no-underline text-neo-black/30 block mt-0.5"
                         >
                             VIEW TX
                         </a>
@@ -211,19 +209,18 @@ export function PlayHistory() {
 
     const isLoading = isLoadingGames || isLoadingTransactions;
 
-    return (
-        <div className="border border-neo-black/20 bg-neo-white rounded-lg shadow-sm overflow-hidden">
-            <div className="min-h-[200px] divide-y divide-neo-black/10">
+        <div className="border border-neo-black/10 bg-neo-white/30 backdrop-blur-sm rounded-[1.5rem] shadow-soft overflow-hidden">
+            <div className="divide-y divide-neo-black/5">
                 {isLoading ? (
-                    <div className="flex items-center justify-center py-12">
-                        <Loader2 className="w-6 h-6 animate-spin text-neo-black/50" />
+                    <div className="flex items-center justify-center py-10">
+                        <Loader2 className="w-5 h-5 animate-spin text-neo-black/30" />
                     </div>
                 ) : activities.length === 0 ? (
-                    <div className="text-center py-12 px-4">
-                        <div className="w-10 h-10 rounded bg-neo-platinum flex items-center justify-center mx-auto mb-3">
-                            <Clock className="w-5 h-5 text-neo-black/50" />
+                    <div className="text-center py-10 px-4">
+                        <div className="w-8 h-8 rounded-lg bg-neo-platinum/50 flex items-center justify-center mx-auto mb-2">
+                            <Clock className="w-4 h-4 text-neo-black/30" />
                         </div>
-                        <p className="font-mono text-sm text-neo-black/60">No recent activity</p>
+                        <p className="font-mono text-[10px] uppercase font-bold text-neo-black/30">No recent activity</p>
                     </div>
                 ) : (
                     activities.map((activity) => {

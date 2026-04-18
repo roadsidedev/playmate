@@ -20,7 +20,7 @@ export const MacWindow: React.FC<MacWindowProps> = ({
   return (
     <div
       className={cn(
-        "relative flex flex-col overflow-hidden rounded-[2rem] bg-neo-white/40 backdrop-blur-2xl shadow-continuous transition-all duration-500",
+        "relative flex flex-col overflow-hidden rounded-[2rem] bg-transparent backdrop-blur-sm border-none shadow-[0_10px_30px_rgba(0,0,0,0.03)] transition-all duration-500",
         className
       )}
     >
