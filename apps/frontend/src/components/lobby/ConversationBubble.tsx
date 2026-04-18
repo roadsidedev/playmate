@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 
@@ -71,7 +71,7 @@ export function ChoiceChip({
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        "h-8 sm:h-10 px-3 sm:px-4 border text-xs sm:text-sm font-mono font-bold uppercase transition-colors",
+        "h-8 sm:h-10 px-3 sm:px-4 border text-xs sm:text-sm font-mono font-bold transition-colors",
         selected
           ? "bg-[var(--brown-primary)] text-white border-[var(--brown-primary)]"
           : variantStyles[variant],
@@ -97,6 +97,37 @@ export function UserResponseBubble({ text, delay = 0 }: UserResponseBubbleProps)
   );
 }
 
+function TypingText({ text, delay = 0 }: { text: string; delay?: number }) {
+  const [displayed, setDisplayed] = React.useState("");
+
+  useEffect(() => {
+    setDisplayed("");
+    let i = 0;
+    const startTimeout = setTimeout(() => {
+      const timer = setInterval(() => {
+        i++;
+        setDisplayed(text.slice(0, i));
+        if (i >= text.length) clearInterval(timer);
+      }, 20);
+      return () => clearInterval(timer);
+    }, delay * 1000);
+    return () => clearTimeout(startTimeout);
+  }, [text, delay]);
+
+  return (
+    <>
+      {displayed}
+      {displayed.length < text.length && (
+        <motion.span
+          animate={{ opacity: [1, 0] }}
+          transition={{ duration: 0.5, repeat: Infinity, ease: "linear" }}
+          className="inline-block w-px h-[0.85em] bg-current align-text-bottom ml-px"
+        />
+      )}
+    </>
+  );
+}
+
 interface SystemMessageBubbleProps {
   text: string;
   delay?: number;
@@ -105,7 +136,9 @@ interface SystemMessageBubbleProps {
 export function SystemMessageBubble({ text, delay = 0 }: SystemMessageBubbleProps) {
   return (
     <ConversationBubble sender="system" delay={delay}>
-      <span className="font-mono text-xs sm:text-sm">{text}</span>
+      <span className="font-mono text-xs sm:text-sm font-bold italic">
+        <TypingText text={text} delay={delay} />
+      </span>
     </ConversationBubble>
   );
 }
