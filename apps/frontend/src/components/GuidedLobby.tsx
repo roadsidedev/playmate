@@ -230,7 +230,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
   useEffect(() => {
     if (convState !== "greeting") return;
 
-    const { time, isFirstVisit } = getGreeting();
+    const { time, isFirstVisit, streak } = getGreeting();
     const greetings: Record<string, string[]> = {
       morning: ["Rise and shine!", "Good morning!", "Morning, champion!", "Ready to dominate before breakfast?"],
       afternoon: ["Good afternoon!", "Afternoon play awaits!", "The afternoon crowd is ready for you."],
@@ -241,10 +241,22 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
     const greeting = msgs[Math.floor(Math.random() * msgs.length)];
     const name = displayName || "player";
 
-    addSystemMessage(`${greeting} ${name}!`, 0);
+    addSystemMessage(`${greeting} ${name}!`);
 
     if (isFirstVisit) {
-      addSystemMessage("Welcome to PlayMate — let's get you playing.", 200);
+      addSystemMessage("Welcome to PlayMate — let's get you playing.");
+    }
+
+    if (streak >= 5) {
+      addSystemMessage(`${streak} wins in a row. At this point, are you even human? 🤖`);
+    } else if (streak >= 3) {
+      addSystemMessage(`${streak} wins straight. You're on fire 🔥`);
+    } else if (streak === 2) {
+      addSystemMessage("2-game win streak. Keep the momentum. ⚡");
+    } else if (streak <= -3) {
+      addSystemMessage("Rough run lately — every comeback starts somewhere. 💪");
+    } else if (streak === -2) {
+      addSystemMessage("This one's yours. Let's bounce back. 🎯");
     }
 
     setTimeout(() => {

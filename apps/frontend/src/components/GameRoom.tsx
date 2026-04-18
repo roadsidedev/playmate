@@ -24,6 +24,7 @@ import { BrutalistButton } from "@/components/ui/neo/BrutalistButton";
 import { cn } from "@/lib/utils";
 import { AlertCircle, DoorOpen, Loader2, MessageCircle, Pause, Play, WifiOff, RotateCcw, Equal, X } from "lucide-react";
 import { useGameSocket } from "@/hooks/useGameSocket";
+import { useSessionStore } from "@/stores/sessionStore";
 import { GameOverModal } from "./GameOverModal";
 import { ForfeitDialog } from "./ForfeitDialog";
 import { RematchDialog } from "./RematchDialog";
@@ -47,6 +48,9 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
   } = useGameSocket(gameId);
 
   const { applyChessMove } = useChessEngine();
+  const { recordGameResult } = useSessionStore();
+  const recordedForGameRef = useRef<string | null>(null);
+
   // Checkers engine instance — recreated only when rule type changes
   const engineRef = useRef<GameEngine | null>(null);
   useEffect(() => {
@@ -137,6 +141,16 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
     if (game.player1_wallet_address?.toLowerCase() === normalizedAddress) setPlayerColor(PlayerColor.RED);
     else if (game.player2_wallet_address?.toLowerCase() === normalizedAddress) setPlayerColor(PlayerColor.BLACK);
   }, [address, game]);
+
+  // Record competitive result once per game for streak tracking
+  useEffect(() => {
+    if (gameStatus !== GameStatus.COMPLETED || gameId === recordedForGameRef.current || !game || !playerColor) return;
+    recordedForGameRef.current = gameId;
+    const isFreePlay = game.game_mode === GameMode.FREE_PLAY;
+    const myId = playerColor === PlayerColor.RED ? game.player1_id : game.player2_id;
+    const result = winner === null ? "draw" : winner === myId ? "win" : "loss";
+    recordGameResult(result, isFreePlay);
+  }, [gameStatus, gameId, game, playerColor, winner, recordGameResult]);
 
   // Increment unread badge when new messages arrive and chat is closed
   useEffect(() => {

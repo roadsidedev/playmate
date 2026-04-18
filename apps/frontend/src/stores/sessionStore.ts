@@ -14,6 +14,7 @@ interface SessionState {
   lastMode: PlayMode | null;
   lastStake: string | null;
   lastRuleType: string | null;
+  currentStreak: number;
   recordVisit: () => void;
   updatePreferences: (prefs: {
     gameType?: GameType;
@@ -21,8 +22,9 @@ interface SessionState {
     stake?: string;
     ruleType?: string;
   }) => void;
+  recordGameResult: (result: "win" | "loss" | "draw", isFreePlay: boolean) => void;
   isFirstVisitOfDay: () => boolean;
-  getGreeting: () => { time: string; isFirstVisit: boolean };
+  getGreeting: () => { time: string; isFirstVisit: boolean; streak: number };
   getLastActivity: () => { mode: PlayMode; gameType: GameType } | null;
   touchActivity: () => void;
 }
@@ -49,6 +51,7 @@ export const useSessionStore = create<SessionState>()(
       lastMode: null,
       lastStake: null,
       lastRuleType: null,
+      currentStreak: 0,
 
       recordVisit: () => {
         const today = getTodayDateString();
@@ -57,6 +60,15 @@ export const useSessionStore = create<SessionState>()(
           lastActivityAt: Date.now(),
           visitCount: state.lastVisitDate === today ? state.visitCount : state.visitCount + 1,
         }));
+      },
+
+      recordGameResult: (result, isFreePlay) => {
+        if (isFreePlay) return;
+        set((state) => {
+          if (result === "win") return { currentStreak: state.currentStreak > 0 ? state.currentStreak + 1 : 1 };
+          if (result === "loss") return { currentStreak: state.currentStreak < 0 ? state.currentStreak - 1 : -1 };
+          return { currentStreak: 0 };
+        });
       },
 
       updatePreferences: (prefs) => {
@@ -78,6 +90,7 @@ export const useSessionStore = create<SessionState>()(
         return {
           time: getTimeBasedGreeting(),
           isFirstVisit: isFirst,
+          streak: get().currentStreak,
         };
       },
 
