@@ -428,7 +428,7 @@ export function CreateTournamentWizard() {
                                             onClick={() => setFormData({ ...formData, gameType: "checkers" })}
                                         >
                                             <Disc className={cn("h-5 w-5 mb-1 mx-auto", formData.gameType === "checkers" ? "text-white" : "text-neo-black")} />
-                                            <h3 className={cn("font-mono text-xs font-bold uppercase", formData.gameType === "checkers" ? "text-white" : "text-neo-black")}>Checkers</h3>
+                                            <h3 className={cn("font-mono text-xs font-bold", formData.gameType === "checkers" ? "text-white" : "text-neo-black")}>Checkers</h3>
                                         </div>
                                         <div
                                             className={cn(
@@ -440,7 +440,7 @@ export function CreateTournamentWizard() {
                                             onClick={() => setFormData({ ...formData, gameType: "chess" })}
                                         >
                                             <Crown className={cn("h-5 w-5 mb-1 mx-auto", formData.gameType === "chess" ? "text-white" : "text-neo-black")} />
-                                            <h3 className={cn("font-mono text-xs font-bold uppercase", formData.gameType === "chess" ? "text-white" : "text-neo-black")}>Chess</h3>
+                                            <h3 className={cn("font-mono text-xs font-bold", formData.gameType === "chess" ? "text-white" : "text-neo-black")}>Chess</h3>
                                         </div>
                                     </div>
                                 </div>
@@ -542,14 +542,14 @@ export function CreateTournamentWizard() {
                                             onClick={() => setFormData({ ...formData, registrationMode: "0", entryFee: "0" })}
                                             className="h-12 text-sm"
                                         >
-                                            FREE ENTRY
+                                            Free Entry
                                         </BrutalistButton>
                                         <BrutalistButton
                                             active={formData.registrationMode === "1"}
                                             onClick={() => setFormData({ ...formData, registrationMode: "1", entryFee: formData.entryFee === "0" ? "" : formData.entryFee })}
                                             className="h-12 text-sm"
                                         >
-                                            PAID ENTRY
+                                            Paid Entry
                                         </BrutalistButton>
                                     </div>
                                 </div>
@@ -595,7 +595,7 @@ export function CreateTournamentWizard() {
                                             className="h-12 text-sm gap-2"
                                         >
                                             <Unlock className="h-4 w-4" />
-                                            PUBLIC
+                                            Public
                                         </BrutalistButton>
                                         <BrutalistButton
                                             active={formData.isPrivate}
@@ -603,7 +603,7 @@ export function CreateTournamentWizard() {
                                             className="h-12 text-sm gap-2"
                                         >
                                             <Lock className="h-4 w-4" />
-                                            PRIVATE
+                                            Private
                                         </BrutalistButton>
                                     </div>
                                 </div>
