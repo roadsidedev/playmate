@@ -22,7 +22,7 @@ import {
 const SESSION_TIMEOUT_MS = 2 * 60 * 60 * 1000; // 2 hours
 
 const RULE_OPTIONS = [
-  { value: RuleType.INTERNATIONAL, name: "International", flag: "🌍" },
+  { value: RuleType.INTERNATIONAL, name: "International", flag: "🌐" },
   { value: RuleType.AMERICAN, name: "American", flag: "🇺🇸" },
   { value: RuleType.FRENCH, name: "French", flag: "🇫🇷" },
   { value: RuleType.BRAZILIAN, name: "Brazilian", flag: "🇧🇷" },
@@ -513,8 +513,8 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
 
   // === RENDER ===
   return (
-    <div className="w-full max-w-2xl mx-auto flex flex-col" style={{ height: 'calc(100dvh - 12rem)' }}>
-      <div className="bg-neo-white/60 backdrop-blur-xl rounded-[2.5rem] shadow-continuous overflow-hidden flex flex-col flex-1 transition-all duration-500">
+    <div className="w-full max-w-2xl mx-auto flex flex-col" style={{ height: 'calc(100dvh - 10rem)' }}>
+      <div className="bg-white/10 backdrop-blur-2xl rounded-[3rem] border border-white/10 shadow-[0_30px_100px_rgba(0,0,0,0.5)] overflow-hidden flex flex-col flex-1 transition-all duration-700">
         {/* Messages area */}
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
           <AnimatePresence>

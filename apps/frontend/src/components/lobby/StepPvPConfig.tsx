@@ -13,7 +13,7 @@ import { useSessionStore, GameType } from "@/stores/sessionStore";
 import { InviteCodeDisplay } from "@/components/InviteCodeDisplay";
 
 const RULE_OPTIONS = [
-  { value: RuleType.INTERNATIONAL, name: "International", flag: "🌍" },
+  { value: RuleType.INTERNATIONAL, name: "International", flag: "🌐" },
   { value: RuleType.AMERICAN, name: "American", flag: "🇺🇸" },
   { value: RuleType.FRENCH, name: "French", flag: "🇫🇷" },
   { value: RuleType.BRAZILIAN, name: "Brazilian", flag: "🇧🇷" },

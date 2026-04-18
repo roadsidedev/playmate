@@ -81,8 +81,8 @@ function NavPill<T extends string>({
   layoutId,
 }: Omit<Props<T>, "isVisible"> & { layoutId: string }) {
   return (
-    <div className="rounded-full p-[3px] bg-neo-white/70 shadow-[0_8px_40px_rgba(0,0,0,0.15)] w-auto lg:w-[60vw] max-w-4xl transition-all duration-300">
-      <div className="flex items-center gap-1 lg:gap-4 lg:justify-evenly rounded-full bg-neo-black px-2 py-2">
+    <div className="rounded-full p-[2px] bg-white/5 backdrop-blur-2xl border border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.3)] w-auto lg:w-[40vw] max-w-2xl transition-all duration-500 hover:shadow-[0_25px_60px_rgba(0,0,0,0.4)]">
+      <div className="flex items-center gap-1 lg:gap-4 lg:justify-evenly rounded-full bg-black/40 px-2 py-2">
         {items.map(({ value, label, icon: Icon }) => {
           const isActive = activeItem === value;
           return (
@@ -90,20 +90,20 @@ function NavPill<T extends string>({
               key={value}
               onClick={() => onNavigate(value)}
               className={cn(
-                "relative flex h-14 w-14 items-center justify-center rounded-full transition-colors duration-200 active:scale-95 touch-manipulation",
-                isActive ? "text-white" : "text-white/50 hover:text-white/80"
+                "relative flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-full transition-all duration-300 active:scale-90 touch-manipulation group",
+                isActive ? "text-white" : "text-white/40 hover:text-white/70"
               )}
               aria-label={label}
             >
               {isActive && (
                 <motion.div
                   layoutId={`activeNav-${layoutId}`}
-                  className="absolute inset-0 rounded-full bg-[var(--brown-primary)]"
-                  transition={{ type: "spring", stiffness: 500, damping: 30 }}
+                  className="absolute inset-0 rounded-full bg-gradient-to-br from-[var(--brown-primary)] to-[#8B4513] shadow-[0_0_20px_rgba(139,69,19,0.4)]"
+                  transition={{ type: "spring", stiffness: 400, damping: 30 }}
                 />
               )}
               <span className="relative z-10">
-                <Icon className="h-6 w-6" />
+                <Icon className={cn("h-6 w-6 transition-transform duration-300 group-hover:scale-110", isActive && "scale-110")} />
               </span>
             </button>
           );

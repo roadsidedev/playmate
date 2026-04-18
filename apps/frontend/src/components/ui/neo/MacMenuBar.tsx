@@ -54,26 +54,9 @@ export const MacMenuBar: React.FC = () => {
 
         {isConnected && isAuthenticated ? (
           <div className="flex items-center gap-3 pl-2 md:pl-4 border-l border-neo-black/10">
-            {displayName ? (
-              <>
-                <AvatarDisplay
-                  src={avatarUrl}
-                  name={displayName}
-                  size={24}
-                  className="rounded-none"
-                />
-                <span className="hidden lg:inline font-semibold text-sm">
-                  {displayName}
-                </span>
-              </>
-            ) : truncatedAddress ? (
-              <span className="hidden md:inline font-semibold text-sm">
-                {truncatedAddress}
-              </span>
-            ) : null}
             <button
               onClick={logout}
-              className="ml-2 flex h-8 w-8 items-center justify-center rounded-full bg-neo-black/5 hover:bg-neo-black/10 transition-colors"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-neo-black/5 hover:bg-neo-black/10 transition-all active:scale-90"
               aria-label="Sign out"
               title="Sign out"
             >
