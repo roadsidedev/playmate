@@ -12,6 +12,7 @@ import {
 import { CreateTournamentWizard } from "./CreateTournamentWizard";
 import { BrutalistButton } from "./ui/neo/BrutalistButton";
 import { Trophy, Wand2, Settings } from "lucide-react";
+import { WallpaperWrapper } from "./ui/WallpaperWrapper";
 
 type TournamentConvState =
   | "welcome"
@@ -265,8 +266,8 @@ export function TournamentPage({ onTournamentCreated }: TournamentPageProps) {
   }
 
   return (
-    <div className="w-full max-w-2xl mx-auto flex flex-col" style={{ height: 'calc(100dvh - 10.5rem)' }}>
-      <div className="border border-neo-black/20 bg-neo-white rounded-lg shadow-sm overflow-hidden flex flex-col flex-1">
+    <div className="w-full max-w-5xl mx-auto flex flex-col" style={{ height: 'calc(100dvh - 10.5rem)' }}>
+      <WallpaperWrapper className="bg-white/[0.02] backdrop-blur-3xl rounded-[3rem] border border-white/5 shadow-[0_30px_100px_rgba(0,0,0,0.5)] overflow-hidden flex flex-col flex-1">
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
           <AnimatePresence>
             {messages.map((msg) => {
@@ -343,7 +344,7 @@ export function TournamentPage({ onTournamentCreated }: TournamentPageProps) {
             </button>
           </div>
         )}
-      </div>
+      </WallpaperWrapper>
     </div>
   );
 }

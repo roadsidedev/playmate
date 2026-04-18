@@ -15,6 +15,9 @@ interface UIStore {
   activeForfeitDialog: boolean;
   activeDrawDialog: boolean;
   activeRematchDialog: boolean;
+  
+  /** Wallpaper settings */
+  wallpaperEnabled: boolean;
 
   setLoading: (isLoading: boolean, message?: string) => void;
   setChatOpen: (open: boolean) => void;
@@ -23,6 +26,8 @@ interface UIStore {
   setActiveForfeitDialog: (open: boolean) => void;
   setActiveDrawDialog: (open: boolean) => void;
   setActiveRematchDialog: (open: boolean) => void;
+  setWallpaperEnabled: (enabled: boolean) => void;
+  toggleWallpaper: () => void;
 }
 
 export const useUIStore = create<UIStore>((set, get) => ({
@@ -33,6 +38,7 @@ export const useUIStore = create<UIStore>((set, get) => ({
   activeForfeitDialog: false,
   activeDrawDialog: false,
   activeRematchDialog: false,
+  wallpaperEnabled: true,
 
   setLoading: (isLoading, message) =>
     set({ isLoading, loadingMessage: message ?? null }),
@@ -55,4 +61,6 @@ export const useUIStore = create<UIStore>((set, get) => ({
   setActiveForfeitDialog: (activeForfeitDialog) => set({ activeForfeitDialog }),
   setActiveDrawDialog: (activeDrawDialog) => set({ activeDrawDialog }),
   setActiveRematchDialog: (activeRematchDialog) => set({ activeRematchDialog }),
+  setWallpaperEnabled: (wallpaperEnabled) => set({ wallpaperEnabled }),
+  toggleWallpaper: () => set((state) => ({ wallpaperEnabled: !state.wallpaperEnabled })),
 }));

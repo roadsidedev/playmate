@@ -34,7 +34,7 @@ export function ConversationBubble({
     >
       <div
         className={cn(
-          "max-w-[90%] sm:max-w-[80%] px-5 py-4 text-lg shadow-lg transition-all duration-300",
+          "max-w-[85%] md:max-w-[70%] px-4 py-3 md:px-6 md:py-4 text-base md:text-xl shadow-lg transition-all duration-300",
           sender === "system"
             ? "bg-white/95 backdrop-blur-md border-[3px] border-[#8B4513]/20 text-[#3d1f0a] rounded-[2rem] rounded-bl-[0.5rem]"
             : "bg-gradient-to-br from-[var(--brown-primary)] to-[#5D2E0A] text-white rounded-[2rem] rounded-br-[0.5rem] shadow-[0_10px_30px_rgba(139,69,19,0.3)]",
@@ -77,7 +77,7 @@ export function ChoiceChip({
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        "h-12 px-6 border-[3px] text-base font-bold transition-all duration-300 rounded-2xl shadow-sm",
+        "h-10 md:h-14 px-4 md:px-8 border-[3px] text-sm md:text-lg font-bold transition-all duration-300 rounded-xl md:rounded-2xl shadow-sm",
         selected
           ? "bg-[var(--brown-primary)] text-white border-[#8B4513] shadow-[0_5px_15px_rgba(139,69,19,0.4)]"
           : variantStyles[variant],

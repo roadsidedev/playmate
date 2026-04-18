@@ -11,6 +11,7 @@ import { useJoinCompetitiveGame } from "@/lib/useJoinCompetitiveGame";
 import { usePrivyAuth } from "@/lib/usePrivyAuth";
 import { useSocketStore } from "@/stores/socketStore";
 import { useUserProfile } from "@/lib/useUserProfile";
+import { WallpaperWrapper } from "./ui/WallpaperWrapper";
 import {
   ConversationBubble,
   UserResponseBubble,
@@ -513,8 +514,8 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
 
   // === RENDER ===
   return (
-    <div className="w-full max-w-2xl mx-auto flex flex-col" style={{ height: 'calc(100dvh - 10rem)' }}>
-      <div className="bg-white/10 backdrop-blur-2xl rounded-[3rem] border border-white/10 shadow-[0_30px_100px_rgba(0,0,0,0.5)] overflow-hidden flex flex-col flex-1 transition-all duration-700">
+    <div className="w-full max-w-5xl mx-auto flex flex-col" style={{ height: 'calc(100dvh - 10rem)' }}>
+      <WallpaperWrapper className="bg-white/[0.02] backdrop-blur-3xl rounded-[3rem] border border-white/5 shadow-[0_30px_100px_rgba(0,0,0,0.5)] overflow-hidden flex flex-col flex-1 transition-all duration-700">
         {/* Messages area */}
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
           <AnimatePresence>
@@ -608,7 +609,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
             </div>
           </div>
         )}
-      </div>
+      </WallpaperWrapper>
     </div>
   );
 }
