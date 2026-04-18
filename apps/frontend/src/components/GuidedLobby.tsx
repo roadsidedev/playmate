@@ -53,6 +53,7 @@ interface ConversationMessage {
   type: "system" | "user" | "choices" | "loading";
   content?: string;
   choices?: { label: string; value: string; variant?: "primary" | "secondary" | "chip" }[];
+  selectedValue?: string;
 }
 
 interface GuidedLobbyProps {
@@ -156,6 +157,10 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
     addMessage({ id: crypto.randomUUID(), type: "loading", content: text });
   }, [addMessage]);
 
+  const selectChoice = useCallback((msgId: string, value: string) => {
+    setMessages((prev) => prev.map((m) => m.id === msgId ? { ...m, selectedValue: value } : m));
+  }, []);
+
   const resetConversation = useCallback(() => {
     setMessages([]);
     setConvState("greeting");
@@ -209,10 +214,11 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
   const handleChoice = useCallback((value: string) => {
     trackActivity();
 
-    // Find the choice label for user response
+    // Highlight the selected chip in the last choices message
     const lastChoicesMsg = [...messages].reverse().find((m) => m.type === "choices");
-    const choiceLabel = lastChoicesMsg?.choices?.find((c) => c.value === value)?.label || value;
-    addUserMessage(choiceLabel);
+    if (lastChoicesMsg) {
+      selectChoice(lastChoicesMsg.id, value);
+    }
 
     switch (convState) {
       case "mode-choice":
@@ -289,7 +295,6 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
 
       case "rules-choice":
         setConfig((prev) => ({ ...prev, ruleType: value as RuleType }));
-        addUserMessage(RULE_OPTIONS.find((r) => r.value === value)?.name || value);
         setTimeout(() => {
           addChoices("What's your stake?", [
             ...QUICK_STAKES.map((a) => ({ label: `$${a}`, value: a.toString() })),
@@ -354,7 +359,6 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
 
       case "practice-rules-choice":
         setConfig((prev) => ({ ...prev, ruleType: value as RuleType }));
-        addUserMessage(RULE_OPTIONS.find((r) => r.value === value)?.name || value);
         setTimeout(() => {
           addChoices("Pick your difficulty:", [
             { label: "🛡️ Easy", value: "easy" },
@@ -382,7 +386,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
         }
         break;
     }
-  }, [convState, messages, config, createdGame, trackActivity, addUserMessage, addSystemMessage, addChoices, updatePreferences, onNavigate]);
+  }, [convState, messages, config, createdGame, trackActivity, selectChoice, addSystemMessage, addChoices, updatePreferences, onNavigate]);
 
   const handleFindOpponent = useCallback(async () => {
     if (!isAuthenticated) {
@@ -546,6 +550,8 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
                           label={choice.label}
                           onClick={() => handleChoice(choice.value)}
                           variant={choice.variant}
+                          selected={msg.selectedValue === choice.value}
+                          disabled={!!msg.selectedValue && msg.selectedValue !== choice.value}
                         />
                       ))}
                     </div>
