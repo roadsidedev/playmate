@@ -1,12 +1,17 @@
 /**
  * CheckersEscrowV4 Contract ABI (Nonce-Based Game IDs)
  * Deployed on Base Sepolia: 0x43a7feb2cfa522000228374cad606b5673C4dAF1
- * 
+ *
  * KEY CHANGES IN V4 (Nonce-Based):
  * - createGame() now auto-generates game IDs using global nonce
  * - createGame() returns the generated game ID
  * - No more GameAlreadyExists errors due to collision-free IDs
  */
+
+import { GameState, GameOutcome } from '@playmate/shared-types';
+
+// Re-export so existing consumers keep their import paths working.
+export { GameState, GameOutcome };
 
 export const CHECKERS_ESCROW_V4_ABI = [
     // ═══════════════════════════════════════════════════════════════════════════
@@ -212,22 +217,6 @@ export const ESCROW_CONTRACT_ADDRESSES = {
     // Base Mainnet (to be deployed)
     8453: '0x0000000000000000000000000000000000000000', // TODO: Update after mainnet deployment
 } as const;
-
-// Game state enum (matches contract)
-export enum GameState {
-    NON_EXISTENT = 0,
-    PENDING = 1,
-    PLAYING = 2,
-    COMPLETED = 3,
-    CANCELLED = 4,
-}
-
-// Game outcome enum (matches contract)
-export enum GameOutcome {
-    HOST_WINS = 1,
-    OPPONENT_WINS = 2,
-    DRAW = 3,
-}
 
 // Type definitions
 export interface ContractGame {

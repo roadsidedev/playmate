@@ -10,6 +10,10 @@
 
 import { ethers, type ContractTransactionReceipt, type Log } from 'ethers';
 import { createLogger } from './logger';
+import { GameState, GameOutcome } from '@playmate/shared-types';
+
+// Re-export so existing consumers don't need to change their import paths.
+export { GameState, GameOutcome };
 
 const logger = createLogger('ContractHelpers');
 
@@ -51,20 +55,6 @@ export const CHECKERS_ESCROW_V4_ABI = [
 // ═══════════════════════════════════════════════════════════════════════════
 // TYPES
 // ═══════════════════════════════════════════════════════════════════════════
-
-export enum GameState {
-    NON_EXISTENT = 0,
-    PENDING = 1,
-    PLAYING = 2,
-    COMPLETED = 3,
-    CANCELLED = 4,
-}
-
-export enum GameOutcome {
-    HOST_WINS = 1,
-    OPPONENT_WINS = 2,
-    DRAW = 3,
-}
 
 export interface ContractGame {
     gameId: bigint;

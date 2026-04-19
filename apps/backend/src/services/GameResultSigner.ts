@@ -19,21 +19,16 @@ import { ethers } from 'ethers';
 import Redis from 'ioredis';
 import { createLogger } from '../utils/logger';
 import { DEFAULT_CHAIN_ID, DEFAULT_SIGNATURE_VALIDITY_MINUTES } from '../config/constants';
+import { GameOutcome } from '@playmate/shared-types';
+
+// Re-export so existing consumers (e.g. routes/index.ts dynamic import) keep working.
+export { GameOutcome };
 
 const logger = createLogger('GameResultSigner');
 
 // ═══════════════════════════════════════════════════════════════════════════
 // TYPES & INTERFACES
 // ═══════════════════════════════════════════════════════════════════════════
-
-/**
- * Game outcome enum matching smart contract
- */
-export enum GameOutcome {
-    HOST_WINS = 1,
-    OPPONENT_WINS = 2,
-    DRAW = 3,
-}
 
 /**
  * EIP-712 Domain definition for CheckersEscrowV4
