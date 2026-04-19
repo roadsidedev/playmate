@@ -97,24 +97,6 @@ export async function checkRateLimitAsync(
   return inMemoryStore.check(key, limit, windowMs);
 }
 
-/**
- * Synchronous wrapper for callers that cannot await (legacy sync paths).
- * Starts a Redis check in the background but returns the in-memory result
- * immediately so there is zero blocking.  Accurate on in-memory; best-effort
- * on Redis until the async path is fully adopted.
- */
-export function checkRateLimit(key: string, limit: number, windowMs: number): boolean {
-  // Always do the in-memory check synchronously for an immediate answer
-  const memResult = inMemoryStore.check(key, limit, windowMs);
-
-  // Fire-and-forget Redis sync (keeps distributed counter accurate without blocking)
-  if (redisService.isReady()) {
-    redisService.incrementWithTTL(key, Math.ceil(windowMs / 1000)).catch(() => {});
-  }
-
-  return memResult.allowed;
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Express middleware factory
 // ─────────────────────────────────────────────────────────────────────────────

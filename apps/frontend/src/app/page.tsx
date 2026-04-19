@@ -6,18 +6,11 @@ import type { Game } from "@playmate/shared-types";
 import { useAccount } from "wagmi";
 import dynamic from "next/dynamic";
 
-// Zone System - deprecated
-// import { ZoneProvider } from "@/context/ZoneContext";
-// import { GameWorld } from "@/components/world";
-
 // Neo-Brutalist Components
 import { MacMenuBar } from "@/components/ui/neo/MacMenuBar";
 import { MacWindow } from "@/components/ui/neo/MacWindow";
 import { BrutalistButton } from "@/components/ui/neo/BrutalistButton";
 import { FloatingNavBar } from "@/components/ui/FloatingNavBar";
-
-// Feature flag for new game world - DEPRECATED
-// const USE_GAME_WORLD = process.env.NEXT_PUBLIC_USE_GAME_WORLD === "true";
 
 import { TournamentPage } from "@/components/TournamentPage";
 import { GuidedLobby } from "@/components/GuidedLobby";
