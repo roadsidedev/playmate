@@ -1,8 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
-import { useUIStore } from "@/stores/uiStore";
-import { useThemeStore } from "@/stores/themeStore";
+import React from "react";
 import { cn } from "@/lib/utils";
 
 interface WallpaperWrapperProps {
@@ -11,28 +9,26 @@ interface WallpaperWrapperProps {
 }
 
 export function WallpaperWrapper({ children, className }: WallpaperWrapperProps) {
-  const { wallpaperEnabled } = useUIStore();
-  const { theme } = useThemeStore();
-
-  const wallpaperUrl = useMemo(() => {
-    const day = new Date().getDay(); // 0 is Sunday, 1 is Monday, etc.
-    return `/wallpapers/naruto-${day}.png`;
-  }, []);
-
   return (
     <div className={cn("relative w-full h-full min-h-[inherit] flex flex-col overflow-hidden", className)}>
-      {wallpaperEnabled && (
-        <div 
-          className="absolute inset-0 pointer-events-none z-0 transition-opacity duration-700"
-          style={{
-            backgroundImage: `url(${wallpaperUrl})`,
-            backgroundSize: 'cover',
-            backgroundPosition: 'center',
-            opacity: theme === 'dark' ? 0.08 : 0.05,
-            filter: theme === 'dark' ? 'contrast(1.2) brightness(0.8)' : 'contrast(1.1) brightness(1.1)',
-          }}
-        />
-      )}
+      {/* Animated warm gradient — very slow, non-distracting */}
+      <div
+        className="absolute inset-0 pointer-events-none z-0"
+        style={{
+          background: "linear-gradient(135deg, #8B4513, #D97706, #C2410C, #92400E, #8B4513)",
+          backgroundSize: "400% 400%",
+          animation: "mate-bg-shift 18s ease infinite",
+          opacity: 0.06,
+        }}
+      />
+      {/* Subtle noise texture overlay */}
+      <div
+        className="absolute inset-0 pointer-events-none z-0"
+        style={{
+          backgroundImage: "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E\")",
+          opacity: 0.025,
+        }}
+      />
       <div className="relative z-10 flex flex-col flex-1 h-full min-h-[inherit]">
         {children}
       </div>

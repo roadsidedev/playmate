@@ -46,18 +46,27 @@ const JOKES: { setup: string; punchline: string }[] = [
 ];
 
 const SEARCHING_QUIPS = [
-  "Finding opponent...",
-  "Scanning the globe for a worthy rival... 🌍",
-  "Summoning your challenger...",
-  "Someone out there is warming up right now... 👀",
-  "The arena awaits...",
+  "Finding you an opponent…",
+  "I'll try not to match you with a shark.",
+  "Someone out there is warming up right now.",
+  "Scanning the field…",
+  "The arena awaits.",
 ];
 
 const INVITE_QUIPS = [
-  "Generating invite code...",
-  "Minting your golden ticket... 🎟️",
-  "Building the portal...",
+  "Generating your invite code…",
+  "Building the portal…",
+  "Almost ready.",
 ];
+
+const RULE_EXPLANATIONS: Partial<Record<string, string>> = {
+  international: "More strategic. Games tend to run longer.",
+  american: "Simpler rules, faster games.",
+  french: "Similar to International, slightly different capture rules.",
+  brazilian: "Faster version of International.",
+  turkish: "Pieces move differently. More tactical.",
+  russian: "Flying kings, mandatory captures.",
+};
 
 type ConversationState =
   | "greeting"
@@ -115,7 +124,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const sessionIdRef = useRef(0);
 
-  const { recordVisit, isFirstVisitOfDay, getGreeting, updatePreferences } = useSessionStore();
+  const { recordVisit, isFirstVisitOfDay, getGreeting, getLastActivity, updatePreferences } = useSessionStore();
   const { socket, isConnected } = useExistingSocket();
   const { isVerified, requestSignature } = useSocketStore();
   const { isAuthenticated, ensureWalletConnected } = usePrivyAuth();
@@ -155,10 +164,14 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
     const handleGameCreated = (game: any) => {
       if (game.matchmaking_type === "invite" && game.invite_code) {
         setCreatedGame({ id: game.id, invite_code: game.invite_code });
-        addSystemMessage("Code locked in! Send it to your opponent and get ready. 🎟️");
+        addSystemMessage("Code locked in. Send it to your opponent.");
         setConvState("invite-action");
       } else {
-        onGameCreated(game.id);
+        addSystemMessage("Got one.");
+        setTimeout(() => {
+          addSystemMessage("Setting things up.");
+          setTimeout(() => onGameCreated(game.id), 700);
+        }, 600);
       }
     };
 
@@ -231,44 +244,63 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
     if (convState !== "greeting") return;
 
     const { time, isFirstVisit, streak } = getGreeting();
-    const greetings: Record<string, string[]> = {
-      morning: ["Rise and shine!", "Good morning!", "Morning, champion!", "Ready to dominate before breakfast?"],
-      afternoon: ["Good afternoon!", "Afternoon play awaits!", "The afternoon crowd is ready for you."],
-      evening: ["Good evening!", "Evening, competitor!", "Evening matches hit different."],
-      night: ["Burning the midnight oil?", "Night owl detected!", "Serious players play at night."],
-    };
-    const msgs = greetings[time] || greetings.morning;
-    const greeting = msgs[Math.floor(Math.random() * msgs.length)];
-    const name = displayName || "player";
+    const lastActivity = getLastActivity();
+    const sid = sessionIdRef.current;
 
-    addSystemMessage(`${greeting} ${name}!`);
+    const showChoices = (delay: number) => {
+      setTimeout(() => {
+        if (sessionIdRef.current !== sid) return;
+        addChoices("What would you like to do?", [
+          { label: "Play PvP", value: "pvp", variant: "primary" },
+          { label: "Play with Friend", value: "invite-friend" },
+          { label: "Practice", value: "practice" },
+          { label: "Create Tournament", value: "tournament" },
+          { label: "😄 Tell me a joke", value: "joke", variant: "chip" },
+        ]);
+        setConvState("mode-choice");
+      }, delay);
+    };
 
     if (isFirstVisit) {
-      addSystemMessage("Welcome to PlayMate — let's get you playing.");
+      // Staggered Mate intro for first-time users
+      addSystemMessage("Hey, welcome to PlayMate.");
+      setTimeout(() => {
+        if (sessionIdRef.current !== sid) return;
+        addSystemMessage("Compete in skill-based games and earn while you play.");
+        setTimeout(() => {
+          if (sessionIdRef.current !== sid) return;
+          addSystemMessage("I'm Mate. I'll guide you.");
+          showChoices(800);
+        }, 900);
+      }, 800);
+      return;
     }
 
+    // Return visitor — memory-lite + streak awareness
     if (streak >= 5) {
-      addSystemMessage(`${streak} wins in a row. At this point, are you even human? 🤖`);
+      addSystemMessage(`${streak} straight. At this point, are you even human? 🤖`);
     } else if (streak >= 3) {
-      addSystemMessage(`${streak} wins straight. You're on fire 🔥`);
+      addSystemMessage(`${streak} wins straight. Let's keep it going.`);
     } else if (streak === 2) {
-      addSystemMessage("2-game win streak. Keep the momentum. ⚡");
+      addSystemMessage("Two in a row. Keep the momentum.");
     } else if (streak <= -3) {
-      addSystemMessage("Rough run lately — every comeback starts somewhere. 💪");
+      addSystemMessage("Every comeback starts somewhere. 💪");
     } else if (streak === -2) {
-      addSystemMessage("This one's yours. Let's bounce back. 🎯");
+      addSystemMessage("This one's yours.");
+    } else if (lastActivity) {
+      addSystemMessage("Back for another round?");
+    } else {
+      const greetings: Record<string, string[]> = {
+        morning: ["Morning.", "Ready to go?"],
+        afternoon: ["Afternoon.", "Good to see you."],
+        evening: ["Evening.", "Ready when you are."],
+        night: ["Still at it.", "Serious players play at night."],
+      };
+      const msgs = greetings[time] || greetings.morning;
+      addSystemMessage(msgs[Math.floor(Math.random() * msgs.length)]);
     }
 
-    setTimeout(() => {
-      addChoices("What would you like to do?", [
-        { label: "Play PvP", value: "pvp", variant: "primary" },
-        { label: "Play with Friend", value: "invite-friend" },
-        { label: "Practice", value: "practice" },
-        { label: "Create Tournament", value: "tournament" },
-        { label: "😄 Tell me a joke", value: "joke", variant: "chip" },
-      ]);
-      setConvState("mode-choice");
-    }, 400);
+    showChoices(500);
   }, [convState]);
 
   // === HANDLE CHOICES ===
@@ -313,13 +345,17 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
           break;
         }
         if (value === "tournament") {
-          onNavigate("tournaments");
+          addSystemMessage("Let's set up your tournament.");
+          setTimeout(() => {
+            if (sessionIdRef.current !== sid) return;
+            onNavigate("tournaments");
+          }, 700);
           return;
         }
         if (value === "invite-friend") {
           setTimeout(() => {
             if (sessionIdRef.current !== sid) return;
-            addChoices("Play with a friend — create a game or join one?", [
+            addChoices("Play with a friend — create or join?", [
               { label: "Create Game", value: "create-invite", variant: "primary" },
               { label: "Join with Code", value: "join-code" },
             ]);
@@ -332,7 +368,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
         setTimeout(() => {
           if (sessionIdRef.current !== sid) return;
           if (value === "practice") {
-            addChoices("Practice mode — which game?", [
+            addChoices("Practice mode. No pressure. Mostly.", [
               { label: "⚫ Checkers", value: "checkers" },
               { label: "♟️ Chess", value: "chess" },
             ]);
@@ -361,7 +397,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
         } else if (value === "join-code") {
           setTimeout(() => {
             if (sessionIdRef.current !== sid) return;
-            addSystemMessage("Enter your friend's invite code below to join their game.");
+            addSystemMessage("Drop the invite code below.");
             setConvState("join-code-entry");
           }, 300);
         }
@@ -373,13 +409,13 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
         setTimeout(() => {
           if (sessionIdRef.current !== sid) return;
           if (value === "checkers") {
-            addChoices("Pick your rules:", RULE_OPTIONS.map((r) => ({
+            addChoices("Pick your rules.", RULE_OPTIONS.map((r) => ({
               label: `${r.flag} ${r.name}`,
               value: r.value,
             })));
             setConvState("rules-choice");
           } else {
-            addChoices("What's your stake?", [
+            addChoices("How much are you playing for?", [
               ...QUICK_STAKES.map((a) => ({ label: `$${a}`, value: a.toString() })),
               { label: "Custom", value: "custom" },
             ]);
@@ -392,18 +428,25 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
         setConfig((prev) => ({ ...prev, ruleType: value as RuleType }));
         setTimeout(() => {
           if (sessionIdRef.current !== sid) return;
-          addChoices("What's your stake?", [
-            ...QUICK_STAKES.map((a) => ({ label: `$${a}`, value: a.toString() })),
-            { label: "Custom", value: "custom" },
-          ]);
-          setConvState("stake-choice");
+          const explanation = RULE_EXPLANATIONS[value];
+          if (explanation) {
+            addSystemMessage(explanation);
+          }
+          setTimeout(() => {
+            if (sessionIdRef.current !== sid) return;
+            addChoices("How much are you playing for?", [
+              ...QUICK_STAKES.map((a) => ({ label: `$${a}`, value: a.toString() })),
+              { label: "Custom", value: "custom" },
+            ]);
+            setConvState("stake-choice");
+          }, explanation ? 500 : 0);
         }, 300);
         break;
 
       case "stake-choice": {
         if (value === "custom") {
           setConfig((prev) => ({ ...prev, customStake: "10" }));
-          addSystemMessage("Type your custom stake amount below, then click Find Opponent.");
+          addSystemMessage("Enter your stake below.");
           setConvState("matchmaking-choice");
           return;
         }
@@ -414,7 +457,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
         } else {
           setTimeout(() => {
             if (sessionIdRef.current !== sid) return;
-            addChoices("How do you want to play?", [
+            addChoices("Matchmaking or invite?", [
               { label: "Auto Match", value: "auto", variant: "primary" },
               { label: "Invite Friend", value: "invite" },
             ]);
@@ -439,7 +482,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
         setTimeout(() => {
           if (sessionIdRef.current !== sid) return;
           if (value === "checkers") {
-            addChoices("Pick your rules:", RULE_OPTIONS.map((r) => ({
+            addChoices("Pick your rules.", RULE_OPTIONS.map((r) => ({
               label: `${r.flag} ${r.name}`,
               value: r.value,
             })));
@@ -522,12 +565,12 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
   const handleFindOpponent = useCallback(async () => {
     if (!isAuthenticated) {
       ensureWalletConnected();
-      addSystemMessage("Please sign in first to play competitive matches.");
+      addSystemMessage("You'll need to sign in first.");
       return;
     }
 
     if (!socket || !isConnected) {
-      addSystemMessage("Connecting to server...");
+      addSystemMessage("Connecting…");
       return;
     }
 
@@ -553,12 +596,12 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
   const handleGenerateInvite = useCallback(async (stakeOverride?: number) => {
     if (!isAuthenticated) {
       ensureWalletConnected();
-      addSystemMessage("Please sign in first to create invite matches.");
+      addSystemMessage("You'll need to sign in first.");
       return;
     }
 
     if (!socket || !isConnected) {
-      addSystemMessage("Connecting to server...");
+      addSystemMessage("Connecting…");
       return;
     }
 
@@ -584,7 +627,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
   const handleStartPractice = useCallback(
     (difficulty: AIDifficulty) => {
       if (!socket || !isConnected) {
-        addSystemMessage("Connecting to server...");
+        addSystemMessage("Connecting…");
         return;
       }
 
@@ -592,7 +635,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
         ? RuleType.CHESS_STANDARD
         : (config.ruleType || RuleType.AMERICAN);
 
-      addLoading(`Starting ${difficulty} ${config.gameType}...`);
+      addLoading("Setting up your practice match…");
 
       socket.emit("create_game", {
         rule_type: ruleType,
