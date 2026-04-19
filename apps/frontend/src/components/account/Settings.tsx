@@ -5,7 +5,6 @@ import { usePrivy } from "@privy-io/react-auth";
 import { BrutalistButton } from "@/components/ui/neo/BrutalistButton";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/lib/ThemeContext";
-import { useUIStore } from "@/stores/uiStore";
 import {
     Settings as SettingsIcon,
     Bell,
@@ -18,12 +17,10 @@ import {
     ChevronRight,
     User,
     Mail,
-    Image as ImageIcon
 } from "lucide-react";
 
 export function Settings() {
     const { theme, toggleTheme } = useTheme();
-    const { wallpaperEnabled, toggleWallpaper } = useUIStore();
     const { logout, authenticated, user } = usePrivy();
     const [soundEnabled, setSoundEnabled] = useState(true);
     const [notificationsEnabled, setNotificationsEnabled] = useState(true);
@@ -128,34 +125,6 @@ export function Settings() {
                                 <div className={cn(
                                     "absolute w-3.5 h-3.5 rounded-full bg-neo-white shadow-sm border border-neo-black/5 top-0.5 transition-transform",
                                     notificationsEnabled ? "translate-x-4.5" : "translate-x-0.5"
-                                )} />
-                            </div>
-                        </button>
-
-                        {/* Wallpaper Toggle */}
-                        <button
-                            onClick={toggleWallpaper}
-                            className="w-full flex items-center justify-between py-3 group"
-                        >
-                            <div className="flex items-center gap-2.5">
-                                <div className={cn(
-                                    "w-7 h-7 rounded-lg flex items-center justify-center transition-all",
-                                    wallpaperEnabled ? "bg-[#8B4513]/10 text-[#8B4513]" : "bg-neo-platinum/50 text-neo-black/30"
-                                )}>
-                                    <ImageIcon className="w-3.5 h-3.5" />
-                                </div>
-                                <div className="text-left">
-                                    <p className="font-mono text-xs font-black text-neo-black">Lobby Wallpaper</p>
-                                    <p className="text-[10px] text-neo-black/40">Daily rotating themes</p>
-                                </div>
-                            </div>
-                            <div className={cn(
-                                "w-9 h-4.5 rounded-full transition-colors relative border border-neo-black/10",
-                                wallpaperEnabled ? "bg-[#8B4513]/20" : "bg-neo-platinum/40"
-                            )}>
-                                <div className={cn(
-                                    "absolute w-3.5 h-3.5 rounded-full bg-neo-white shadow-sm border border-neo-black/5 top-0.5 transition-transform",
-                                    wallpaperEnabled ? "translate-x-4.5" : "translate-x-0.5"
                                 )} />
                             </div>
                         </button>
