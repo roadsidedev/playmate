@@ -142,66 +142,9 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
 
   const { joinCompetitiveGame } = useJoinCompetitiveGame();
 
-  // Session timeout: reset after 2hrs inactivity
-  useEffect(() => {
-    const interval = setInterval(() => {
-      if (Date.now() - lastActivity > SESSION_TIMEOUT_MS) {
-        resetConversation();
-      }
-    }, 60000);
-    return () => clearInterval(interval);
-  }, [lastActivity]);
-
   const trackActivity = useCallback(() => {
     setLastActivity(Date.now());
   }, []);
-
-  // Record visit on mount
-  useEffect(() => {
-    recordVisit();
-  }, [recordVisit]);
-
-  // Socket listener for game_created
-  useEffect(() => {
-    if (!socket || !isConnected) return;
-
-    const handleGameCreated = (game: any) => {
-      if (game.matchmaking_type === "invite" && game.invite_code) {
-        setCreatedGame({ id: game.id, invite_code: game.invite_code });
-        addSystemMessage("Code locked in. Send it to your opponent.");
-        setConvState("invite-action");
-      } else {
-        addSystemMessage("Got one.");
-        setTimeout(() => {
-          addSystemMessage("Setting things up.");
-          setTimeout(() => onGameCreated(game.id), 700);
-        }, 600);
-      }
-    };
-
-    socket.on("game_created", handleGameCreated);
-    return () => { socket.off("game_created", handleGameCreated); };
-  }, [socket, isConnected, onGameCreated]);
-
-  // Auto-scroll to bottom
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
-
-  // Resume deferred match creation after the user finishes signing in and
-  // the socket is wallet-verified (Privy JWT verified server-side).
-  useEffect(() => {
-    const pending = pendingMatchActionRef.current;
-    if (!pending || !isAuthenticated || !isVerified || !isConnected || !socket) return;
-    pendingMatchActionRef.current = null;
-    addLoading(
-      pending.type === "auto"
-        ? SEARCHING_QUIPS[Math.floor(Math.random() * SEARCHING_QUIPS.length)]
-        : INVITE_QUIPS[Math.floor(Math.random() * INVITE_QUIPS.length)]
-    );
-    setConvState("searching");
-    createCompetitiveGame(pending.params);
-  }, [isAuthenticated, isVerified, isConnected, socket, addLoading, createCompetitiveGame]);
 
   const addMessage = useCallback((msg: ConversationMessage) => {
     setMessages((prev) => [...prev, msg]);
@@ -257,6 +200,64 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
       return prev.slice(0, -1);
     });
   }, []);
+
+  // Session timeout: reset after 2hrs inactivity
+  useEffect(() => {
+    const interval = setInterval(() => {
+      if (Date.now() - lastActivity > SESSION_TIMEOUT_MS) {
+        resetConversation();
+      }
+    }, 60000);
+    return () => clearInterval(interval);
+  }, [lastActivity, resetConversation]);
+
+  // Record visit on mount
+  useEffect(() => {
+    recordVisit();
+  }, [recordVisit]);
+
+  // Socket listener for game_created
+  useEffect(() => {
+    if (!socket || !isConnected) return;
+
+    const handleGameCreated = (game: any) => {
+      if (game.matchmaking_type === "invite" && game.invite_code) {
+        setCreatedGame({ id: game.id, invite_code: game.invite_code });
+        addSystemMessage("Code locked in. Send it to your opponent.");
+        setConvState("invite-action");
+      } else {
+        addSystemMessage("Got one.");
+        setTimeout(() => {
+          addSystemMessage("Setting things up.");
+          setTimeout(() => onGameCreated(game.id), 700);
+        }, 600);
+      }
+    };
+
+    socket.on("game_created", handleGameCreated);
+    return () => { socket.off("game_created", handleGameCreated); };
+  }, [socket, isConnected, onGameCreated, addSystemMessage]);
+
+  // Auto-scroll to bottom
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
+
+  // Resume deferred match creation after the user finishes signing in and
+  // the socket is wallet-verified (Privy JWT verified server-side).
+  useEffect(() => {
+    const pending = pendingMatchActionRef.current;
+    if (!pending || !isAuthenticated || !isVerified || !isConnected || !socket) return;
+    pendingMatchActionRef.current = null;
+    addLoading(
+      pending.type === "auto"
+        ? SEARCHING_QUIPS[Math.floor(Math.random() * SEARCHING_QUIPS.length)]
+        : INVITE_QUIPS[Math.floor(Math.random() * INVITE_QUIPS.length)]
+    );
+    setConvState("searching");
+    createCompetitiveGame(pending.params);
+  }, [isAuthenticated, isVerified, isConnected, socket, addLoading, createCompetitiveGame]);
+
 
   // === GREETING ===
   useEffect(() => {
