@@ -292,7 +292,7 @@ export function StepPvPConfig({
                   <Loader2 className="mr-2 h-5 w-5 animate-spin" />
                   Searching...
                 </>
-              ) : !isLoggedIn ? (
+              ) : !isReady ? (
                 "Login to Find Opponent"
               ) : (
                 <>
