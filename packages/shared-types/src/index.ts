@@ -356,6 +356,7 @@ export interface ClientToServerEvents {
   leave_tournament_match: (data: { matchId: string }) => void;
   request_match_timer: (data: { matchId: string }) => void;
   tournament_make_move: (data: { matchId: string; move: ChessMove }) => void;
+  verify_wallet: (data: { privy_access_token?: string }, callback?: (res: { verified: boolean }) => void) => void;
 }
 
 // API Response Types

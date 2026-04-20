@@ -197,7 +197,7 @@ function SocketInitializer({ children }: { children: React.ReactNode }) {
     } finally {
       setIsSigning(false);
     }
-  }, [isConnected, address, isSigning, isFarcasterUser, user, signMessageAsync]);
+  }, [isWalletConnected, address, isSigning, isFarcasterUser, user, signMessageAsync]);
 
   // Sync requestSignature with store
   useEffect(() => {
