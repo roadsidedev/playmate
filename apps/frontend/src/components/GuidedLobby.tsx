@@ -138,6 +138,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
     createCompetitiveGame,
     isCreatingOnChain,
     isApproving: isApprovingCreate,
+    backendGameId: creatingBackendGameId,
   } = useCreateCompetitiveGame();
 
   const { joinCompetitiveGame } = useJoinCompetitiveGame();
@@ -216,26 +217,51 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
     recordVisit();
   }, [recordVisit]);
 
-  // Socket listener for game_created
+  // Socket listener for game_created — only used as a safety net for free_play games.
+  // Competitive games fire game_created before onchain; game_updated and game_started handle those.
   useEffect(() => {
     if (!socket || !isConnected) return;
 
     const handleGameCreated = (game: any) => {
-      if (game.matchmaking_type === "invite" && game.invite_code) {
-        setCreatedGame({ id: game.id, invite_code: game.invite_code });
-        addSystemMessage("Code locked in. Send it to your opponent.");
-        setConvState("invite-action");
-      } else {
-        addSystemMessage("Got one.");
-        setTimeout(() => {
-          addSystemMessage("Setting things up.");
-          setTimeout(() => onGameCreated(game.id), 700);
-        }, 600);
-      }
+      if (game.game_mode !== "free_play") return;
     };
 
     socket.on("game_created", handleGameCreated);
     return () => { socket.off("game_created", handleGameCreated); };
+  }, [socket, isConnected]);
+
+  // After onchain completes, backend emits game_updated with the invite code set.
+  useEffect(() => {
+    if (!socket || !isConnected) return;
+
+    const handleGameUpdated = (game: any) => {
+      if (creatingBackendGameId && game.id !== creatingBackendGameId) return;
+      if (game.matchmaking_type === "invite" && game.invite_code) {
+        setCreatedGame({ id: game.id, invite_code: game.invite_code });
+        addSystemMessage("Code locked in. Send it to your opponent.");
+        setConvState("invite-action");
+      }
+    };
+
+    socket.on("game_updated", handleGameUpdated);
+    return () => { socket.off("game_updated", handleGameUpdated); };
+  }, [socket, isConnected, creatingBackendGameId, addSystemMessage]);
+
+  // For competitive games, navigate once the match actually starts (auto-matched or invite accepted).
+  useEffect(() => {
+    if (!socket || !isConnected) return;
+
+    const handleGameStarted = (game: any) => {
+      if (game.game_mode === "free_play") return;
+      addSystemMessage("Got one.");
+      setTimeout(() => {
+        addSystemMessage("Setting things up.");
+        setTimeout(() => onGameCreated(game.id), 700);
+      }, 600);
+    };
+
+    socket.on("game_started", handleGameStarted);
+    return () => { socket.off("game_started", handleGameStarted); };
   }, [socket, isConnected, onGameCreated, addSystemMessage]);
 
   // Auto-scroll to bottom
