@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Undo2 } from "lucide-react";
 import { MatchmakingType, RuleType, AIDifficulty, GameMode } from "@playmate/shared-types";
 import { cn } from "@/lib/utils";
+import { useAccount } from "wagmi";
 import { useSessionStore } from "@/stores/sessionStore";
 import { useExistingSocket } from "@/lib/useSocket";
 import { useCreateCompetitiveGame } from "@/lib/useCreateCompetitiveGame";
@@ -130,7 +131,8 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
 
   const { recordVisit, isFirstVisitOfDay, getGreeting, getLastActivity, updatePreferences } = useSessionStore();
   const { socket, isConnected } = useExistingSocket();
-  const { isVerified } = useSocketStore();
+  const { isVerified, requestSignature } = useSocketStore();
+  const { address } = useAccount();
   const { isAuthenticated, ensureWalletConnected } = usePrivyAuth();
   const { displayName } = useUserProfile();
 
@@ -139,6 +141,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
     isCreatingOnChain,
     isApproving: isApprovingCreate,
     backendGameId: creatingBackendGameId,
+    error: createGameError,
   } = useCreateCompetitiveGame();
 
   const { joinCompetitiveGame } = useJoinCompetitiveGame();
@@ -269,11 +272,22 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  // Resume deferred match creation after the user finishes signing in and
-  // the socket is wallet-verified (Privy JWT verified server-side).
+  // Surface errors from useCreateCompetitiveGame into the conversation.
+  useEffect(() => {
+    if (!createGameError) return;
+    addSystemMessage(`Something went wrong: ${createGameError}`);
+    // Return to mode-choice so the user can retry without being stuck on "searching".
+    setConvState("mode-choice");
+  }, [createGameError, addSystemMessage]);
+
+  // Resume deferred match creation once ALL preconditions are satisfied:
+  // - Privy authentication complete
+  // - wagmi address synced (may lag behind Privy by one render cycle)
+  // - Socket verified by backend (Privy JWT validated server-side)
+  // - Socket connected
   useEffect(() => {
     const pending = pendingMatchActionRef.current;
-    if (!pending || !isAuthenticated || !isVerified || !isConnected || !socket) return;
+    if (!pending || !isAuthenticated || !address || !isVerified || !isConnected || !socket) return;
     pendingMatchActionRef.current = null;
     addLoading(
       pending.type === "auto"
@@ -282,7 +296,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
     );
     setConvState("searching");
     createCompetitiveGame(pending.params);
-  }, [isAuthenticated, isVerified, isConnected, socket, addLoading, createCompetitiveGame]);
+  }, [isAuthenticated, address, isVerified, isConnected, socket, addLoading, createCompetitiveGame]);
 
 
   // === GREETING ===
@@ -616,16 +630,13 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
       matchmakingType: MatchmakingType.AUTO,
     };
 
-    if (!isAuthenticated) {
+    // Guard: Privy auth + wagmi address must both be present.
+    // wagmi syncs its address from Privy asynchronously, so checking both prevents
+    // the hook's internal `if (!address) return` guard from silently aborting.
+    if (!isAuthenticated || !address) {
       pendingMatchActionRef.current = { type: "auto", params };
       ensureWalletConnected();
       addSystemMessage("Opening sign-in…");
-      return;
-    }
-
-    if (!isVerified) {
-      // Privy token is being fetched automatically — resume effect will trigger.
-      pendingMatchActionRef.current = { type: "auto", params };
       return;
     }
 
@@ -634,11 +645,30 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
       return;
     }
 
+    // Inline wallet verification — mirrors Lobby.tsx exactly.
+    // If the socket hasn't been verified yet, request it now rather than passively
+    // waiting; this ensures we proceed in the same call frame rather than relying
+    // on the resume effect (which would require a full re-render cycle).
+    if (!isVerified) {
+      if (requestSignature) {
+        try {
+          await requestSignature();
+        } catch {
+          addSystemMessage("Wallet verification failed. Please try again.");
+          return;
+        }
+      } else {
+        // Socket not yet ready; park the action and let the resume effect handle it.
+        pendingMatchActionRef.current = { type: "auto", params };
+        return;
+      }
+    }
+
     addLoading(SEARCHING_QUIPS[Math.floor(Math.random() * SEARCHING_QUIPS.length)]);
     setConvState("searching");
 
     await createCompetitiveGame(params);
-  }, [isAuthenticated, isVerified, ensureWalletConnected, socket, isConnected, createCompetitiveGame, config, addSystemMessage, addLoading]);
+  }, [isAuthenticated, address, isVerified, requestSignature, ensureWalletConnected, socket, isConnected, createCompetitiveGame, config, addSystemMessage, addLoading]);
 
   const handleGenerateInvite = useCallback(async (stakeOverride?: number) => {
     const params = {
@@ -648,16 +678,10 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
       matchmakingType: MatchmakingType.INVITE,
     };
 
-    if (!isAuthenticated) {
+    if (!isAuthenticated || !address) {
       pendingMatchActionRef.current = { type: "invite", params };
       ensureWalletConnected();
       addSystemMessage("Opening sign-in…");
-      return;
-    }
-
-    if (!isVerified) {
-      // Privy token is being fetched automatically — resume effect will trigger.
-      pendingMatchActionRef.current = { type: "invite", params };
       return;
     }
 
@@ -666,11 +690,25 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
       return;
     }
 
+    if (!isVerified) {
+      if (requestSignature) {
+        try {
+          await requestSignature();
+        } catch {
+          addSystemMessage("Wallet verification failed. Please try again.");
+          return;
+        }
+      } else {
+        pendingMatchActionRef.current = { type: "invite", params };
+        return;
+      }
+    }
+
     addLoading(INVITE_QUIPS[Math.floor(Math.random() * INVITE_QUIPS.length)]);
     setConvState("searching");
 
     await createCompetitiveGame(params);
-  }, [isAuthenticated, isVerified, ensureWalletConnected, socket, isConnected, createCompetitiveGame, config, addSystemMessage, addLoading]);
+  }, [isAuthenticated, address, isVerified, requestSignature, ensureWalletConnected, socket, isConnected, createCompetitiveGame, config, addSystemMessage, addLoading]);
 
   const handleStartPractice = useCallback(
     (difficulty: AIDifficulty) => {
@@ -703,7 +741,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
   const handleJoinWithCode = useCallback(async () => {
     if (inviteCode.length !== 8) return;
 
-    if (!isAuthenticated) {
+    if (!isAuthenticated || !address) {
       ensureWalletConnected();
       return;
     }
