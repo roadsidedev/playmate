@@ -454,7 +454,7 @@ export function registerSocialHandlers(
       io.to(`game:${data.game_id}`).emit("chat_message", {
         id: `${Date.now()}-${userId}`,
         sender_id: userId,
-        sender_name: userId!.substring(0, 8),
+        sender_name: (socket as AuthenticatedSocket).displayName ?? userId!.substring(0, 8),
         message: sanitized,
         timestamp: Date.now(),
       });

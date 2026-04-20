@@ -37,6 +37,7 @@ export interface AuthenticatedSocket extends Socket<ClientToServerEvents, Server
   userId: string;
   farcasterID: string | null;
   walletAddress: string;
+  displayName: string | null;
   /** True when the user provided a valid EIP-191 signature proving wallet ownership. */
   walletVerified: boolean;
 }
@@ -133,6 +134,7 @@ export async function socketAuthMiddleware(
         authenticatedSocket.userId = cachedUser.id;
         authenticatedSocket.farcasterID = cachedUser.farcaster_id;
         authenticatedSocket.walletAddress = cachedUser.wallet_address;
+        authenticatedSocket.displayName = cachedUser.display_name;
 
         // walletVerified is per-connection and must always be evaluated — never skip
         // it on a cache hit, otherwise every reconnect leaves the socket unverified.
@@ -299,6 +301,7 @@ export async function socketAuthMiddleware(
     authenticatedSocket.userId = user.id;
     authenticatedSocket.farcasterID = user.farcaster_id;
     authenticatedSocket.walletAddress = user.wallet_address;
+    authenticatedSocket.displayName = user.display_name;
     authenticatedSocket.walletVerified = walletVerified;
 
     // Reduced logging: Only log database authentication to reduce log volume
