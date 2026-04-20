@@ -81,31 +81,51 @@ function NavPill<T extends string>({
   layoutId,
 }: Omit<Props<T>, "isVisible"> & { layoutId: string }) {
   return (
-    <div className="rounded-full p-1 bg-white/20 backdrop-blur-2xl border-2 border-white shadow-[0_20px_50px_rgba(0,0,0,0.3)] transition-all duration-500 hover:shadow-[0_25px_60px_rgba(0,0,0,0.4)] max-w-2xl mx-auto sm:max-w-3xl md:max-w-4xl lg:max-w-5xl">
-      <div className="flex items-center gap-0 sm:gap-0 md:gap-0 rounded-full bg-black/60 px-3 py-2 md:px-4 md:py-3 justify-between w-full">
+    <div className="rounded-full p-1 bg-white/20 backdrop-blur-2xl border-2 border-white shadow-[0_20px_50px_rgba(0,0,0,0.3)] transition-shadow duration-500 hover:shadow-[0_25px_60px_rgba(0,0,0,0.4)] max-w-2xl mx-auto sm:max-w-3xl md:max-w-4xl lg:max-w-5xl">
+      <div className="flex items-center gap-0 rounded-full bg-black/60 px-3 py-2 md:px-4 md:py-3 justify-between w-full">
         {items.map(({ value, label, icon: Icon }) => {
           const isActive = activeItem === value;
           return (
-            <button
+            <motion.button
               key={value}
               onClick={() => onNavigate(value)}
+              whileTap={{ scale: 0.88 }}
               className={cn(
-                "relative flex h-12 w-12 sm:h-14 sm:w-14 md:h-16 md:w-16 items-center justify-center rounded-full transition-all duration-300 active:scale-90 touch-manipulation group flex-shrink-0",
-                isActive ? "text-white" : "text-white/50 hover:text-white/70"
+                "relative flex flex-col items-center justify-center rounded-full touch-manipulation group flex-shrink-0",
+                "h-12 w-12 sm:h-14 sm:w-14 md:h-16 md:w-16",
+                isActive ? "text-white" : "text-white/50 hover:text-white/75"
               )}
               aria-label={label}
             >
               {isActive && (
                 <motion.div
                   layoutId={`activeNav-${layoutId}`}
-                  className="absolute inset-0 rounded-full bg-gradient-to-br from-[var(--brown-primary)] to-[#8B4513] shadow-[0_0_20px_rgba(139,69,19,0.4)]"
-                  transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                  className="absolute inset-0 rounded-full bg-gradient-to-br from-[var(--brown-primary)] to-[#8B4513] shadow-[0_0_24px_rgba(139,69,19,0.5)]"
+                  transition={{ type: "spring", stiffness: 450, damping: 32 }}
                 />
               )}
-              <span className="relative z-10">
-                <Icon className={cn("h-5 w-5 sm:h-6 sm:w-6 md:h-7 md:w-7 transition-transform duration-300 group-hover:scale-110", isActive && "scale-110")} />
+              <span className="relative z-10 flex flex-col items-center gap-0.5">
+                <motion.span
+                  animate={{ scale: isActive ? 1.08 : 1 }}
+                  transition={{ type: "spring", stiffness: 400, damping: 25 }}
+                >
+                  <Icon className="h-5 w-5 sm:h-6 sm:w-6 md:h-6 md:w-6" />
+                </motion.span>
+                <AnimatePresence>
+                  {isActive && (
+                    <motion.span
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: "auto" }}
+                      exit={{ opacity: 0, height: 0 }}
+                      transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                      className="hidden sm:block text-[9px] font-mono font-bold uppercase tracking-widest leading-none overflow-hidden"
+                    >
+                      {label}
+                    </motion.span>
+                  )}
+                </AnimatePresence>
               </span>
-            </button>
+            </motion.button>
           );
         })}
       </div>

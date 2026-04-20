@@ -5,6 +5,7 @@ import type { ComponentType, SVGProps } from "react";
 import type { Game } from "@playmate/shared-types";
 import { useAccount } from "wagmi";
 import dynamic from "next/dynamic";
+import { motion, AnimatePresence } from "framer-motion";
 
 // Neo-Brutalist Components
 import { MacMenuBar } from "@/components/ui/neo/MacMenuBar";
@@ -15,23 +16,39 @@ import { FloatingNavBar } from "@/components/ui/FloatingNavBar";
 import { TournamentPage } from "@/components/TournamentPage";
 import { GuidedLobby } from "@/components/GuidedLobby";
 
+function ModuleLoader() {
+  return (
+    <div className="flex flex-col items-center justify-center gap-4 py-20">
+      <div className="flex gap-1.5">
+        {[0, 1, 2].map((i) => (
+          <div
+            key={i}
+            className="h-2 w-2 rounded-full bg-neo-black/20"
+            style={{ animation: `fade-up 0.6s ease ${i * 0.12}s infinite alternate` }}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 const GameRoom = dynamic(() => import("@/components/GameRoom").then(mod => ({ default: mod.GameRoom })), {
-  loading: () => <div className="p-8 font-mono text-center">LOADING MODULE...</div>,
+  loading: () => <ModuleLoader />,
   ssr: false
 });
 
 const LiveGamePage = dynamic(() => import("@/components/LiveGamePage").then(mod => ({ default: mod.LiveGamePage })), {
-  loading: () => <div className="p-8 font-mono text-center">LOADING MODULE...</div>,
+  loading: () => <ModuleLoader />,
   ssr: false
 });
 
 const AccountPage = dynamic(() => import("@/components/AccountPage").then(mod => ({ default: mod.AccountPage })), {
-  loading: () => <div className="p-8 font-mono text-center">LOADING MODULE...</div>,
+  loading: () => <ModuleLoader />,
   ssr: false
 });
 
 const ChessLobby = dynamic(() => import("@/components/ChessLobby").then(mod => ({ default: mod.ChessLobby })), {
-  loading: () => <div className="p-8 font-mono text-center">LOADING MODULE...</div>,
+  loading: () => <ModuleLoader />,
   ssr: false
 });
 
@@ -177,11 +194,27 @@ export default function Home() {
   // Show minimal loading state while Privy is initializing
   if (!isPrivyReady) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-neo-platinum px-4 font-mono">
-        <div className="flex flex-col items-center gap-4">
-           <div className="h-16 w-16 border-4 border-neo-black bg-neo-white animate-pulse"></div>
-           <p className="font-bold uppercase tracking-wider">Loading System...</p>
-        </div>
+      <div className="min-h-screen flex items-center justify-center bg-neo-platinum px-4">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+          className="flex flex-col items-center gap-6"
+        >
+          <motion.div
+            animate={{ rotate: 360 }}
+            transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
+            className="h-10 w-10 rounded-full border-[3px] border-neo-black/10 border-t-neo-black"
+          />
+          <motion.p
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+            className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-neo-black/40"
+          >
+            Playmate
+          </motion.p>
+        </motion.div>
       </div>
     );
   }
@@ -194,45 +227,85 @@ export default function Home() {
       <MacMenuBar />
 
       <main className="mx-auto w-full max-w-7xl px-2 pt-12 pb-28 md:px-6">
-
-        {currentView === "lobby" && (
-          <GuidedLobby
-            onNavigate={(view): void => setCurrentView(view)}
-            onGameCreated={handleGameCreated}
-            onGameJoined={handleGameJoined}
-          />
-        )}
-
-        {currentView === "tournaments" && (
-          <TournamentPage onTournamentCreated={() => {}} />
-        )}
-
-        {currentView === "live" && (
-          <MacWindow title="Live Matches">
-            <LiveGamePage
+        <AnimatePresence mode="wait">
+          {currentView === "lobby" && (
+            <motion.div
+              key="lobby"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <GuidedLobby
+                onNavigate={(view): void => setCurrentView(view)}
+                onGameCreated={handleGameCreated}
                 onGameJoined={handleGameJoined}
-                onTournamentSelected={() => setCurrentView("tournaments")}
-            />
-          </MacWindow>
-        )}
+              />
+            </motion.div>
+          )}
 
-        {currentView === "account" && (
-            <MacWindow title="Profile">
-                <AccountPage />
-            </MacWindow>
-        )}
+          {currentView === "tournaments" && (
+            <motion.div
+              key="tournaments"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <TournamentPage onTournamentCreated={() => {}} />
+            </motion.div>
+          )}
 
-        {currentView === "game" && currentGameId && (
-            <div className="h-[calc(100vh-80px)]">
-                <GameRoom
-                    key={currentGameId}
-                    gameId={currentGameId}
-                    onBack={handleBackToLobby}
-                    onGameCreated={handleGameCreated}
-                    onCompetitiveGameStateChange={setHasActiveCompetitiveGame}
+          {currentView === "live" && (
+            <motion.div
+              key="live"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <MacWindow title="Live Matches">
+                <LiveGamePage
+                  onGameJoined={handleGameJoined}
+                  onTournamentSelected={() => setCurrentView("tournaments")}
                 />
-            </div>
-        )}
+              </MacWindow>
+            </motion.div>
+          )}
+
+          {currentView === "account" && (
+            <motion.div
+              key="account"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <MacWindow title="Profile">
+                <AccountPage />
+              </MacWindow>
+            </motion.div>
+          )}
+
+          {currentView === "game" && currentGameId && (
+            <motion.div
+              key={`game-${currentGameId}`}
+              initial={{ opacity: 0, scale: 0.98 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.98 }}
+              transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+              className="h-[calc(100vh-80px)]"
+            >
+              <GameRoom
+                key={currentGameId}
+                gameId={currentGameId}
+                onBack={handleBackToLobby}
+                onGameCreated={handleGameCreated}
+                onCompetitiveGameStateChange={setHasActiveCompetitiveGame}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
       </main>
 
       {/* Product Tour */}
