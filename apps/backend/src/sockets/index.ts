@@ -163,9 +163,8 @@ async function makeAIMove(io: Server, gameId: string) {
 const MIN_AUTO_SETTLE_DURATION_MS = 60_000;
 
 async function attemptAutoSettlement(game: Game, io: Server) {
-  // Check prerequisites with detailed logging
-  if (!game.contract_game_id) {
-    logger.warn('Auto-settlement skipped: no contract_game_id', { gameId: game.id });
+  // Practice/solo games have nothing to settle on-chain — silently return.
+  if (game.game_mode !== 'competitive') {
     return;
   }
 
@@ -178,12 +177,26 @@ async function attemptAutoSettlement(game: Game, io: Server) {
     relayerAddress: autoSettlementService.getRelayerAddress(),
   });
 
-  if (game.game_mode !== 'competitive' || !isEnabled) {
-    logger.warn('Auto-settlement skipped: prerequisites not met', {
+  // Relayer not configured on this server — tell the client immediately so the
+  // 30s timeout in SettlementButton doesn't stall the manual fallback UI.
+  if (!isEnabled) {
+    logger.warn('Auto-settlement disabled on server — emitting failure for manual fallback', {
       gameId: game.id,
       contractGameId: game.contract_game_id,
-      gameMode: game.game_mode,
-      isEnabled,
+    });
+    io.to(`game:${game.id}`).emit('game_settled_automatically', {
+      success: false,
+      error: 'Automatic settlement unavailable. Please settle manually.',
+    });
+    return;
+  }
+
+  // Competitive game should always have a contract_game_id; if not, surface it.
+  if (!game.contract_game_id) {
+    logger.warn('Auto-settlement skipped: competitive game missing contract_game_id', { gameId: game.id });
+    io.to(`game:${game.id}`).emit('game_settled_automatically', {
+      success: false,
+      error: 'Automatic settlement unavailable. Please settle manually.',
     });
     return;
   }
