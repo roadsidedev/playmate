@@ -313,7 +313,7 @@ function SocketInitializer({ children }: { children: React.ReactNode }) {
     };
 
     signAuthMessage();
-  }, [isMounted, isConnected, address, walletSignature]);
+  }, [isMounted, isWalletConnected, address, walletSignature]);
 
   // Memoize auth data - allow anonymous connections for explore mode
   const auth = useMemo(() => {
@@ -322,7 +322,7 @@ function SocketInitializer({ children }: { children: React.ReactNode }) {
     let baseAuth: any;
 
     // For connected users (via Privy/Wallet)
-    if (isConnected && address && user) {
+    if (isWalletConnected && address && user) {
       baseAuth = {
         // Use Farcaster FID if available, otherwise wallet address
         farcaster_id: isFarcasterUser && user.farcasterFid ? user.farcasterFid.toString() : address,
@@ -331,7 +331,7 @@ function SocketInitializer({ children }: { children: React.ReactNode }) {
         display_name: user.name,
         pfp_url: user.avatar,
       };
-    } else if (isConnected && address) {
+    } else if (isWalletConnected && address) {
       // Fallback if Privy user object isn't fully ready but Wagmi is connected
       baseAuth = {
         farcaster_id: address,
@@ -367,13 +367,13 @@ function SocketInitializer({ children }: { children: React.ReactNode }) {
     }
 
     return undefined;
-  }, [isMounted, turnstileReady, isConnected, address, user, isFarcasterUser, turnstile_token, privyAccessToken, walletSignature, walletSignatureMessage]);
+  }, [isMounted, turnstileReady, isWalletConnected, address, user, isFarcasterUser, turnstile_token, privyAccessToken, walletSignature, walletSignatureMessage]);
 
   // Initialize socket for all users (connected or anonymous)
   useSocket(auth);
 
   useEffect(() => {
-    if (isMounted && isConnected && address) {
+    if (isMounted && isWalletConnected && address) {
       console.log("🔌 Socket connection initiated for wallet:", address);
       if (isFarcasterUser && user) {
         console.log("📱 Farcaster user:", user.name || user.farcasterFid);
@@ -381,7 +381,7 @@ function SocketInitializer({ children }: { children: React.ReactNode }) {
     } else if (isMounted && auth) {
       console.log("🔌 Socket connection initiated for anonymous user");
     }
-  }, [isMounted, isConnected, address, isFarcasterUser, user, auth]);
+  }, [isMounted, isWalletConnected, address, isFarcasterUser, user, auth]);
 
   // Don't initialize socket until mounted client-side
   if (!isMounted) {
