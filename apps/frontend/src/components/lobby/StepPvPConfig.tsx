@@ -8,6 +8,7 @@ import { BrutalistInput } from "@/components/ui/neo/BrutalistInput";
 import { MatchmakingType, RuleType } from "@playmate/shared-types";
 import { useAccount } from "wagmi";
 import { usePrivyAuth } from "@/lib/usePrivyAuth";
+import { useSocketStore } from "@/stores/socketStore";
 import { cn } from "@/lib/utils";
 import { useSessionStore, GameType } from "@/stores/sessionStore";
 import { InviteCodeDisplay } from "@/components/InviteCodeDisplay";
@@ -48,6 +49,7 @@ export function StepPvPConfig({
 }: StepPvPConfigProps) {
   const { address } = useAccount();
   const { isAuthenticated, ensureWalletConnected } = usePrivyAuth();
+  const { isVerified } = useSocketStore();
   const { updatePreferences } = useSessionStore();
 
   const [ruleType, setRuleType] = React.useState<RuleType>(
@@ -60,10 +62,12 @@ export function StepPvPConfig({
   const [showCodeInput, setShowCodeInput] = React.useState(false);
 
   const isCheckers = gameType === "checkers";
-  const isLoggedIn = isAuthenticated && address;
+  // isReady requires wallet connection AND Privy JWT verified — prevents passing
+  // an unverified socket into the competitive game creation flow.
+  const isReady = isAuthenticated && !!address && isVerified;
 
   const handleFindOpponent = () => {
-    if (!isLoggedIn) {
+    if (!isReady) {
       ensureWalletConnected();
       return;
     }
@@ -76,7 +80,7 @@ export function StepPvPConfig({
   };
 
   const handleGenerateInvite = () => {
-    if (!isLoggedIn) {
+    if (!isReady) {
       ensureWalletConnected();
       return;
     }

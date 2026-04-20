@@ -123,10 +123,14 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const sessionIdRef = useRef(0);
+  const pendingMatchActionRef = useRef<{
+    type: "auto" | "invite";
+    params: { stakeUSDC: number; isPrivate: boolean; ruleType: RuleType; matchmakingType: MatchmakingType };
+  } | null>(null);
 
   const { recordVisit, isFirstVisitOfDay, getGreeting, getLastActivity, updatePreferences } = useSessionStore();
   const { socket, isConnected } = useExistingSocket();
-  const { isVerified, requestSignature } = useSocketStore();
+  const { isVerified } = useSocketStore();
   const { isAuthenticated, ensureWalletConnected } = usePrivyAuth();
   const { displayName } = useUserProfile();
 
@@ -183,6 +187,21 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
+
+  // Resume deferred match creation after the user finishes signing in and
+  // the socket is wallet-verified (Privy JWT verified server-side).
+  useEffect(() => {
+    const pending = pendingMatchActionRef.current;
+    if (!pending || !isAuthenticated || !isVerified || !isConnected || !socket) return;
+    pendingMatchActionRef.current = null;
+    addLoading(
+      pending.type === "auto"
+        ? SEARCHING_QUIPS[Math.floor(Math.random() * SEARCHING_QUIPS.length)]
+        : INVITE_QUIPS[Math.floor(Math.random() * INVITE_QUIPS.length)]
+    );
+    setConvState("searching");
+    createCompetitiveGame(pending.params);
+  }, [isAuthenticated, isVerified, isConnected, socket, addLoading, createCompetitiveGame]);
 
   const addMessage = useCallback((msg: ConversationMessage) => {
     setMessages((prev) => [...prev, msg]);
@@ -563,40 +582,55 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
   }, [convState, messages, config, createdGame, trackActivity, selectChoice, addSystemMessage, addChoices, updatePreferences, onNavigate]);
 
   const handleFindOpponent = useCallback(async () => {
+    const params = {
+      stakeUSDC: config.stake,
+      isPrivate: false,
+      ruleType: config.gameType === "checkers" ? (config.ruleType || RuleType.INTERNATIONAL) : RuleType.CHESS_STANDARD,
+      matchmakingType: MatchmakingType.AUTO,
+    };
+
     if (!isAuthenticated) {
+      pendingMatchActionRef.current = { type: "auto", params };
       ensureWalletConnected();
-      addSystemMessage("You'll need to sign in first.");
+      addSystemMessage("Opening sign-in…");
+      return;
+    }
+
+    if (!isVerified) {
+      // Privy token is being fetched automatically — resume effect will trigger.
+      pendingMatchActionRef.current = { type: "auto", params };
       return;
     }
 
     if (!socket || !isConnected) {
       addSystemMessage("Connecting…");
       return;
-    }
-
-    if (!isVerified && requestSignature) {
-      try {
-        await requestSignature();
-      } catch {
-        return;
-      }
     }
 
     addLoading(SEARCHING_QUIPS[Math.floor(Math.random() * SEARCHING_QUIPS.length)]);
     setConvState("searching");
 
-    await createCompetitiveGame({
-      stakeUSDC: config.stake,
-      isPrivate: false,
-      ruleType: config.gameType === "checkers" ? (config.ruleType || RuleType.INTERNATIONAL) : RuleType.CHESS_STANDARD,
-      matchmakingType: MatchmakingType.AUTO,
-    });
-  }, [isAuthenticated, ensureWalletConnected, socket, isConnected, isVerified, requestSignature, createCompetitiveGame, config, addSystemMessage, addLoading]);
+    await createCompetitiveGame(params);
+  }, [isAuthenticated, isVerified, ensureWalletConnected, socket, isConnected, createCompetitiveGame, config, addSystemMessage, addLoading]);
 
   const handleGenerateInvite = useCallback(async (stakeOverride?: number) => {
+    const params = {
+      stakeUSDC: stakeOverride ?? config.stake,
+      isPrivate: true,
+      ruleType: config.gameType === "chess" ? RuleType.CHESS_STANDARD : (config.ruleType || RuleType.INTERNATIONAL),
+      matchmakingType: MatchmakingType.INVITE,
+    };
+
     if (!isAuthenticated) {
+      pendingMatchActionRef.current = { type: "invite", params };
       ensureWalletConnected();
-      addSystemMessage("You'll need to sign in first.");
+      addSystemMessage("Opening sign-in…");
+      return;
+    }
+
+    if (!isVerified) {
+      // Privy token is being fetched automatically — resume effect will trigger.
+      pendingMatchActionRef.current = { type: "invite", params };
       return;
     }
 
@@ -605,24 +639,11 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
       return;
     }
 
-    if (!isVerified && requestSignature) {
-      try {
-        await requestSignature();
-      } catch {
-        return;
-      }
-    }
-
     addLoading(INVITE_QUIPS[Math.floor(Math.random() * INVITE_QUIPS.length)]);
     setConvState("searching");
 
-    await createCompetitiveGame({
-      stakeUSDC: stakeOverride ?? config.stake,
-      isPrivate: true,
-      ruleType: config.gameType === "chess" ? RuleType.CHESS_STANDARD : (config.ruleType || RuleType.INTERNATIONAL),
-      matchmakingType: MatchmakingType.INVITE,
-    });
-  }, [isAuthenticated, ensureWalletConnected, socket, isConnected, isVerified, requestSignature, createCompetitiveGame, config, addSystemMessage, addLoading]);
+    await createCompetitiveGame(params);
+  }, [isAuthenticated, isVerified, ensureWalletConnected, socket, isConnected, createCompetitiveGame, config, addSystemMessage, addLoading]);
 
   const handleStartPractice = useCallback(
     (difficulty: AIDifficulty) => {

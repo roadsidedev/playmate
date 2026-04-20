@@ -10,7 +10,7 @@ import { ThemeProvider } from "@/lib/ThemeContext";
 import { useSocket } from "@/lib/useSocket";
 import { BackgroundMusic } from "@/components/BackgroundMusic";
 import { usePrivyAuth } from "@/lib/usePrivyAuth";
-import { PrivyProvider } from "@privy-io/react-auth";
+import { PrivyProvider, usePrivy } from "@privy-io/react-auth";
 import { base, baseSepolia } from "wagmi/chains";
 import { Toaster } from "sonner";
 import { sdk } from "@farcaster/miniapp-sdk";
@@ -145,12 +145,14 @@ function MiniAppInitializer({ children }: { children: React.ReactNode }) {
 function SocketInitializer({ children }: { children: React.ReactNode }) {
   const { address, isConnected } = useAccount();
   const { user, isAuthenticated, isFarcasterUser } = usePrivyAuth();
+  const { getAccessToken } = usePrivy();
   const { signMessageAsync } = useSignMessage();
   const { setVerified, setRequestSignature } = useSocketStore();
   const [isMounted, setIsMounted] = useState(false);
   const [walletSignature, setWalletSignature] = useState<string | undefined>(undefined);
   const [walletSignatureMessage, setWalletSignatureMessage] = useState<string | undefined>(undefined);
   const [isSigning, setIsSigning] = useState(false);
+  const [privyAccessToken, setPrivyAccessToken] = useState<string | null>(null);
 
   // Obtain a Turnstile human-verification token before connecting.
   // `ready` is true immediately when NEXT_PUBLIC_TURNSTILE_SITE_KEY is absent.
@@ -197,10 +199,36 @@ function SocketInitializer({ children }: { children: React.ReactNode }) {
     return () => setRequestSignature(null);
   }, [requestSignature, setRequestSignature]);
 
-  // Sync verified status with store
+  // Auto-fetch Privy access token when the user is authenticated.
+  // This token is used by the backend to verify wallet ownership without
+  // requiring a manual EIP-191 signature from the user.
   useEffect(() => {
-    setVerified(!!walletSignature);
-  }, [walletSignature, setVerified]);
+    if (!isAuthenticated) {
+      setPrivyAccessToken(null);
+      return;
+    }
+    let cancelled = false;
+    const fetchToken = async () => {
+      try {
+        const token = await getAccessToken();
+        if (!cancelled) setPrivyAccessToken(token);
+      } catch (err) {
+        console.warn("[SocketInitializer] Could not get Privy access token:", err);
+      }
+    };
+    fetchToken();
+    // Refresh every 10 min — Privy tokens expire at ~15 min.
+    const interval = setInterval(fetchToken, 10 * 60 * 1000);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [isAuthenticated, getAccessToken]);
+
+  // Sync verified status with store — Privy JWT is the primary proof; EIP-191 is fallback.
+  useEffect(() => {
+    setVerified(!!(privyAccessToken || walletSignature));
+  }, [privyAccessToken, walletSignature, setVerified]);
 
   // Ensure client-side only rendering to avoid hydration errors
   useEffect(() => {
@@ -311,13 +339,14 @@ function SocketInitializer({ children }: { children: React.ReactNode }) {
       return {
         ...baseAuth,
         turnstile_token,
+        privy_access_token: privyAccessToken ?? undefined,
         wallet_signature: walletSignature,
         wallet_signature_message: walletSignatureMessage,
       };
     }
 
     return undefined;
-  }, [isMounted, turnstileReady, isConnected, address, user, isFarcasterUser, turnstile_token, walletSignature, walletSignatureMessage]);
+  }, [isMounted, turnstileReady, isConnected, address, user, isFarcasterUser, turnstile_token, privyAccessToken, walletSignature, walletSignatureMessage]);
 
   // Initialize socket for all users (connected or anonymous)
   useSocket(auth);

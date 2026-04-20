@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@noble/hashes": "^1.8.0",
+    "@privy-io/server-auth": "^1.32.5",
     "@playmate/chess-engine": "workspace:*",
     "@playmate/game-engine": "workspace:*",
     "@playmate/shared-types": "workspace:*",

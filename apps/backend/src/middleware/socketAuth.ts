@@ -6,6 +6,7 @@ import { authCache } from "../utils/auth-cache";
 import { checkRateLimitAsync } from "./rateLimiter";
 import { checkIP } from "../services/IPQualityScoreService";
 import { verifyTurnstileToken } from "../services/TurnstileService";
+import { verifyPrivyToken } from "../services/PrivyVerificationService";
 import type {
   ServerToClientEvents,
   ClientToServerEvents,
@@ -17,9 +18,11 @@ interface SocketAuthData {
   username?: string;
   display_name?: string;
   pfp_url?: string;
-  // Optional EIP-191 wallet ownership proof for competitive game access.
+  // Privy access token (JWT) — auto-obtained from the logged-in Privy session.
+  // When present, used as the primary wallet ownership proof (no user interaction needed).
+  privy_access_token?: string;
+  // EIP-191 wallet ownership proof — fallback for non-Privy flows (WalletConnect, Farcaster mini-app).
   // Message format: "playmate:auth:{userId}:{isoTimestamp}"
-  // Signature must be produced by the wallet in wallet_address.
   wallet_signature?: string;
   wallet_signature_message?: string;
   // Cloudflare Turnstile human-verification token.
@@ -237,22 +240,23 @@ export async function socketAuthMiddleware(
       pfp_url: user.pfp_url
     });
 
-    // Wallet ownership verification (optional but required for competitive games).
-    // If the client provides an EIP-191 signature in the handshake, verify it now
-    // and mark the socket. The create_game handler rejects competitive games from
-    // unverified (anonymous or unproven) sockets.
+    // Wallet ownership verification (required for competitive games).
+    // Path 1 (preferred): Privy access token — zero user friction, auto-obtained from session.
+    // Path 2 (fallback):  EIP-191 signature — for WalletConnect / Farcaster mini-app flows.
     let walletVerified = false;
-    if (auth.wallet_signature && auth.wallet_signature_message && walletAddress) {
+
+    if (auth.privy_access_token && walletAddress) {
+      walletVerified = await verifyPrivyToken(auth.privy_access_token, walletAddress);
+    }
+
+    if (!walletVerified && auth.wallet_signature && auth.wallet_signature_message && walletAddress) {
       try {
         const { ethers } = await import("ethers");
         const recovered = ethers.verifyMessage(auth.wallet_signature_message, auth.wallet_signature);
         if (recovered.toLowerCase() === walletAddress.toLowerCase()) {
-          // Also check message freshness: must be within last 5 minutes
           const msgMatch = auth.wallet_signature_message.match(/playmate:auth:[^:]+:(.+)$/);
           if (msgMatch) {
             const msgAge = Date.now() - new Date(msgMatch[1]).getTime();
-            // Increase message freshness window to 24 hours to support cached signatures
-            // and reduce onboarding friction for returning users.
             walletVerified = msgAge < 24 * 60 * 60 * 1000;
           }
         }
