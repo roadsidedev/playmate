@@ -13,7 +13,9 @@ export interface SocketAuthData {
   username?: string;
   display_name?: string;
   pfp_url?: string;
-  /** Optional EIP-191 wallet ownership proof for competitive game access. */
+  /** Privy short-lived access token — verified server-side via PrivyVerificationService. */
+  privy_access_token?: string;
+  /** Optional EIP-191 wallet ownership proof — fallback for non-Privy flows. */
   wallet_signature?: string;
   wallet_signature_message?: string;
   /** Cloudflare Turnstile challenge token — obtained from useTurnstile() hook. */

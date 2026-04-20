@@ -143,11 +143,17 @@ function MiniAppInitializer({ children }: { children: React.ReactNode }) {
 }
 
 function SocketInitializer({ children }: { children: React.ReactNode }) {
-  const { address, isConnected } = useAccount();
+  // isWalletConnected = wagmi wallet address is available (not the socket state)
+  const { address, isConnected: isWalletConnected } = useAccount();
   const { user, isAuthenticated, isFarcasterUser } = usePrivyAuth();
   const { getAccessToken } = usePrivy();
   const { signMessageAsync } = useSignMessage();
-  const { setVerified, setRequestSignature } = useSocketStore();
+  const {
+    socket: socketInstance,
+    isConnected: isSocketConnected,
+    setVerified,
+    setRequestSignature,
+  } = useSocketStore();
   const [isMounted, setIsMounted] = useState(false);
   const [walletSignature, setWalletSignature] = useState<string | undefined>(undefined);
   const [walletSignatureMessage, setWalletSignatureMessage] = useState<string | undefined>(undefined);
@@ -160,7 +166,7 @@ function SocketInitializer({ children }: { children: React.ReactNode }) {
 
   // Exposed method to trigger signing
   const requestSignature = useCallback(async () => {
-    if (!isConnected || !address || isSigning) return;
+    if (!isWalletConnected || !address || isSigning) return;
 
     try {
       setIsSigning(true);
@@ -200,8 +206,8 @@ function SocketInitializer({ children }: { children: React.ReactNode }) {
   }, [requestSignature, setRequestSignature]);
 
   // Auto-fetch Privy access token when the user is authenticated.
-  // This token is used by the backend to verify wallet ownership without
-  // requiring a manual EIP-191 signature from the user.
+  // Refreshed every 10 min (tokens expire at ~15 min); does NOT trigger a socket
+  // reconnect — post-connect verification is done via the verify_wallet event below.
   useEffect(() => {
     if (!isAuthenticated) {
       setPrivyAccessToken(null);
@@ -217,7 +223,6 @@ function SocketInitializer({ children }: { children: React.ReactNode }) {
       }
     };
     fetchToken();
-    // Refresh every 10 min — Privy tokens expire at ~15 min.
     const interval = setInterval(fetchToken, 10 * 60 * 1000);
     return () => {
       cancelled = true;
@@ -225,10 +230,26 @@ function SocketInitializer({ children }: { children: React.ReactNode }) {
     };
   }, [isAuthenticated, getAccessToken]);
 
-  // Sync verified status with store — Privy JWT is the primary proof; EIP-191 is fallback.
+  // Server-confirmed wallet verification via Privy JWT.
+  // Emits verify_wallet on the EXISTING socket (no reconnect) whenever the token
+  // or socket connection state changes.  isVerified is only set true after the
+  // server ACK confirms the wallet, ensuring create_game is never sent prematurely.
   useEffect(() => {
-    setVerified(!!(privyAccessToken || walletSignature));
-  }, [privyAccessToken, walletSignature, setVerified]);
+    if (!privyAccessToken || !isSocketConnected || !socketInstance?.connected) return;
+    (socketInstance as any).emit(
+      "verify_wallet",
+      { privy_access_token: privyAccessToken },
+      (res: { verified: boolean }) => {
+        if (res.verified) setVerified(true);
+      }
+    );
+  }, [privyAccessToken, isSocketConnected, socketInstance, setVerified]);
+
+  // EIP-191 fallback: signature lives in the socket handshake so the backend
+  // already set walletVerified = true at connect time — mirror that here.
+  useEffect(() => {
+    if (walletSignature) setVerified(true);
+  }, [walletSignature, setVerified]);
 
   // Ensure client-side only rendering to avoid hydration errors
   useEffect(() => {
@@ -261,7 +282,7 @@ function SocketInitializer({ children }: { children: React.ReactNode }) {
   // Handle wallet verification signature for competitive games
   useEffect(() => {
     const signAuthMessage = async () => {
-      if (!isMounted || !isConnected || !address || walletSignature || isSigning) return;
+      if (!isMounted || !isWalletConnected || !address || walletSignature || isSigning) return;
 
       try {
         // Try to recover signature from localStorage first to avoid double sign-in

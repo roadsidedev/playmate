@@ -134,7 +134,33 @@ export async function socketAuthMiddleware(
         authenticatedSocket.farcasterID = cachedUser.farcaster_id;
         authenticatedSocket.walletAddress = cachedUser.wallet_address;
 
-        // Reduced logging: Only log cache hits at debug level to reduce log volume
+        // walletVerified is per-connection and must always be evaluated — never skip
+        // it on a cache hit, otherwise every reconnect leaves the socket unverified.
+        const cachedAddr = cachedUser.wallet_address?.toLowerCase() ?? null;
+        const isRealWallet = cachedAddr && /^0x[a-fA-F0-9]{40}$/.test(cachedAddr);
+        let walletVerified = false;
+
+        if (isRealWallet) {
+          if (auth.privy_access_token) {
+            walletVerified = await verifyPrivyToken(auth.privy_access_token, cachedAddr!);
+          }
+          if (!walletVerified && auth.wallet_signature && auth.wallet_signature_message) {
+            try {
+              const { ethers } = await import("ethers");
+              const recovered = ethers.verifyMessage(auth.wallet_signature_message, auth.wallet_signature);
+              if (recovered.toLowerCase() === cachedAddr) {
+                const msgMatch = auth.wallet_signature_message.match(/playmate:auth:[^:]+:(.+)$/);
+                if (msgMatch) {
+                  walletVerified = Date.now() - new Date(msgMatch[1]).getTime() < 24 * 60 * 60 * 1000;
+                }
+              }
+            } catch {
+              logger.warn("Wallet signature verification threw (cache-hit path)", { userId: cachedUser.id });
+            }
+          }
+        }
+
+        authenticatedSocket.walletVerified = walletVerified;
         return next();
       } else {
         // Invalidate cache if profile data changed
