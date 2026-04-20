@@ -5,6 +5,7 @@ import { MatchmakingService } from "../services/MatchmakingService";
 import { logger } from "../utils/logger";
 import { getErrorMessage } from "../utils/errors";
 import { userSocketMap } from "./socketMaps";
+import { verifyPrivyToken } from "../services/PrivyVerificationService";
 import {
   CreateGameRequest,
   JoinGameRequest,
@@ -37,6 +38,30 @@ export function registerGameManagementHandlers(
   emitActiveGamesSnapshot: (target?: AuthenticatedSocket) => Promise<void>,
   makeAIMove: (io: Server, gameId: string) => Promise<void>
 ) {
+  // Post-connection wallet verification via Privy JWT.
+  // Called by the frontend after the socket is already connected and the Privy
+  // access token becomes available.  Avoids a full socket reconnect.
+  socket.on("verify_wallet", async (
+    data: { privy_access_token?: string },
+    callback?: (res: { verified: boolean }) => void
+  ) => {
+    try {
+      const addr = socket.walletAddress?.toLowerCase();
+      const isRealWallet = addr && /^0x[a-fA-F0-9]{40}$/.test(addr);
+      let verified = false;
+
+      if (isRealWallet && data.privy_access_token) {
+        verified = await verifyPrivyToken(data.privy_access_token, addr!);
+        if (verified) socket.walletVerified = true;
+      }
+
+      if (callback) callback({ verified });
+    } catch (err) {
+      logger.warn("verify_wallet handler threw", { userId: socket.userId, error: err });
+      if (callback) callback({ verified: false });
+    }
+  });
+
   socket.on("create_game", async (data: CreateGameRequest, callback?: (response: any) => void) => {
     try {
       const userId = socket.userId;
