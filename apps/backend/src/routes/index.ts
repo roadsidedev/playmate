@@ -531,18 +531,27 @@ apiRouter.post("/games/:gameId/sign-result", requireApiKey, strictRateLimitMiddl
     // SECURITY: Validate contract_game_id matches on-chain game state
     // This prevents malicious users from modifying database to steal funds
     try {
+      const contractAddress = process.env.CONTRACT_ADDRESS;
+      const rpcUrl = process.env.RPC_URL;
+
+      if (!contractAddress) {
+        throw new AppError(503, 'Settlement service unavailable: CONTRACT_ADDRESS is not configured');
+      }
+      if (!rpcUrl) {
+        throw new AppError(503, 'Settlement service unavailable: RPC_URL is not configured');
+      }
+
       const { createPublicClient, http } = await import('viem');
       const { baseSepolia } = await import('viem/chains');
       const { CHECKERS_ESCROW_V4_ABI, GameState } = await import('@playmate/shared-types');
 
-      const rpcUrl = process.env.RPC_URL;
       const client = createPublicClient({
         chain: baseSepolia,
         transport: http(rpcUrl),
       });
 
       const onChainGame = await client.readContract({
-        address: process.env.CONTRACT_ADDRESS as `0x${string}`,
+        address: contractAddress as `0x${string}`,
         abi: CHECKERS_ESCROW_V4_ABI,
         functionName: 'games',
         args: [BigInt(game.contract_game_id)],
@@ -554,12 +563,17 @@ apiRouter.post("/games/:gameId/sign-result", requireApiKey, strictRateLimitMiddl
         throw new AppError(404, "Player 1 not found");
       }
 
-      if (onChainGame.host.toLowerCase() !== player1.wallet_address.toLowerCase()) {
+      const onChainHost: string | undefined = onChainGame?.host;
+      if (!onChainHost) {
+        throw new AppError(500, 'Failed to read game host from contract — check CONTRACT_ADDRESS and RPC_URL');
+      }
+
+      if (onChainHost.toLowerCase() !== player1.wallet_address?.toLowerCase()) {
         logger.error('Contract game ID mismatch', {
           gameId: game.id,
           contractGameId: game.contract_game_id,
           expectedHost: player1.wallet_address,
-          actualHost: onChainGame.host,
+          actualHost: onChainHost,
         });
         throw new AppError(400, "Contract game ID validation failed - host mismatch");
       }

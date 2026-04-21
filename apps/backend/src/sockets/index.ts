@@ -252,7 +252,16 @@ async function attemptAutoSettlement(game: Game, io: Server) {
       outcome,
     });
 
-    const result = await autoSettlementService.settleGameAutomatically(game.contract_game_id, outcome);
+    // Race against a 25-second server-side deadline so the socket event always
+    // arrives before the frontend's 30-second timeout timer fires.
+    const AUTO_SETTLE_TIMEOUT_MS = 25_000;
+    const settlementTimeout = new Promise<{ success: false; error: string }>((resolve) =>
+      setTimeout(() => resolve({ success: false, error: 'Auto-settlement timed out — please settle manually.' }), AUTO_SETTLE_TIMEOUT_MS)
+    );
+    const result = await Promise.race([
+      autoSettlementService.settleGameAutomatically(game.contract_game_id, outcome),
+      settlementTimeout,
+    ]);
 
     logger.info('Auto-settlement result received', {
       gameId: game.id,
