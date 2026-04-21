@@ -1,6 +1,8 @@
 import { RuleType } from "@playmate/shared-types";
 import { Server } from "socket.io";
 import { GameService } from "./GameService";
+import { autoSettlementService } from "./AutoSettlementService";
+import { db, transactions } from "../db";
 import { createLogger } from "../utils/logger";
 
 const logger = createLogger("MatchmakingService");
@@ -369,17 +371,46 @@ export class MatchmakingService {
 
       // Cancel all expired games in parallel — each is independent
       Promise.allSettled(
-        expiredEntries.map((entry) =>
-          this.gameService
-            .cancelGame(entry.gameId)
-            .then(() => {
-              logger.info(`Cancelled stale queued game ${entry.gameId}`);
-              this.notifyActiveGamesChange();
-            })
-            .catch((err) =>
-              logger.warn(`Failed to cancel stale queued game ${entry.gameId}:`, err)
-            )
-        )
+        expiredEntries.map(async (entry) => {
+          try {
+            const cancelledGame = await this.gameService.cancelGame(entry.gameId);
+            logger.info(`Cancelled stale queued game ${entry.gameId}`);
+            this.notifyActiveGamesChange();
+
+            // Trigger on-chain refund if the game was funded (has a contract_game_id)
+            if (cancelledGame.contract_game_id && cancelledGame.game_mode === "competitive") {
+              const result = await autoSettlementService.refundCancelledGame(cancelledGame.contract_game_id);
+
+              if (result.success && result.txHash) {
+                await db.insert(transactions).values({
+                  game_id: cancelledGame.id,
+                  user_id: cancelledGame.player1_id,
+                  tx_hash: result.txHash,
+                  type: "refund",
+                  amount: BigInt(cancelledGame.stake),
+                  status: "confirmed",
+                  confirmed_at: new Date(),
+                });
+              } else {
+                logger.warn(`On-chain refund failed for cancelled game ${entry.gameId}`, { error: result.error });
+              }
+
+              // Notify the player regardless of on-chain outcome
+              const playerSocket = this.io.sockets.sockets.get(entry.socketId);
+              if (playerSocket) {
+                playerSocket.emit("game_cancelled", {
+                  game_id: entry.gameId,
+                  contract_game_id: cancelledGame.contract_game_id,
+                  tx_hash: result.txHash,
+                  refund_error: result.success ? undefined : result.error,
+                  reason: "matchmaking_timeout",
+                });
+              }
+            }
+          } catch (err) {
+            logger.warn(`Failed to cancel stale queued game ${entry.gameId}:`, err);
+          }
+        })
       );
     }
   }

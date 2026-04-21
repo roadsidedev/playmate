@@ -13,16 +13,20 @@ import {
     ArrowDownLeft,
     Gamepad2,
     Wallet,
-    Loader2
+    Loader2,
+    RotateCcw
 } from "lucide-react";
 
 interface Transaction {
     id: string;
-    type: "deposit" | "withdrawal";
+    game_id?: string;
+    type: "deposit" | "withdrawal" | "refund" | "payout";
     amount: string;
-    status: "pending" | "completed" | "failed";
+    status: "pending" | "completed" | "confirmed" | "failed";
+    tx_hash?: string;
     txHash?: string;
     createdAt: string;
+    created_at?: string;
 }
 
 export function PlayHistory() {
@@ -82,12 +86,19 @@ export function PlayHistory() {
     }, [fetchGames, fetchTransactions]);
 
     const renderGameCard = (game: Game) => {
-        const isWin = game.winner_id === userId || game.winner_id === address;
-        const isDraw = !game.winner_id && game.status === GameStatus.COMPLETED;
+        const isCancelled = game.status === "cancelled";
+        const isWin = !isCancelled && (game.winner_id === userId || game.winner_id === address);
+        const isDraw = !isCancelled && !game.winner_id && game.status === GameStatus.COMPLETED;
         const opponent = game.player1_id === userId || game.player1_id === address
             ? game.player2_id
             : game.player1_id;
         const stakeAmount = Number(game.stake) / 1_000_000;
+
+        // Look up refund transaction for this game (for cancelled/draw games)
+        const refundTx = transactions.find(
+            t => t.game_id === game.id && t.type === "refund"
+        );
+        const refundTxHash = refundTx?.tx_hash || refundTx?.txHash;
 
         return (
             <div
@@ -97,9 +108,14 @@ export function PlayHistory() {
                 <div className="flex items-center gap-3.5">
                     <div className={cn(
                         "w-11 h-11 rounded-xl flex items-center justify-center border border-neo-black/5 shrink-0",
-                        isDraw ? "bg-neo-platinum/50 text-neo-black/40" : isWin ? "bg-[var(--success)]/10 text-[var(--success)]" : "bg-[var(--error)]/10 text-[var(--error)]"
+                        isCancelled ? "bg-neo-platinum/50 text-neo-black/30"
+                            : isDraw ? "bg-neo-platinum/50 text-neo-black/40"
+                            : isWin ? "bg-[var(--success)]/10 text-[var(--success)]"
+                            : "bg-[var(--error)]/10 text-[var(--error)]"
                     )}>
-                        {isDraw ? (
+                        {isCancelled ? (
+                            <RotateCcw className="w-4 h-4" />
+                        ) : isDraw ? (
                             <div className="w-4 h-4 border-2 border-current rounded-sm" />
                         ) : isWin ? (
                             <Trophy className="w-5 h-5" />
@@ -109,7 +125,7 @@ export function PlayHistory() {
                     </div>
                     <div>
                         <p className="font-sans font-bold text-sm text-neo-black">
-                            vs {opponent ? `${opponent.slice(0, 6)}...` : "Unknown"}
+                            {isCancelled ? "No opponent found" : `vs ${opponent ? `${opponent.slice(0, 6)}...` : "Unknown"}`}
                         </p>
                         <div className="flex items-center gap-1.5 mt-1">
                             <span className="font-mono text-[10px] text-neo-black/50 uppercase font-black">
@@ -126,12 +142,27 @@ export function PlayHistory() {
                 <div className="text-right">
                     <p className={cn(
                         "font-mono font-black text-sm",
-                        isDraw ? "text-neo-black/30" : isWin ? "text-[var(--success)]" : "text-[var(--error)]"
+                        isCancelled ? "text-neo-black/30"
+                            : isDraw ? "text-neo-black/30"
+                            : isWin ? "text-[var(--success)]"
+                            : "text-[var(--error)]"
                     )}>
-                        {isDraw ? "$0" : isWin ? `+$${stakeAmount.toFixed(0)}` : `-$${stakeAmount.toFixed(0)}`}
+                        {isCancelled || isDraw ? `$${stakeAmount.toFixed(0)}` : isWin ? `+$${stakeAmount.toFixed(0)}` : `-$${stakeAmount.toFixed(0)}`}
                     </p>
-                    <div className="mt-1 text-[9px] font-black uppercase text-neo-black/40 tracking-widest">
-                        {isDraw ? "Draw" : isWin ? "Won" : "Lost"}
+                    <div className="mt-1 flex flex-col items-end gap-0.5">
+                        <span className="text-[9px] font-black uppercase text-neo-black/40 tracking-widest">
+                            {isCancelled ? "Refunded" : isDraw ? "Draw" : isWin ? "Won" : "Lost"}
+                        </span>
+                        {refundTxHash && (
+                            <a
+                                href={`https://basescan.org/tx/${refundTxHash}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-[9px] font-mono font-black underline hover:no-underline text-neo-black/40"
+                            >
+                                VIEW TX
+                            </a>
+                        )}
                     </div>
                 </div>
             </div>
@@ -140,7 +171,22 @@ export function PlayHistory() {
 
     const renderTransactionCard = (tx: Transaction) => {
         const isDeposit = tx.type === "deposit";
+        const isRefund = tx.type === "refund";
+        const isPayout = tx.type === "payout";
         const amount = Number(tx.amount) / 1_000_000;
+        const txHash = tx.tx_hash || tx.txHash;
+        const createdAt = tx.created_at || tx.createdAt;
+        const isConfirmed = tx.status === "confirmed" || tx.status === "completed";
+
+        // Skip refund/payout records linked to games — they surface via renderGameCard
+        if ((isRefund || isPayout) && tx.game_id) return null;
+
+        const label = isDeposit ? "Deposit" : isPayout ? "Payout" : isRefund ? "Refund" : "Withdrawal";
+        const colorClass = isDeposit || isPayout || isRefund
+            ? "bg-[var(--success)]/10 text-[var(--success)]"
+            : "bg-[var(--warning)]/10 text-[var(--warning)]";
+        const amountColor = isDeposit || isPayout || isRefund ? "text-[var(--success)]" : "text-[var(--warning)]";
+        const amountPrefix = isDeposit || isPayout || isRefund ? "+" : "-";
 
         return (
             <div
@@ -150,43 +196,40 @@ export function PlayHistory() {
                 <div className="flex items-center gap-3.5">
                     <div className={cn(
                         "w-11 h-11 rounded-xl flex items-center justify-center border border-neo-black/5 shrink-0",
-                        isDeposit ? "bg-[var(--success)]/10 text-[var(--success)]" : "bg-[var(--warning)]/10 text-[var(--warning)]"
+                        colorClass
                     )}>
                         {isDeposit ? (
                             <ArrowDownLeft className="w-5 h-5" />
+                        ) : isRefund ? (
+                            <RotateCcw className="w-5 h-5" />
                         ) : (
                             <ArrowUpRight className="w-5 h-5" />
                         )}
                     </div>
                     <div>
-                        <p className="font-sans font-bold text-sm text-neo-black">
-                            {isDeposit ? "Deposit" : "Withdrawal"}
-                        </p>
+                        <p className="font-sans font-bold text-sm text-neo-black">{label}</p>
                         <div className="flex items-center gap-1.5 mt-1">
                             <span className={cn(
                                 "font-mono text-[9px] uppercase font-black tracking-widest",
-                                tx.status === "completed" ? "text-[var(--success)]" : tx.status === "pending" ? "text-[var(--warning)]" : "text-[var(--error)]"
+                                isConfirmed ? "text-[var(--success)]" : tx.status === "pending" ? "text-[var(--warning)]" : "text-[var(--error)]"
                             )}>
-                                {tx.status}
+                                {isConfirmed ? "confirmed" : tx.status}
                             </span>
                             <span className="text-[10px] text-neo-black/20">•</span>
                             <span className="font-mono text-[10px] text-neo-black/50">
-                                {getTimeSince(tx.createdAt)}
+                                {getTimeSince(createdAt)}
                             </span>
                         </div>
                     </div>
                 </div>
 
                 <div className="text-right">
-                    <p className={cn(
-                        "font-mono font-black text-sm",
-                        isDeposit ? "text-[var(--success)]" : "text-[var(--warning)]"
-                    )}>
-                        {isDeposit ? "+" : "-"}${amount.toFixed(2)}
+                    <p className={cn("font-mono font-black text-sm", amountColor)}>
+                        {amountPrefix}${amount.toFixed(2)}
                     </p>
-                    {tx.txHash && (
+                    {txHash && (
                         <a
-                            href={`https://basescan.org/tx/${tx.txHash}`}
+                            href={`https://basescan.org/tx/${txHash}`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="text-[9px] font-mono font-black underline hover:no-underline text-neo-black/40 block mt-1"

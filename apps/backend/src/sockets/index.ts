@@ -33,6 +33,7 @@ import {
 } from "./gameHandlers";
 import { clearSocketRateLimit } from "../middleware/socketRateLimiter";
 import { userSocketMap } from "./socketMaps";
+import { db, transactions } from "../db";
 export { userSocketMap };
 
 const gameService = new GameService();
@@ -263,18 +264,44 @@ async function attemptAutoSettlement(game: Game, io: Server) {
       settlementTimeout,
     ]);
 
+    const txHash = 'txHash' in result ? result.txHash : undefined;
+
     logger.info('Auto-settlement result received', {
       gameId: game.id,
       contractGameId: game.contract_game_id,
       outcome,
       success: result.success,
-      txHash: result.txHash,
+      txHash,
       error: result.error,
     });
 
+    // Record refund transactions for draws so both players see it in their history
+    if (result.success && txHash && outcome === 'draw' && game.player2_id) {
+      await Promise.allSettled([
+        db.insert(transactions).values({
+          game_id: game.id,
+          user_id: game.player1_id,
+          tx_hash: txHash,
+          type: 'refund',
+          amount: BigInt(game.stake),
+          status: 'confirmed',
+          confirmed_at: new Date(),
+        }),
+        db.insert(transactions).values({
+          game_id: game.id,
+          user_id: game.player2_id,
+          tx_hash: txHash,
+          type: 'refund',
+          amount: BigInt(game.stake),
+          status: 'confirmed',
+          confirmed_at: new Date(),
+        }),
+      ]);
+    }
+
     io.to(`game:${game.id}`).emit('game_settled_automatically', {
       success: result.success,
-      txHash: result.txHash,
+      txHash,
       error: result.error
     });
   } catch (error) {
@@ -354,7 +381,7 @@ export function setupSocketHandlers(io: Server) {
     // Register modular handlers
     registerGameManagementHandlers(io, socket, gameService, matchmakingService, scheduleActiveGamesBroadcast, emitActiveGamesSnapshot, makeAIMove);
     registerGameplayHandlers(io, socket, gameService, makeAIMove, attemptAutoSettlement);
-    registerControlHandlers(io, socket, gameService, scheduleActiveGamesBroadcast);
+    registerControlHandlers(io, socket, gameService, scheduleActiveGamesBroadcast, attemptAutoSettlement);
     registerSocialHandlers(io, socket, gameService, scheduleActiveGamesBroadcast, attemptAutoSettlement);
 
     socket.on("disconnect", async (reason) => {

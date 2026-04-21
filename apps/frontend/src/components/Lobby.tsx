@@ -52,6 +52,7 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
   const [error, setError] = useState<string>("");
   const [createdGame, setCreatedGame] = useState<{ id: string; invite_code?: string; contract_game_id?: string } | null>(null);
   const [isWaitingForJoinBackend, setIsWaitingForJoinBackend] = useState(false);
+  const [cancelledRefundTx, setCancelledRefundTx] = useState<{ txHash?: string; error?: string } | null>(null);
 
   // High-level hooks for create and join flows
   const {
@@ -120,6 +121,23 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
       onGameJoined(game.id);
     };
 
+    const handleGameCancelled = (data: {
+      game_id: string;
+      contract_game_id: string;
+      tx_hash?: string;
+      refund_error?: string;
+      reason: string;
+    }) => {
+      setCreatedGame(null);
+      if (data.tx_hash) {
+        setCancelledRefundTx({ txHash: data.tx_hash });
+        setError("No opponent found — your stake has been refunded automatically.");
+      } else {
+        setCancelledRefundTx({ error: data.refund_error });
+        setError("No opponent found. Automatic refund failed — please contact support.");
+      }
+    };
+
     const handleSocketError = (socketError: any) => {
       setError(socketError.message || "An error occurred");
       setIsWaitingForJoinBackend(false);
@@ -128,12 +146,14 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
     currentSocket.on("game_created", handleGameCreated);
     currentSocket.on("game_updated", handleGameUpdated);
     currentSocket.on("game_matched", handleGameMatched);
+    currentSocket.on("game_cancelled", handleGameCancelled);
     currentSocket.on("error", handleSocketError);
 
     return () => {
       currentSocket.off("game_created", handleGameCreated);
       currentSocket.off("game_updated", handleGameUpdated);
       currentSocket.off("game_matched", handleGameMatched);
+      currentSocket.off("game_cancelled", handleGameCancelled);
       currentSocket.off("error", handleSocketError);
     };
   }, [isConnected, onGameCreated, onGameJoined]);
@@ -294,14 +314,37 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
     <div className="space-y-6 p-2">
       {showLoadingWave && <LoadingWave />}
       {error && (
-        <div className="bg-danger p-5 rounded-2xl shadow-lg border-none animate-in fade-in slide-in-from-top-4">
+        <div className={cn(
+          "p-5 rounded-2xl shadow-lg border-none animate-in fade-in slide-in-from-top-4",
+          cancelledRefundTx ? "bg-neo-black/80" : "bg-danger"
+        )}>
           <div className="flex items-start gap-4">
             <AlertCircle className="h-6 w-6 text-white flex-shrink-0 mt-0.5" />
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-black text-white uppercase tracking-[0.2em]">Setup Failed</p>
-              <p className="text-sm text-white/90 mt-1">{error} — Your funds have not been moved.</p>
+              <p className="text-sm font-black text-white uppercase tracking-[0.2em]">
+                {cancelledRefundTx ? "Match Timed Out" : "Setup Failed"}
+              </p>
+              <p className="text-sm text-white/90 mt-1">
+                {cancelledRefundTx
+                  ? error
+                  : `${error} — Your funds have not been moved.`}
+              </p>
+              {cancelledRefundTx?.txHash && (
+                <a
+                  href={`https://basescan.org/tx/${cancelledRefundTx.txHash}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-block mt-2 text-[10px] font-mono font-black uppercase tracking-widest text-white/60 underline hover:text-white transition-colors"
+                >
+                  VIEW REFUND TX
+                </a>
+              )}
             </div>
-            <button onClick={() => setError("")} className="text-white/70 hover:text-white transition-colors flex-shrink-0" aria-label="Dismiss error">
+            <button
+              onClick={() => { setError(""); setCancelledRefundTx(null); }}
+              className="text-white/70 hover:text-white transition-colors flex-shrink-0"
+              aria-label="Dismiss"
+            >
               <X className="h-5 w-5" />
             </button>
           </div>

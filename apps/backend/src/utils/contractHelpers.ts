@@ -263,6 +263,36 @@ export class CheckersEscrowV4Helper {
     }
 
     /**
+     * Cancel a pending game (before opponent joins) and refund the host's stake.
+     * The relayer wallet must be authorized to call cancelGame on the contract.
+     */
+    async cancelGame(
+        gameId: string | number | bigint
+    ): Promise<ContractTransactionReceipt | null> {
+        if (!this.signer) {
+            throw new Error('Signer required for cancelGame operation');
+        }
+
+        try {
+            const tx = await this.contract.cancelGame(gameId);
+            const receipt = await tx.wait();
+
+            logger.info('Game cancelled on-chain', {
+                gameId: gameId.toString(),
+                txHash: receipt.hash,
+            });
+
+            return receipt;
+        } catch (error) {
+            logger.error('Failed to cancel game on-chain', {
+                gameId: gameId.toString(),
+                error: error instanceof Error ? error.message : 'Unknown error',
+            });
+            throw error;
+        }
+    }
+
+    /**
      * Claim timeout for a game that hasn't been settled
      */
     async claimTimeout(

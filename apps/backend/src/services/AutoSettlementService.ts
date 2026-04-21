@@ -271,6 +271,55 @@ export class AutoSettlementService {
     }
 
     /**
+     * Refund a cancelled game on-chain by calling cancelGame via the relayer.
+     * Used when a matchmaking-timeout game had funds locked on-chain (PENDING state).
+     * The relayer wallet must be authorized to call cancelGame on the contract.
+     */
+    async refundCancelledGame(
+        contractGameId: string
+    ): Promise<{ success: boolean; txHash?: string; error?: string }> {
+        if (this.initializationPromise) {
+            await this.initializationPromise;
+            this.initializationPromise = null;
+        }
+
+        if (!this.enabled) {
+            logger.debug('Auto-refund disabled, skipping', { contractGameId });
+            return { success: false, error: 'Automatic payout is disabled' };
+        }
+
+        if (!this.contractHelper) {
+            logger.error('Auto-refund not initialized', { contractGameId });
+            return { success: false, error: 'Auto settlement service not initialized' };
+        }
+
+        try {
+            logger.info('🚀 Refunding cancelled game on-chain', {
+                contractGameId,
+                relayerAddress: this.relayerAddress,
+            });
+
+            const receipt = await this.contractHelper.cancelGame(contractGameId);
+
+            if (!receipt?.hash) {
+                throw new Error('Transaction receipt is missing hash');
+            }
+
+            logger.info('✅ On-chain refund successful', {
+                contractGameId,
+                txHash: receipt.hash,
+                blockNumber: receipt.blockNumber,
+            });
+
+            return { success: true, txHash: receipt.hash };
+        } catch (error) {
+            const msg = error instanceof Error ? error.message : 'Unknown error';
+            logger.error('❌ On-chain refund failed', { contractGameId, error: msg });
+            return { success: false, error: msg };
+        }
+    }
+
+    /**
      * Check if automatic settlement is enabled
      */
     isEnabled(): boolean {

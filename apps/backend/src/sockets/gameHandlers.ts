@@ -294,7 +294,8 @@ export function registerControlHandlers(
   io: Server,
   socket: AuthenticatedSocket,
   gameService: GameService,
-  scheduleActiveGamesBroadcast: () => void
+  scheduleActiveGamesBroadcast: () => void,
+  attemptAutoSettlement: (game: Game, io: Server) => Promise<void>
 ) {
   const userId = socket.userId;
 
@@ -332,6 +333,7 @@ export function registerControlHandlers(
       const game = await gameService.acceptDraw(data.game_id, userId!);
       io.to(`game:${data.game_id}`).emit("draw_accepted", game);
       scheduleActiveGamesBroadcast();
+      attemptAutoSettlement(game, io);
     } catch (error: unknown) {
       socket.emit("error", { code: "ACCEPT_DRAW_ERROR", message: getErrorMessage(error) });
     }
