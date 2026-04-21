@@ -8,6 +8,7 @@ import { farcasterWagmiConfig } from "@/lib/farcasterWagmi";
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { ThemeProvider } from "@/lib/ThemeContext";
 import { useSocket } from "@/lib/useSocket";
+import { onSocketStateChange } from "@/lib/socket";
 import { BackgroundMusic } from "@/components/BackgroundMusic";
 import { usePrivyAuth } from "@/lib/usePrivyAuth";
 import { PrivyProvider, usePrivy } from "@privy-io/react-auth";
@@ -159,10 +160,58 @@ function SocketInitializer({ children }: { children: React.ReactNode }) {
   const [walletSignatureMessage, setWalletSignatureMessage] = useState<string | undefined>(undefined);
   const [isSigning, setIsSigning] = useState(false);
   const [privyAccessToken, setPrivyAccessToken] = useState<string | null>(null);
+  const privyTokenRef = useRef<string | null>(null);
+  const socketRef = useRef<typeof socketInstance | null>(null);
 
   // Obtain a Turnstile human-verification token before connecting.
   // `ready` is true immediately when NEXT_PUBLIC_TURNSTILE_SITE_KEY is absent.
   const { token: turnstile_token, ready: turnstileReady } = useTurnstile();
+
+  // Wait for a wallet-connected socket then emit verify_wallet and await backend ACK.
+  // Called by requestSignature to guarantee the backend has confirmed verification
+  // before game creation proceeds — prevents the anonymous-socket race condition.
+  const ensureBackendVerified = useCallback(async (): Promise<void> => {
+    const isWalletSocket = (s: any): boolean =>
+      !!s?.connected && /^0x[a-fA-F0-9]{40}$/.test(s.auth?.wallet_address ?? '');
+
+    let currentSocket: any = socketRef.current;
+    if (!isWalletSocket(currentSocket)) {
+      console.log('[SocketInitializer] Waiting for wallet socket reconnect before verifying...');
+      currentSocket = await new Promise<any>((resolve, reject) => {
+        const timeout = setTimeout(
+          () => reject(new Error('Wallet socket reconnect timeout')),
+          8000
+        );
+        const check = () => {
+          const s = socketRef.current;
+          if (isWalletSocket(s)) {
+            clearTimeout(timeout);
+            unsubscribe();
+            resolve(s);
+          }
+        };
+        const unsubscribe = onSocketStateChange(check);
+        check();
+      });
+    }
+
+    const token = privyTokenRef.current;
+    if (!currentSocket || !token) return;
+
+    const verified = await new Promise<boolean>((resolve) => {
+      currentSocket.emit(
+        'verify_wallet',
+        { privy_access_token: token },
+        (res: { verified: boolean }) => resolve(res.verified)
+      );
+    });
+
+    if (verified) {
+      setVerified(true);
+    } else {
+      throw new Error('Backend wallet verification failed');
+    }
+  }, [setVerified]);
 
   // Exposed method to trigger signing
   const requestSignature = useCallback(async () => {
@@ -190,6 +239,11 @@ function SocketInitializer({ children }: { children: React.ReactNode }) {
       }));
       
       console.log("[SocketInitializer] Wallet verification signature obtained and cached");
+
+      // CRITICAL: Ensure backend confirms wallet verification before returning.
+      // The socket may be anonymous and need to reconnect with the new signature first.
+      await ensureBackendVerified();
+
       return signature;
     } catch (err) {
       console.error("[SocketInitializer] Failed to sign auth message:", err);
@@ -197,13 +251,17 @@ function SocketInitializer({ children }: { children: React.ReactNode }) {
     } finally {
       setIsSigning(false);
     }
-  }, [isWalletConnected, address, isSigning, isFarcasterUser, user, signMessageAsync]);
+  }, [isWalletConnected, address, isSigning, isFarcasterUser, user, signMessageAsync, ensureBackendVerified]);
 
   // Sync requestSignature with store
   useEffect(() => {
     setRequestSignature(requestSignature);
     return () => setRequestSignature(null);
   }, [requestSignature, setRequestSignature]);
+
+  // Keep refs current so async callbacks never capture stale closures
+  useEffect(() => { privyTokenRef.current = privyAccessToken; }, [privyAccessToken]);
+  useEffect(() => { socketRef.current = socketInstance; }, [socketInstance]);
 
   // Auto-fetch Privy access token when the user is authenticated.
   // Refreshed every 10 min (tokens expire at ~15 min); does NOT trigger a socket
@@ -245,11 +303,11 @@ function SocketInitializer({ children }: { children: React.ReactNode }) {
     );
   }, [privyAccessToken, isSocketConnected, socketInstance, setVerified]);
 
-  // EIP-191 fallback: signature lives in the socket handshake so the backend
-  // already set walletVerified = true at connect time — mirror that here.
-  useEffect(() => {
-    if (walletSignature) setVerified(true);
-  }, [walletSignature, setVerified]);
+  // NOTE: isVerified is only set via backend ACK (verify_wallet event above or
+  // ensureBackendVerified in requestSignature). The old EIP-191 fallback that
+  // set isVerified=true immediately on walletSignature state was removed because
+  // it fired before the socket reconnected, causing the WALLET_VERIFICATION_REQUIRED
+  // race condition in GuidedLobby.
 
   // Ensure client-side only rendering to avoid hydration errors
   useEffect(() => {
