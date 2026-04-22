@@ -71,7 +71,96 @@ apiRouter.post("/users", async (req, res, next) => {
 });
 
 /**
- * Get user transactions
+ * Admin: Cancel a stuck game on-chain (PENDING state only).
+ *
+ * POST /api/admin/cancel-stuck-game
+ * Body: { contract_game_id: string }
+ * Headers: x-api-key (required)
+ *
+ * Calls cancelGame on the contract to refund the host's deposit.
+ * Only works when the on-chain game is in PENDING state (no opponent joined).
+ */
+apiRouter.post("/admin/cancel-stuck-game", requireApiKey, strictRateLimitMiddleware, async (req, res, next) => {
+  try {
+    const { contract_game_id } = req.body;
+    if (!contract_game_id) {
+      throw new AppError(400, "contract_game_id is required");
+    }
+
+    // Verify on-chain state is PENDING (safe to cancel)
+    const contractAddress = process.env.CONTRACT_ADDRESS;
+    const rpcUrl = process.env.RPC_URL;
+
+    if (!contractAddress) {
+      throw new AppError(503, "CONTRACT_ADDRESS not configured");
+    }
+    if (!rpcUrl) {
+      throw new AppError(503, "RPC_URL not configured");
+    }
+
+    const { createPublicClient, http } = await import("viem");
+    const { baseSepolia } = await import("viem/chains");
+    const { CHECKERS_ESCROW_V4_ABI, GameState } = await import("@playmate/shared-types");
+
+    const client = createPublicClient({
+      chain: baseSepolia,
+      transport: http(rpcUrl),
+    });
+
+    const onChainGame = await client.readContract({
+      address: contractAddress as `0x${string}`,
+      abi: CHECKERS_ESCROW_V4_ABI,
+      functionName: "getGame",
+      args: [BigInt(contract_game_id)],
+    }) as any;
+
+    const onChainState = Number(onChainGame.state);
+
+    if (onChainState === GameState.COMPLETED) {
+      throw new AppError(400, "Game is already COMPLETED on-chain — no action needed");
+    }
+    if (onChainState === GameState.PLAYING) {
+      throw new AppError(400, "Game is in PLAYING state — use claimTimeout after 24h or settle normally");
+    }
+    if (onChainState === GameState.NON_EXISTENT) {
+      throw new AppError(404, "Game does not exist on-chain");
+    }
+    // PENDING or CANCELLED are safe to call cancelGame on (or already cancelled)
+    if (onChainState === GameState.CANCELLED) {
+      return res.json({
+        success: true,
+        data: { message: "Game is already CANCELLED on-chain", contract_game_id, state: "CANCELLED" },
+        timestamp: Date.now(),
+      });
+    }
+
+    // State is PENDING — cancel it via auto-settlement service
+    const result = await autoSettlementService.refundCancelledGame(contract_game_id);
+
+    if (result.success) {
+      logger.info("Stuck game cancelled on-chain", { contract_game_id, txHash: result.txHash });
+    }
+
+    return res.json({
+      success: result.success,
+      data: result.success
+        ? { message: "Game cancelled on-chain, host refunded", contract_game_id, txHash: result.txHash, state: "CANCELLED" }
+        : { message: result.error, contract_game_id },
+      timestamp: Date.now(),
+    });
+  } catch (error) {
+    if (error instanceof AppError) throw error;
+    logger.error("Cancel stuck game error:", error);
+    next(error);
+  }
+});
+
+/**
+ * Auto-Settlement Diagnostics
+ * GET /api/metrics/auto-settlement
+ * 
+ * Returns diagnostics for debugging auto-settlement issues.
+ * This helps identify why automatic settlement might be failing.
  */
 apiRouter.get("/users/:walletAddress/transactions", async (req, res, next) => {
   try {

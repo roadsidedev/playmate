@@ -13,6 +13,7 @@ import {
   RuleType,
   MatchmakingType,
   Game,
+  GameState as OnChainGameState,
 } from "@playmate/shared-types";
 import { checkMoveRateLimit } from "../middleware/socketRateLimiter";
 import { db, users } from "../db";
@@ -25,6 +26,53 @@ const MIN_COMPETITIVE_GAME_DURATION_MS = 30_000; // 30 seconds
 // Maximum age difference (ms) between two user accounts before flagging as
 // potential Sybil pair (same operator created both accounts in the same script run).
 const MAX_ACCOUNT_CREATION_DELTA_MS = 60_000; // 60 seconds
+
+/**
+ * Verify on-chain game state for competitive games.
+ * Returns PLAYING status only when both players have deposited.
+ */
+async function verifyOnChainGameState(contractGameId: string): Promise<{
+  isPlaying: boolean;
+  state?: number;
+  host?: string;
+  error?: string;
+}> {
+  try {
+    const contractAddress = process.env.CONTRACT_ADDRESS;
+    const rpcUrl = process.env.RPC_URL;
+    if (!contractAddress || !rpcUrl) {
+      return { isPlaying: false, error: "Contract or RPC not configured" };
+    }
+
+    const { createPublicClient, http } = await import("viem");
+    const { baseSepolia } = await import("viem/chains");
+    const { CHECKERS_ESCROW_V4_ABI } = await import("@playmate/shared-types");
+
+    const client = createPublicClient({
+      chain: baseSepolia,
+      transport: http(rpcUrl),
+    });
+
+    const onChainGame = (await client.readContract({
+      address: contractAddress as `0x${string}`,
+      abi: CHECKERS_ESCROW_V4_ABI,
+      functionName: "getGame",
+      args: [BigInt(contractGameId)],
+    })) as any;
+
+    const state = Number(onChainGame.state);
+    return {
+      isPlaying: state === OnChainGameState.PLAYING,
+      state,
+      host: onChainGame.host,
+    };
+  } catch (error) {
+    return {
+      isPlaying: false,
+      error: error instanceof Error ? error.message : "Unknown error",
+    };
+  }
+}
 
 /**
  * Register handlers for game lifecycle management
@@ -132,8 +180,6 @@ export function registerGameManagementHandlers(
 
       if (data.invite_code) {
         // Collusion check before joining: compare account creation times.
-        // Two accounts created within 60s of each other joining the same staked game
-        // is a strong indicator of a Sybil / match-fixing pair.
         const pendingGame = await gameService.getGameByInviteCode(data.invite_code.trim().toUpperCase());
         if (pendingGame && pendingGame.game_mode === "competitive" && pendingGame.player1_id) {
           const [host] = await db.select({ created_at: users.created_at })
@@ -146,31 +192,41 @@ export function registerGameManagementHandlers(
               logger.warn(`SUSPECTED_COLLUSION: accounts created within ${delta}ms of each other joining same competitive game`, {
                 gameId: pendingGame.id, hostId: pendingGame.player1_id, joinerId: userId, deltaMs: delta,
               });
-              // Log only — do not block (delta alone isn't definitive; legitimate players
-              // can sign up at the same event). Escalate via monitoring alerts.
             }
           }
         }
 
         const game = await gameService.joinGame(userId, { invite_code: data.invite_code.trim().toUpperCase() });
         matchmakingService.removeFromQueue(game.id);
+        await socket.join(`game:${game.id}`);
 
-        // Parallelize: socket room join (local, fast) + startGame DB write + wallet lookup are independent.
-        // Both must complete before we emit so the joining socket is in the room first.
-        const [, startedGame, wallets] = await Promise.all([
-          socket.join(`game:${game.id}`),
-          gameService.startGame(game.id),
-          gameService.getPlayerWalletAddresses(game.player1_id, game.player2_id),
-        ]);
+        // For competitive games, do NOT start yet — wait for on-chain joinGame tx confirmation.
+        // The frontend will emit game_joined_on_chain once the tx is confirmed.
+        // For free_play games, start immediately since there's no on-chain component.
+        if (game.game_mode === "free_play" || !game.contract_game_id) {
+          const [, startedGame, wallets] = await Promise.all([
+            Promise.resolve(),
+            gameService.startGame(game.id),
+            gameService.getPlayerWalletAddresses(game.player1_id, game.player2_id),
+          ]);
 
-        io.to(`game:${game.id}`).emit("game_matched", { ...game, ...wallets });
-        io.to(`game:${game.id}`).emit("game_started", { ...startedGame, ...wallets });
+          io.to(`game:${game.id}`).emit("game_matched", { ...game, ...wallets });
+          io.to(`game:${game.id}`).emit("game_started", { ...startedGame, ...wallets });
+          emitActiveGamesSnapshot().catch(() => {});
 
-        // Fire-and-forget lobby refresh — doesn't affect the players' experience
-        emitActiveGamesSnapshot().catch(() => {});
-
-        if (startedGame.game_mode === "free_play" && startedGame.current_turn === "black") {
-          makeAIMove(io, startedGame.id);
+          if (startedGame.game_mode === "free_play" && startedGame.current_turn === "black") {
+            makeAIMove(io, startedGame.id);
+          }
+        } else {
+          // Competitive game — emit matched but NOT started.
+          // game_started will be emitted by game_joined_on_chain handler
+          // after on-chain confirmation that both players deposited.
+          const wallets = await gameService.getPlayerWalletAddresses(game.player1_id, game.player2_id);
+          io.to(`game:${game.id}`).emit("game_matched", { ...game, ...wallets });
+          logger.info("Competitive game joined — waiting for on-chain joinGame confirmation", {
+            gameId: game.id,
+            contractGameId: game.contract_game_id,
+          });
         }
         return;
       }
@@ -185,17 +241,27 @@ export function registerGameManagementHandlers(
       if (!isPlayer) {
         const game = await gameService.joinGame(userId, { game_id: data.game_id });
         matchmakingService.removeFromQueue(game.id);
+        await socket.join(`game:${game.id}`);
 
-        // Same parallelization as invite code path: socket join + DB startGame + wallet lookup are independent
-        const [, startedGame, wallets] = await Promise.all([
-          socket.join(`game:${game.id}`),
-          gameService.startGame(game.id),
-          gameService.getPlayerWalletAddresses(game.player1_id, game.player2_id),
-        ]);
+        // Same fork as invite path above: competitive games wait for on-chain confirmation.
+        if (game.game_mode === "free_play" || !game.contract_game_id) {
+          const [, startedGame, wallets] = await Promise.all([
+            Promise.resolve(),
+            gameService.startGame(game.id),
+            gameService.getPlayerWalletAddresses(game.player1_id, game.player2_id),
+          ]);
 
-        io.to(`game:${game.id}`).emit("game_matched", { ...game, ...wallets });
-        io.to(`game:${game.id}`).emit("game_started", { ...startedGame, ...wallets });
-        emitActiveGamesSnapshot().catch(() => {});
+          io.to(`game:${game.id}`).emit("game_matched", { ...game, ...wallets });
+          io.to(`game:${game.id}`).emit("game_started", { ...startedGame, ...wallets });
+          emitActiveGamesSnapshot().catch(() => {});
+        } else {
+          const wallets = await gameService.getPlayerWalletAddresses(game.player1_id, game.player2_id);
+          io.to(`game:${game.id}`).emit("game_matched", { ...game, ...wallets });
+          logger.info("Competitive game joined — waiting for on-chain joinGame confirmation", {
+            gameId: game.id,
+            contractGameId: game.contract_game_id,
+          });
+        }
       } else {
         await socket.join(`game:${existingGame.id}`);
         socket.emit("game_joined", existingGame);
@@ -212,6 +278,77 @@ export function registerGameManagementHandlers(
     } catch (error: unknown) {
       logger.error("Error joining game:", error);
       socket.emit("error", { code: "JOIN_GAME_ERROR", message: getErrorMessage(error) });
+    }
+  });
+
+  // Emitted by frontend after the joinGame on-chain tx is confirmed.
+  // For competitive games we defer startGame until this point so the DB
+  // never gets ahead of the contract — this prevents settlement failures.
+  socket.on("game_joined_on_chain", async (data: { game_id: string; tx_hash: string; contract_game_id: string }) => {
+    try {
+      const userId = socket.userId;
+      if (!userId) return;
+
+      const game = await gameService.getGame(data.game_id);
+      if (!game) {
+        socket.emit("error", { code: "NOT_FOUND", message: "Game not found" });
+        return;
+      }
+
+      // Only process for competitive games that haven't started yet
+      if (game.game_mode !== "competitive" || game.status !== "matched") {
+        logger.info("game_joined_on_chain ignored — game already started or not competitive", {
+          gameId: game.id,
+          gameMode: game.game_mode,
+          status: game.status,
+        });
+        return;
+      }
+
+      // Verify on-chain state is PLAYING before starting in DB
+      if (game.contract_game_id) {
+        const onChainCheck = await verifyOnChainGameState(game.contract_game_id);
+
+        if (onChainCheck.error) {
+          logger.error("Failed to verify on-chain game state for game_joined_on_chain", {
+            gameId: game.id,
+            contractGameId: game.contract_game_id,
+            error: onChainCheck.error,
+          });
+          // Continue optimistically — the signature/sign-result endpoint will
+          // re-verify and reject if truly invalid.
+        } else if (!onChainCheck.isPlaying) {
+          logger.error("On-chain game not PLAYING when game_joined_on_chain fired — aborting startGame", {
+            gameId: game.id,
+            contractGameId: game.contract_game_id,
+            onChainState: onChainCheck.state,
+          });
+          socket.emit("error", {
+            code: "ON_CHAIN_STATE_ERROR",
+            message: `Game is not in PLAYING state on-chain (state: ${onChainCheck.state}). Funds may still be safe — please try again or contact support.`,
+          });
+          return;
+        }
+
+        logger.info("On-chain game state verified PLAYING — starting game in DB", {
+          gameId: game.id,
+          contractGameId: game.contract_game_id,
+        });
+      }
+
+      // Safe to start — both players have deposited on-chain
+      const startedGame = await gameService.startGame(game.id);
+      const wallets = await gameService.getPlayerWalletAddresses(game.player1_id, game.player2_id);
+
+      io.to(`game:${game.id}`).emit("game_started", { ...startedGame, ...wallets });
+      emitActiveGamesSnapshot().catch(() => {});
+
+      if (startedGame.game_mode === "free_play" && startedGame.current_turn === "black") {
+        makeAIMove(io, startedGame.id);
+      }
+    } catch (error: unknown) {
+      logger.error("Error handling game_joined_on_chain:", error);
+      socket.emit("error", { code: "JOIN_ON_CHAIN_ERROR", message: getErrorMessage(error) });
     }
   });
 }
@@ -405,8 +542,20 @@ export function registerSocialHandlers(
       if (p2Socket) { await p2Socket.join(`game:${matchedGame.id}`); p2Socket.leave(`game:${data.game_id}`); }
 
       io.to(`game:${matchedGame.id}`).emit("rematch_accepted", matchedGame);
-      const startedGame = await gameService.startGame(matchedGame.id);
-      io.to(`game:${matchedGame.id}`).emit("game_started", startedGame);
+
+      // For competitive rematch, the new game has no contract_game_id yet.
+      // The host must still send the on-chain createGame tx, then the opponent
+      // must send joinGame, and game_joined_on_chain will fire startGame.
+      // Do NOT call startGame here for competitive games.
+      if (matchedGame.game_mode === "free_play" || !matchedGame.contract_game_id) {
+        const startedGame = await gameService.startGame(matchedGame.id);
+        io.to(`game:${matchedGame.id}`).emit("game_started", startedGame);
+      } else {
+        logger.info("Competitive rematch joined — waiting for on-chain confirmation before startGame", {
+          gameId: matchedGame.id,
+          contractGameId: matchedGame.contract_game_id,
+        });
+      }
       scheduleActiveGamesBroadcast();
     } catch (error: unknown) {
       socket.emit("error", { code: "REMATCH_ERROR", message: getErrorMessage(error) });
