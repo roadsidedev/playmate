@@ -123,6 +123,40 @@ export class AutoSettlementService {
 
             await this.gameSigner.connect();
 
+            // Verify relayer and signer have required roles on the contract
+            try {
+                const relayerRole = await this.contractHelper.getRelayerRole();
+                const signerRole = await this.contractHelper.getGameSignerRole();
+                const signerAddress = this.gameSigner.getSignerAddress();
+
+                const hasRelayerRole = await this.contractHelper.hasRole(relayerRole, relayerWallet.address);
+                const hasSignerRole = await this.contractHelper.hasRole(signerRole, signerAddress);
+
+                if (!hasRelayerRole) {
+                    logger.error('🚨 CRITICAL: Relayer wallet does NOT have RELAYER_ROLE on contract', {
+                        relayerAddress: relayerWallet.address,
+                        contractAddress,
+                    });
+                }
+                if (!hasSignerRole) {
+                    logger.error('🚨 CRITICAL: Game signer wallet does NOT have GAME_SIGNER_ROLE on contract', {
+                        signerAddress,
+                        contractAddress,
+                    });
+                }
+
+                logger.info('🔐 Role verification complete', {
+                    relayerAddress: relayerWallet.address,
+                    hasRelayerRole,
+                    signerAddress,
+                    hasSignerRole,
+                });
+            } catch (roleError) {
+                logger.error('⚠️ Failed to verify roles on contract — settlement may fail', {
+                    error: roleError instanceof Error ? roleError.message : 'Unknown error',
+                });
+            }
+
             logger.info('✅ Auto settlement service initialized successfully', {
                 relayerAddress: relayerWallet.address,
                 contractAddress,
@@ -172,8 +206,8 @@ export class AutoSettlementService {
         }
 
         try {
-            logger.info('🚀 Starting automatic settlement', { 
-                contractGameId, 
+            logger.info('🚀 Starting automatic settlement', {
+                contractGameId,
                 outcome,
                 relayerAddress: this.relayerAddress,
             });
@@ -205,7 +239,19 @@ export class AutoSettlementService {
                     throw new Error(`Invalid outcome: ${outcome}`);
             }
 
-            // Step 3: Call settleGame on contract (relayer pays gas)
+            // Step 3: Simulate settlement to catch reverts before spending gas
+            logger.info('🔮 Simulating settlement transaction...', {
+                contractGameId,
+                outcome: outcomeEnum,
+            });
+            await this.contractHelper.simulateSettleGame(
+                contractGameId,
+                outcomeEnum,
+                signedResult.deadline,
+                signedResult.signature
+            );
+
+            // Step 4: Call settleGame on contract (relayer pays gas)
             logger.info('📡 Submitting settlement transaction to blockchain...', {
                 contractGameId,
                 outcome: outcomeEnum,
@@ -235,32 +281,56 @@ export class AutoSettlementService {
             };
 
         } catch (error) {
-            const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-            
+            const anyError = error as any;
+            const errorMessage = anyError instanceof Error ? anyError.message : 'Unknown error';
+            const revertName = anyError?.revert?.name as string | undefined;
+            const revertArgs = anyError?.revert?.args as any[] | undefined;
+
             logger.error('❌ Automatic settlement failed', {
                 contractGameId,
                 outcome,
                 error: errorMessage,
-                stack: error instanceof Error ? error.stack : undefined,
+                revertName,
+                revertArgs,
+                stack: anyError instanceof Error ? anyError.stack : undefined,
             });
 
-            // Check for specific error types with detailed logging
+            // Map known custom errors to user-friendly messages
             let userFriendlyError = errorMessage;
-            
-            if (errorMessage.includes('insufficient funds')) {
+
+            if (anyError?.code === 'CALL_EXCEPTION' && revertName) {
+                switch (revertName) {
+                    case 'Unauthorized':
+                        userFriendlyError = 'Relayer is not authorized to settle this game. Please contact support.';
+                        break;
+                    case 'GameNotPlaying':
+                        userFriendlyError = 'Game is not in a valid state for settlement (already settled or not started).';
+                        break;
+                    case 'InvalidSignature':
+                        userFriendlyError = 'Invalid signature — signer may not have GAME_SIGNER_ROLE or data mismatch. Please try manual settlement.';
+                        break;
+                    case 'SignatureExpired':
+                        userFriendlyError = 'Signature expired — please try manual settlement.';
+                        break;
+                    case 'DeadlineTooShort':
+                        userFriendlyError = 'Signature validity too short — please try manual settlement.';
+                        break;
+                    case 'InvalidOutcome':
+                        userFriendlyError = 'Invalid game outcome provided.';
+                        break;
+                    case 'AccessControlUnauthorizedAccount':
+                        userFriendlyError = 'Relayer or signer missing required role on contract. Please contact support.';
+                        break;
+                    default:
+                        userFriendlyError = `Contract error: ${revertName}. Please try manual settlement.`;
+                        break;
+                }
+            } else if (errorMessage.includes('insufficient funds')) {
                 userFriendlyError = 'Relayer wallet has insufficient funds for gas';
-            } else if (errorMessage.includes('game not found') || errorMessage.includes('GameNotPlaying')) {
-                userFriendlyError = 'Game is not in a valid state for settlement';
-            } else if (errorMessage.includes('signature')) {
-                userFriendlyError = 'Invalid signature - please try manual settlement';
             } else if (errorMessage.includes('timeout') || errorMessage.includes('network')) {
-                userFriendlyError = 'Network timeout - please try manual settlement';
-            } else if (errorMessage.includes('execution reverted')) {
-                // Extract revert reason for better debugging
-                const revertMatch = errorMessage.match(/reason: "([^"]+)"/);
-                const revertReason = revertMatch ? revertMatch[1] : 'Unknown revert';
-                logger.error('Contract revert reason', { contractGameId, outcome, revertReason });
-                userFriendlyError = `Contract error: ${revertReason}. Please try manual settlement.`;
+                userFriendlyError = 'Network timeout — please try manual settlement';
+            } else if (anyError?.code === 'CALL_EXCEPTION') {
+                userFriendlyError = 'Contract call reverted. Please try manual settlement.';
             }
 
             return {
@@ -313,9 +383,17 @@ export class AutoSettlementService {
 
             return { success: true, txHash: receipt.hash };
         } catch (error) {
-            const msg = error instanceof Error ? error.message : 'Unknown error';
-            logger.error('❌ On-chain refund failed', { contractGameId, error: msg });
-            return { success: false, error: msg };
+            const anyError = error as any;
+            const msg = anyError instanceof Error ? anyError.message : 'Unknown error';
+            const revertName = anyError?.revert?.name as string | undefined;
+            logger.error('❌ On-chain refund failed', {
+                contractGameId,
+                error: msg,
+                revertName,
+                stack: anyError instanceof Error ? anyError.stack : undefined,
+            });
+            const userMsg = revertName ? `Contract error: ${revertName}` : msg;
+            return { success: false, error: userMsg };
         }
     }
 

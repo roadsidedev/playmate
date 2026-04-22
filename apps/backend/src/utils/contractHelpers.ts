@@ -10,47 +10,16 @@
 
 import { ethers, type ContractTransactionReceipt, type Log } from 'ethers';
 import { createLogger } from './logger';
-import { GameState, GameOutcome } from '@playmate/shared-types';
+import {
+  GameState,
+  GameOutcome,
+  CHECKERS_ESCROW_V4_ABI,
+} from '@playmate/shared-types';
 
 // Re-export so existing consumers don't need to change their import paths.
-export { GameState, GameOutcome };
+export { GameState, GameOutcome, CHECKERS_ESCROW_V4_ABI };
 
 const logger = createLogger('ContractHelpers');
-
-// ═══════════════════════════════════════════════════════════════════════════
-// CONTRACT ABI - CheckersEscrowV4
-// ═══════════════════════════════════════════════════════════════════════════
-
-export const CHECKERS_ESCROW_V4_ABI = [
-    // State-changing functions
-    'function createGame(uint256 _gameId, address _token, uint256 _amount, address _allowedOpponent) external',
-    'function joinGame(uint256 _gameId) external',
-    'function cancelGame(uint256 _gameId) external',
-    'function settleGame(uint256 _gameId, uint8 _outcome, uint256 _deadline, bytes calldata _signature) external',
-    'function claimTimeout(uint256 _gameId) external',
-
-    // View functions
-    'function games(uint256) external view returns (uint96 gameId, uint96 stakeAmount, uint32 startTime, uint8 state, address host, address opponent, address token, address allowedOpponent)',
-    'function isPrivateGame(uint256 _gameId) external view returns (bool)',
-    'function canJoinGame(uint256 _gameId, address _opponent) external view returns (bool)',
-    'function canTimeout(uint256 _gameId) external view returns (bool)',
-    'function timeUntilTimeout(uint256 _gameId) external view returns (uint256)',
-    'function getGame(uint256 _gameId) external view returns (tuple(uint96 gameId, uint96 stakeAmount, uint32 startTime, uint8 state, address host, address opponent, address token, address allowedOpponent))',
-
-    // Admin functions
-    'function setTokenConfig(address _token, bool _status, uint256 _minStake) external',
-    'function withdrawFees(address _token) external',
-    'function pause() external',
-    'function unpause() external',
-
-    // Events
-    'event GameCreated(uint256 indexed gameId, address indexed host, address indexed token, uint256 amount, address allowedOpponent, bool isPrivate)',
-    'event GameJoined(uint256 indexed gameId, address indexed opponent, uint256 startTime)',
-    'event GameCancelled(uint256 indexed gameId, address indexed host)',
-    'event GameSettled(uint256 indexed gameId, address indexed winner, uint256 payout, uint256 fee)',
-    'event GameDraw(uint256 indexed gameId, address indexed playerA, address indexed playerB, uint256 refundPerPlayer, uint256 totalFee)',
-    'event GameTimedOut(uint256 indexed gameId, address indexed claimant, uint256 refundPerPlayer, uint256 totalFee)',
-] as const;
 
 // ═══════════════════════════════════════════════════════════════════════════
 // TYPES
@@ -396,6 +365,61 @@ export class CheckersEscrowV4Helper {
     async getSignerAddress(): Promise<string | null> {
         if (!this.signer) return null;
         return await this.signer.getAddress();
+    }
+
+    /**
+     * Check if an account has a specific role
+     */
+    async hasRole(role: string, account: string): Promise<boolean> {
+        try {
+            return await this.contract.hasRole(role, account);
+        } catch (error) {
+            logger.error('Failed to check role', {
+                role,
+                account,
+                error: error instanceof Error ? error.message : 'Unknown error',
+            });
+            throw error;
+        }
+    }
+
+    /**
+     * Get the RELAYER_ROLE bytes32 constant
+     */
+    async getRelayerRole(): Promise<string> {
+        return await this.contract.RELAYER_ROLE();
+    }
+
+    /**
+     * Get the GAME_SIGNER_ROLE bytes32 constant
+     */
+    async getGameSignerRole(): Promise<string> {
+        return await this.contract.GAME_SIGNER_ROLE();
+    }
+
+    /**
+     * Simulate settleGame via static call to catch reverts before paying gas.
+     * Throws with the same error the transaction would throw.
+     */
+    async simulateSettleGame(
+        gameId: string | number | bigint,
+        outcome: GameOutcome,
+        deadline: string | number | bigint,
+        signature: string
+    ): Promise<void> {
+        if (!this.signer) {
+            throw new Error('Signer required for simulation');
+        }
+        try {
+            await this.contract.settleGame.staticCall(gameId, outcome, deadline, signature);
+        } catch (error) {
+            logger.error('Simulation failed', {
+                gameId: gameId.toString(),
+                outcome,
+                error: (error as any)?.revert?.name ?? (error instanceof Error ? error.message : 'Unknown error'),
+            });
+            throw error;
+        }
     }
 }
 

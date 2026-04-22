@@ -553,7 +553,7 @@ apiRouter.post("/games/:gameId/sign-result", requireApiKey, strictRateLimitMiddl
       const onChainGame = await client.readContract({
         address: contractAddress as `0x${string}`,
         abi: CHECKERS_ESCROW_V4_ABI,
-        functionName: 'games',
+        functionName: 'getGame',
         args: [BigInt(game.contract_game_id)],
       }) as any;
 
@@ -598,17 +598,17 @@ apiRouter.post("/games/:gameId/sign-result", requireApiKey, strictRateLimitMiddl
         });
       }
 
-      // Game must be in PLAYING state to accept new settlement
-      // (PENDING shouldn't happen for completed games, but being defensive)
-      if (onChainState !== GameState.PLAYING && onChainState !== GameState.PENDING) {
+      // The contract only allows settlement from PLAYING state.
+      // PENDING means the opponent never joined — settlement would revert.
+      if (onChainState !== GameState.PLAYING) {
         logger.error('On-chain game not in settleable state', {
           gameId: game.id,
           contractGameId: game.contract_game_id,
           onChainState,
-          stateName: GameState[onChainState] || 'UNKNOWN',
+          stateName: GameState[onChainState] ?? 'UNKNOWN',
           outcome,
         });
-        throw new AppError(400, `Game is not in a settleable state on-chain (state: ${onChainState} = ${GameState[onChainState] || 'UNKNOWN'}). Please contact support.`);
+        throw new AppError(400, `Game is not in a settleable state on-chain (state: ${onChainState} = ${GameState[onChainState] ?? 'UNKNOWN'}). Please contact support.`);
       }
 
       logger.info('Contract game ID validated successfully', {

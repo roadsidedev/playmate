@@ -326,14 +326,20 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
         {/* Top Header: Turn Indicator + Draw Offer + Rematch/Replay */}
         <div className="flex w-full max-w-2xl items-center gap-2">
           {/* Turn indicator — shrinks to share space with action buttons */}
-          <div className={cn(
-            "flex-1 min-w-0 px-6 py-3 text-center text-xs font-black uppercase tracking-[0.25em] rounded-2xl shadow-soft border border-neo-black-solid/5 transition-all duration-500",
-            gameStatus === GameStatus.PAUSED ? "bg-warning/20 text-neo-black-solid"
-            : gameStatus === GameStatus.COMPLETED ? "bg-neo-white/80"
-            : currentTurn === PlayerColor.RED ? "bg-piece-red-end text-white shadow-lg scale-105"
-            : currentTurn === PlayerColor.BLACK ? "bg-piece-blue-end text-white shadow-lg scale-105"
-            : "bg-neo-white/60"
-          )}>{turnIndicatorText}</div>
+          <div
+            className={cn(
+              "flex-1 min-w-0 px-3 py-2 text-center text-xs font-black uppercase tracking-wide rounded-2xl shadow-soft border border-neo-black-solid/5 transition-all duration-500",
+              gameStatus === GameStatus.PAUSED ? "bg-warning/20 text-neo-black-solid"
+              : gameStatus === GameStatus.COMPLETED ? "bg-neo-white/80"
+              : currentTurn !== null ? "text-white shadow-lg scale-105"
+              : "bg-neo-white/60"
+            )}
+            style={
+              gameStatus !== GameStatus.PAUSED && gameStatus !== GameStatus.COMPLETED && currentTurn !== null
+                ? { backgroundColor: currentTurn === PlayerColor.RED ? "var(--piece-red-end)" : "var(--piece-blue-end)" }
+                : undefined
+            }
+          >{turnIndicatorText}</div>
 
           {/* Draw offer — competitive + actively playing + no pending draw */}
           {game?.game_mode === GameMode.COMPETITIVE && gameStatus === GameStatus.PLAYING && !drawOfferedBy && colorConfirmed && (
