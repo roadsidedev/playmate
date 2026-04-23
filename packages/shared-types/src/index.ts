@@ -325,6 +325,7 @@ export interface ServerToClientEvents {
   error: (error: ErrorResponse) => void;
   game_settled_automatically: (data: { success: boolean; txHash?: string; error?: string }) => void;
   game_cancelled: (data: { game_id: string; contract_game_id: string; tx_hash?: string; refund_error?: string; reason: string }) => void;
+  join_game_on_chain_required: (data: { game_id: string; contract_game_id: string; stake_usdc: number }) => void;
   // Tournament events
   tournament_match_timer_update: (data: { matchId: string; timeRemainingMs: number; timeRemainingSeconds: number }) => void;
   tournament_move_made: (data: { matchId: string; move: ChessMove; playerColor: PlayerColor; gameState: any }) => void;

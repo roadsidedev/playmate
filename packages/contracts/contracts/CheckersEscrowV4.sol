@@ -311,21 +311,42 @@ contract CheckersEscrowV4 is EIP712, ReentrancyGuard, Pausable, AccessControl {
      * @param _gameId ID of the game to cancel
      * @dev Refunds the host's stake in full (no fees)
      */
-    function cancelGame(uint256 _gameId) external nonReentrant {
-        Game storage game = games[_gameId];
+     function cancelGame(uint256 _gameId) external nonReentrant {
+         Game storage game = games[_gameId];
 
-        // Authorization checks
-        if (game.state != GameState.PENDING) revert GameNotPending(_gameId);
-        if (msg.sender != game.host) revert Unauthorized(msg.sender);
+         // Authorization checks
+         if (game.state != GameState.PENDING) revert GameNotPending(_gameId);
+         if (msg.sender != game.host) revert Unauthorized(msg.sender);
 
-        // Update state before transfer (reentrancy protection)
-        game.state = GameState.CANCELLED;
-        
-        // Refund host
-        IERC20(game.token).safeTransfer(game.host, game.stakeAmount);
+         // Update state before transfer (reentrancy protection)
+         game.state = GameState.CANCELLED;
+         
+         // Refund host
+         IERC20(game.token).safeTransfer(game.host, game.stakeAmount);
 
-        emit GameCancelled(_gameId, msg.sender);
-    }
+         emit GameCancelled(_gameId, msg.sender);
+     }
+
+     /**
+      * @notice Emergency cancel by admin for stuck games (e.g., opponent never joined)
+      * @param _gameId ID of the game to cancel
+      * @dev Only callable by DEFAULT_ADMIN_ROLE as a support tool
+      * @dev Refunds the host's stake in full (no fees), same as regular cancelGame
+      */
+     function emergencyCancel(uint256 _gameId) external nonReentrant onlyRole(DEFAULT_ADMIN_ROLE) {
+         Game storage game = games[_gameId];
+
+         // State validation
+         if (game.state != GameState.PENDING) revert GameNotPending(_gameId);
+
+         // Update state before transfer (reentrancy protection)
+         game.state = GameState.CANCELLED;
+         
+         // Refund host
+         IERC20(game.token).safeTransfer(game.host, game.stakeAmount);
+
+         emit GameCancelled(_gameId, game.host);
+     }
 
     // ═══════════════════════════════════════════════════════════════════════════
     // SETTLEMENT LOGIC - HYBRID MODEL

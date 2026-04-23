@@ -295,56 +295,82 @@ export function registerGameManagementHandlers(
         return;
       }
 
-      // Only process for competitive games that haven't started yet
-      if (game.game_mode !== "competitive" || game.status !== "matched") {
-        logger.info("game_joined_on_chain ignored — game already started or not competitive", {
+      // For auto-matched games the game may already be in "playing" state because
+      // the matchmaker started it immediately. In that case we just confirm on-chain
+      // state — no DB update needed.
+      if (game.game_mode !== "competitive") {
+        logger.info("game_joined_on_chain ignored — not a competitive game", {
           gameId: game.id,
           gameMode: game.game_mode,
+        });
+        return;
+      }
+
+      if (game.status === "completed") {
+        logger.info("game_joined_on_chain ignored — game already completed", {
+          gameId: game.id,
           status: game.status,
         });
         return;
       }
 
-      // Verify on-chain state is PLAYING before starting in DB
-      if (game.contract_game_id) {
-        const onChainCheck = await verifyOnChainGameState(game.contract_game_id);
+      // If the game is still "waiting" (no player2 yet), the join_game event
+      // hasn't been processed. This can happen in invite flow where both
+      // events fire at similar times. Join the game first.
+      if (game.status === "waiting") {
+        logger.info("game_joined_on_chain arrived before join_game — joining game now", {
+          gameId: game.id,
+          userId,
+        });
+        await gameService.joinGame(userId, { game_id: game.id });
+      }
+
+      // Verify on-chain state is PLAYING before transitioning DB status
+      const contractId = game.contract_game_id || data.contract_game_id;
+      if (contractId) {
+        const onChainCheck = await verifyOnChainGameState(contractId);
 
         if (onChainCheck.error) {
           logger.error("Failed to verify on-chain game state for game_joined_on_chain", {
             gameId: game.id,
-            contractGameId: game.contract_game_id,
+            contractGameId: contractId,
             error: onChainCheck.error,
           });
-          // Continue optimistically — the signature/sign-result endpoint will
-          // re-verify and reject if truly invalid.
+          // Continue optimistically for on-chain check failures (RPC issues, etc.)
         } else if (!onChainCheck.isPlaying) {
-          logger.error("On-chain game not PLAYING when game_joined_on_chain fired — aborting startGame", {
+          logger.error("On-chain game not PLAYING when game_joined_on_chain fired", {
             gameId: game.id,
-            contractGameId: game.contract_game_id,
+            contractGameId: contractId,
             onChainState: onChainCheck.state,
           });
           socket.emit("error", {
             code: "ON_CHAIN_STATE_ERROR",
-            message: `Game is not in PLAYING state on-chain (state: ${onChainCheck.state}). Funds may still be safe — please try again or contact support.`,
+            message: `Game is not in PLAYING state on-chain (state: ${onChainCheck.state}). Please try again or contact support.`,
           });
           return;
         }
 
-        logger.info("On-chain game state verified PLAYING — starting game in DB", {
+        logger.info("On-chain game state verified PLAYING", {
           gameId: game.id,
-          contractGameId: game.contract_game_id,
+          contractGameId: contractId,
         });
       }
 
-      // Safe to start — both players have deposited on-chain
-      const startedGame = await gameService.startGame(game.id);
-      const wallets = await gameService.getPlayerWalletAddresses(game.player1_id, game.player2_id);
+      // If game is already "matched", start it in DB and emit game_started.
+      // If already "playing" (auto-match already started it), just log confirmation.
+      if (game.status === "matched" || game.status === "waiting") {
+        const startedGame = await gameService.startGame(data.game_id);
+        const wallets = await gameService.getPlayerWalletAddresses(startedGame.player1_id, startedGame.player2_id);
+        io.to(`game:${data.game_id}`).emit("game_started", { ...startedGame, ...wallets });
+        emitActiveGamesSnapshot().catch(() => {});
 
-      io.to(`game:${game.id}`).emit("game_started", { ...startedGame, ...wallets });
-      emitActiveGamesSnapshot().catch(() => {});
+        if (startedGame.game_mode === "free_play" && startedGame.current_turn === "black") {
+          makeAIMove(io, startedGame.id);
+        }
 
-      if (startedGame.game_mode === "free_play" && startedGame.current_turn === "black") {
-        makeAIMove(io, startedGame.id);
+        logger.info("Game started after on-chain joinGame confirmation", { gameId: data.game_id });
+      } else if (game.status === "playing") {
+        logger.info("On-chain joinGame confirmed for already-playing game", { gameId: data.game_id });
       }
     } catch (error: unknown) {
       logger.error("Error handling game_joined_on_chain:", error);

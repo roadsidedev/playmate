@@ -27,19 +27,46 @@ export function useSocket(auth?: SocketAuthData) {
 
     const setupSocket = async () => {
       try {
-        // Check if auth credentials changed - if so, disconnect old socket
+        // Check if auth credentials changed - only disconnect on critical changes
         const currentSocket = getSocket();
         if (currentSocket) {
           const currentAuth = currentSocket.auth as SocketAuthData;
-          if (
+          
+          // Critical changes that require full reconnect
+          const criticalAuthChanged = 
             currentAuth.farcaster_id !== auth.farcaster_id ||
-            currentAuth.wallet_address !== auth.wallet_address ||
+            currentAuth.wallet_address !== auth.wallet_address;
+          
+          // Non-critical changes that can be updated without reconnect
+          const nonCriticalAuthChanged =
             currentAuth.wallet_signature !== auth.wallet_signature ||
             currentAuth.wallet_signature_message !== auth.wallet_signature_message ||
-            currentAuth.turnstile_token !== auth.turnstile_token
-          ) {
-            console.log("Auth credentials changed, disconnecting old socket");
+            currentAuth.turnstile_token !== auth.turnstile_token ||
+            currentAuth.privy_access_token !== auth.privy_access_token;
+
+          if (criticalAuthChanged) {
+            console.log("Critical auth credentials changed, reconnecting socket");
             disconnectSocket();
+          } else if (nonCriticalAuthChanged) {
+            // Update auth on existing socket without disconnecting
+            console.log("Non-critical auth updated, updating socket auth in place");
+            currentSocket.auth = { ...currentSocket.auth, ...auth };
+            
+            // If we have a new privy token, verify it without reconnecting
+            if (auth.privy_access_token && currentSocket.connected) {
+              currentSocket.emit(
+                "verify_wallet",
+                { privy_access_token: auth.privy_access_token },
+                (res: { verified: boolean }) => {
+                  if (res.verified) {
+                    console.log("✅ Wallet verified with new token");
+                  }
+                }
+              );
+            }
+            
+            // Skip full reconnection
+            return;
           }
         }
 
@@ -94,9 +121,11 @@ export function useSocket(auth?: SocketAuthData) {
   }, [
     auth?.farcaster_id,
     auth?.wallet_address,
-    auth?.wallet_signature,
-    auth?.wallet_signature_message,
-    auth?.turnstile_token,
+    // Don't trigger reconnect on these - they'll be handled in-place
+    // auth?.wallet_signature,
+    // auth?.wallet_signature_message,
+    // auth?.turnstile_token,
+    // auth?.privy_access_token,
   ]);
 
   return {

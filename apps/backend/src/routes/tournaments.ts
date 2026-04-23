@@ -5,7 +5,7 @@ import { TournamentResultValidator } from "../services/TournamentResultValidator
 import { AppError } from "../middleware/errorHandler";
 import { requireApiKey } from "../middleware/apiKeyAuth";
 import { logger } from "../utils/logger";
-import { db, tournament_players, tournament_matches, tournaments } from "../db";
+import { db, tournament_players, tournament_matches, tournaments, users } from "../db";
 import { eq, and, desc } from "drizzle-orm";
 import { PlayerColor } from "@playmate/shared-types";
 import { serializeBigInts, toIsoDateTime } from "../utils/serialization";
@@ -223,6 +223,46 @@ tournamentRouter.get("/:id/standings", async (req: Request, res: Response, next:
         res.json({
             success: true,
             data: serializeBigInts(standings),
+        });
+    } catch (error) {
+        next(error);
+    }
+});
+
+/**
+ * GET /api/tournaments/my
+ * Get all tournaments the user has participated in
+ * Used by frontend to detect pending prize claims and emergency refunds
+ */
+tournamentRouter.get("/my", async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const { walletAddress } = req.query;
+
+        if (!walletAddress || typeof walletAddress !== "string") {
+            throw new AppError(400, "walletAddress query parameter required");
+        }
+
+        const normalizedWallet = walletAddress.toLowerCase();
+        if (!/^0x[a-f0-9]{40}$/i.test(normalizedWallet)) {
+            throw new AppError(400, "Invalid wallet address format");
+        }
+
+        const results = await db
+            .select({
+                tournament: tournaments,
+                player: tournament_players,
+            })
+            .from(tournament_players)
+            .innerJoin(
+                tournaments,
+                eq(tournaments.id, tournament_players.tournament_id)
+            )
+            .where(eq(tournament_players.wallet_address, normalizedWallet))
+            .orderBy(desc(tournaments.created_at));
+
+        res.json({
+            success: true,
+            data: serializeBigInts(results),
         });
     } catch (error) {
         next(error);

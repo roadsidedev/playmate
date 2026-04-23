@@ -265,6 +265,23 @@ export class MatchmakingService {
       player2Socket.emit("game_matched", { ...matchedGame, ...wallets });
       this.io.to(`game:${matchedGame.id}`).emit("game_started", { ...startedGame, ...wallets });
 
+      // For competitive games with a contract_game_id, player 2 must also
+      // join on-chain for settlement to work. Emit a directive so the
+      // frontend can send the joinGame tx (USDC approval + contract call).
+      if (matchedGame.game_mode === "competitive" && matchedGame.contract_game_id) {
+        const stakeUSDC = Number(matchedGame.stake) / 1_000_000;
+        logger.info("Emitting join_game_on_chain_required to player 2", {
+          gameId: matchedGame.id,
+          contractGameId: matchedGame.contract_game_id,
+          stakeUSDC,
+        });
+        player2Socket.emit("join_game_on_chain_required", {
+          game_id: matchedGame.id,
+          contract_game_id: matchedGame.contract_game_id,
+          stake_usdc: stakeUSDC,
+        });
+      }
+
       // Notify lobby immediately — game2 cleanup is non-critical and runs in background
       this.notifyActiveGamesChange();
 

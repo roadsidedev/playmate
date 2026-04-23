@@ -7,6 +7,7 @@ import { useUserProfile, AvatarDisplay } from "@/lib/useUserProfile";
 import { PerformanceStats } from "./account/PerformanceStats";
 import { PlayHistory } from "./account/PlayHistory";
 import { WalletManagement } from "./account/WalletManagement";
+import { PendingActionsButton } from "./account/PendingActionsButton";
 import { Copy, Check, LogOut } from "lucide-react";
 
 export function AccountPage() {
@@ -98,6 +99,9 @@ export function AccountPage() {
                 </p>
                 <WalletManagement />
             </div>
+
+            {/* Pending Actions */}
+            <PendingActionsButton />
 
             {/* Play History */}
             <div className="flex-1 px-3 pb-6">

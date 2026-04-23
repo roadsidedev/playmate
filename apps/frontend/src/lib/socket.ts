@@ -33,9 +33,11 @@ export async function initializeSocket(auth: SocketAuthData): Promise<TypedSocke
 
   socketManager = getSocketManager({
     maxReconnectAttempts: 15,
-    initialReconnectDelay: 500,
-    maxReconnectDelay: 30000,
-    reconnectJitter: 0.3,
+    initialReconnectDelay: 1000, // Start with 1s delay
+    maxReconnectDelay: 30000,    // Max 30s delay
+    reconnectJitter: 0.3,        // 30% jitter
+    pingInterval: 10000,         // Client ping every 10s
+    pongTimeout: 5000,           // Expect pong within 5s
   });
 
   const socket = await socketManager.initialize(auth, SOCKET_URL);

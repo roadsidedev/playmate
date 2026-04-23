@@ -77,8 +77,8 @@ apiRouter.post("/users", async (req, res, next) => {
  * Body: { contract_game_id: string }
  * Headers: x-api-key (required)
  *
- * Calls cancelGame on the contract to refund the host's deposit.
- * Only works when the on-chain game is in PENDING state (no opponent joined).
+ * Calls emergencyCancel on the contract (DEFAULT_ADMIN_ROLE only) to refund
+ * the host's deposit. Only works when the on-chain game is in PENDING state.
  */
 apiRouter.post("/admin/cancel-stuck-game", requireApiKey, strictRateLimitMiddleware, async (req, res, next) => {
   try {
@@ -87,9 +87,9 @@ apiRouter.post("/admin/cancel-stuck-game", requireApiKey, strictRateLimitMiddlew
       throw new AppError(400, "contract_game_id is required");
     }
 
-    // Verify on-chain state is PENDING (safe to cancel)
     const contractAddress = process.env.CONTRACT_ADDRESS;
     const rpcUrl = process.env.RPC_URL;
+    const adminPrivateKey = process.env.ADMIN_PRIVATE_KEY;
 
     if (!contractAddress) {
       throw new AppError(503, "CONTRACT_ADDRESS not configured");
@@ -97,23 +97,19 @@ apiRouter.post("/admin/cancel-stuck-game", requireApiKey, strictRateLimitMiddlew
     if (!rpcUrl) {
       throw new AppError(503, "RPC_URL not configured");
     }
+    if (!adminPrivateKey) {
+      throw new AppError(503, "ADMIN_PRIVATE_KEY not configured — required for emergencyCancel");
+    }
 
-    const { createPublicClient, http } = await import("viem");
-    const { baseSepolia } = await import("viem/chains");
+    const { ethers } = await import("ethers");
     const { CHECKERS_ESCROW_V4_ABI, GameState } = await import("@playmate/shared-types");
 
-    const client = createPublicClient({
-      chain: baseSepolia,
-      transport: http(rpcUrl),
-    });
+    // Verify on-chain state is PENDING (safe to cancel)
+    const provider = new ethers.JsonRpcProvider(rpcUrl);
+    const adminWallet = new ethers.Wallet(adminPrivateKey, provider);
+    const contract = new ethers.Contract(contractAddress, CHECKERS_ESCROW_V4_ABI, adminWallet);
 
-    const onChainGame = await client.readContract({
-      address: contractAddress as `0x${string}`,
-      abi: CHECKERS_ESCROW_V4_ABI,
-      functionName: "getGame",
-      args: [BigInt(contract_game_id)],
-    }) as any;
-
+    const onChainGame = await contract.getGame(contract_game_id);
     const onChainState = Number(onChainGame.state);
 
     if (onChainState === GameState.COMPLETED) {
@@ -125,7 +121,6 @@ apiRouter.post("/admin/cancel-stuck-game", requireApiKey, strictRateLimitMiddlew
     if (onChainState === GameState.NON_EXISTENT) {
       throw new AppError(404, "Game does not exist on-chain");
     }
-    // PENDING or CANCELLED are safe to call cancelGame on (or already cancelled)
     if (onChainState === GameState.CANCELLED) {
       return res.json({
         success: true,
@@ -134,18 +129,26 @@ apiRouter.post("/admin/cancel-stuck-game", requireApiKey, strictRateLimitMiddlew
       });
     }
 
-    // State is PENDING — cancel it via auto-settlement service
-    const result = await autoSettlementService.refundCancelledGame(contract_game_id);
+    // State is PENDING — cancel via emergencyCancel (admin only)
+    logger.info("Admin cancelling stuck game on-chain", { contract_game_id, adminAddress: adminWallet.address });
+    const tx = await contract.emergencyCancel(contract_game_id);
+    const receipt = await tx.wait();
 
-    if (result.success) {
-      logger.info("Stuck game cancelled on-chain", { contract_game_id, txHash: result.txHash });
-    }
+    logger.info("Stuck game cancelled on-chain via emergencyCancel", {
+      contract_game_id,
+      txHash: receipt.hash,
+      blockNumber: receipt.blockNumber,
+    });
 
     return res.json({
-      success: result.success,
-      data: result.success
-        ? { message: "Game cancelled on-chain, host refunded", contract_game_id, txHash: result.txHash, state: "CANCELLED" }
-        : { message: result.error, contract_game_id },
+      success: true,
+      data: {
+        message: "Game cancelled on-chain via emergencyCancel, host refunded",
+        contract_game_id,
+        txHash: receipt.hash,
+        blockNumber: receipt.blockNumber,
+        state: "CANCELLED",
+      },
       timestamp: Date.now(),
     });
   } catch (error) {

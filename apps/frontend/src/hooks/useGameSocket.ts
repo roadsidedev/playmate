@@ -256,6 +256,14 @@ export function useGameSocket(gameId: string) {
         setRematchRequestedBy(null);
         setError("Opponent declined the rematch request");
       },
+      join_game_on_chain_required: (data: { game_id: string; contract_game_id: string; stake_usdc: number }) => {
+        // Auto-matched player 2 must join the game on-chain.
+        // Dispatch a custom event so the Lobby/GameRoom component can
+        // trigger the approval + joinGame tx flow (see useJoinCompetitiveGame).
+        window.dispatchEvent(new CustomEvent('join_game_on_chain_required', {
+          detail: data,
+        }));
+      },
       error: (err: any) => setError(err.message || "An error occurred"),
     };
 

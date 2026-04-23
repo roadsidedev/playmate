@@ -34,6 +34,13 @@ export const CHECKERS_ESCROW_V4_ABI = [
   },
   {
     type: 'function',
+    name: 'emergencyCancel',
+    stateMutability: 'nonpayable',
+    inputs: [{ name: '_gameId', type: 'uint256' }],
+    outputs: [],
+  },
+  {
+    type: 'function',
     name: 'settleGame',
     stateMutability: 'nonpayable',
     inputs: [
@@ -401,6 +408,89 @@ export const CHECKERS_ESCROW_V4_ABI = [
       { name: 'account', type: 'address' },
       { name: 'neededRole', type: 'bytes32' },
     ],
+  },
+] as const;
+
+/**
+ * TournamentVault ABI — specific functions needed for prize claiming and emergency refunds.
+ */
+export const TOURNAMENT_VAULT_ABI = [
+  {
+    type: 'function',
+    name: 'claimPrize',
+    stateMutability: 'nonpayable',
+    inputs: [],
+    outputs: [],
+  },
+  {
+    type: 'function',
+    name: 'emergencyRefund',
+    stateMutability: 'nonpayable',
+    inputs: [],
+    outputs: [],
+  },
+  {
+    type: 'function',
+    name: 'canEmergencyRefund',
+    stateMutability: 'view',
+    inputs: [{ name: 'player', type: 'address' }],
+    outputs: [{ name: '', type: 'bool' }],
+  },
+  {
+    type: 'function',
+    name: 'claimableAmount',
+    stateMutability: 'view',
+    inputs: [{ name: '', type: 'address' }],
+    outputs: [{ name: '', type: 'uint256' }],
+  },
+  {
+    type: 'function',
+    name: 'playerDeposit',
+    stateMutability: 'view',
+    inputs: [{ name: '', type: 'address' }],
+    outputs: [{ name: '', type: 'uint256' }],
+  },
+  {
+    type: 'function',
+    name: 'isFinalized',
+    stateMutability: 'view',
+    inputs: [],
+    outputs: [{ name: '', type: 'bool' }],
+  },
+  {
+    type: 'function',
+    name: 'createdAt',
+    stateMutability: 'view',
+    inputs: [],
+    outputs: [{ name: '', type: 'uint256' }],
+  },
+  {
+    type: 'function',
+    name: 'paymentToken',
+    stateMutability: 'view',
+    inputs: [],
+    outputs: [{ name: '', type: 'address' }],
+  },
+  {
+    type: 'function',
+    name: 'timeUntilEmergencyRefund',
+    stateMutability: 'view',
+    inputs: [],
+    outputs: [{ name: '', type: 'uint256' }],
+  },
+  {
+    type: 'function',
+    name: 'hasClaimed',
+    stateMutability: 'view',
+    inputs: [{ name: '', type: 'address' }],
+    outputs: [{ name: '', type: 'bool' }],
+  },
+  {
+    type: 'function',
+    name: 'hasEmergencyRefund',
+    stateMutability: 'view',
+    inputs: [{ name: '', type: 'address' }],
+    outputs: [{ name: '', type: 'bool' }],
   },
 ] as const;
 

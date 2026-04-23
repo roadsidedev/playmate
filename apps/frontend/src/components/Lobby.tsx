@@ -296,6 +296,23 @@ export function Lobby({ onGameCreated, onGameJoined }: LobbyProps) {
     }
   }, [address, socket, isConnected, isVerified, requestSignature, inviteCode, joinCompetitiveGame, ensureWalletConnected]);
 
+  // Listen for auto-match join-on-chain requirement (emitted via CustomEvent from useGameSocket)
+  useEffect(() => {
+    const handleJoinOnChainRequired = (e: Event) => {
+      const { game_id, contract_game_id, stake_usdc } = (e as CustomEvent).detail;
+      if (!contract_game_id || !game_id) return;
+      console.log("📨 Auto-match requires on-chain joinGame", { game_id, contract_game_id, stake_usdc });
+      joinCompetitiveGame({
+        backendGameId: game_id,
+        contractGameId: contract_game_id,
+        stakeUSDC: stake_usdc,
+      });
+    };
+
+    window.addEventListener("join_game_on_chain_required", handleJoinOnChainRequired);
+    return () => window.removeEventListener("join_game_on_chain_required", handleJoinOnChainRequired);
+  }, [joinCompetitiveGame]);
+
   const isCreating = isCreatingOnChain || isApprovingCreate;
   const isJoining = isJoiningOnChain || isWaitingForJoinBackend;
   const showLoadingWave = matchmakingType === MatchmakingType.AUTO && createStep === 'complete';
