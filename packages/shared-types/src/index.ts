@@ -210,7 +210,7 @@ export function isChessBoardState(board: BoardState | ChessBoardState): board is
 export function isPokerBoardState(
   board: BoardState | ChessBoardState | PokerBoardState
 ): board is PokerBoardState {
-  return 'phase' in board && 'communityCards' in board;
+  return 'phase' in board && 'community_cards' in board;
 }
 
 export interface CreateGameRequest {
@@ -474,10 +474,11 @@ export interface PokerPlayerState {
   player_id: string;
   seat_index: number;
   stack: string;         // Chips remaining (BigInt as string)
-  bet: string;           // Current round bet
+  bet: string;           // Amount bet in the current round only
   has_folded: boolean;
   is_all_in: boolean;
-  hole_cards?: PokerCard[]; // Only visible to the player and at showdown
+  has_acted: boolean;    // Whether player has voluntarily acted in the current round
+  hole_cards?: PokerCard[]; // Visible only to that player; all revealed at showdown
 }
 
 export interface PokerSidePot {
@@ -487,16 +488,20 @@ export interface PokerSidePot {
 
 export interface PokerBoardState {
   phase: PokerPhase;
+  rule_type: string;              // RuleType string (texas_holdem | omaha | seven_card_stud)
   community_cards: PokerCard[];   // 0–5 cards depending on phase
-  pot: string;                    // Main pot total (BigInt as string)
+  pot: string;                    // Accumulated pot from completed rounds (BigInt as string)
   side_pots: PokerSidePot[];
-  current_bet: string;            // Highest bet in the current round
+  current_bet: string;            // Highest bet in the active round
   players: PokerPlayerState[];
   dealer_seat: number;
   small_blind_seat: number;
   big_blind_seat: number;
-  active_seat: number;            // Seat index whose turn it is
+  small_blind: string;            // Blind amount (BigInt as string)
+  big_blind: string;              // Blind amount (BigInt as string)
+  active_seat: number;            // Seat index whose turn it is (-1 when no action needed)
   betting_limit: PokerBettingLimit;
+  deck?: PokerCard[];             // Remaining deck — server-side only, stripped before broadcast
 }
 
 export interface PokerActionData {
