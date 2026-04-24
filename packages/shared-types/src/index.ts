@@ -181,6 +181,12 @@ export interface Game {
   // Chess-specific fields
   chess_end_reason?: ChessEndReason | null;
   last_move?: Move | ChessMove | null;
+  // Poker-specific fields
+  max_players?: number | null;
+  poker_phase?: PokerPhase | null;
+  betting_limit?: PokerBettingLimit | null;
+  community_cards?: PokerCard[] | null;
+  side_pots?: PokerSidePot[] | null;
 }
 
 // Helper function to determine game type from rule type

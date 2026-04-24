@@ -305,6 +305,8 @@ export class GameService {
       created_at: dbGame.created_at,
       started_at: dbGame.started_at,
       ended_at: dbGame.ended_at,
+      chess_end_reason: (dbGame as any).chess_end_reason ?? null,
+      last_move: (dbGame as any).last_move ?? null,
     };
   }
 
@@ -563,7 +565,7 @@ export class GameService {
             FROM information_schema.columns
             WHERE table_schema = 'public'
               AND table_name = 'games'
-              AND column_name IN ('game_mode', 'ai_difficulty')
+              AND column_name IN ('game_mode', 'ai_difficulty', 'max_players', 'poker_phase', 'betting_limit', 'community_cards', 'side_pots')
           `
         );
 
@@ -576,15 +578,17 @@ export class GameService {
         );
         const missingGameMode = !columnNames.has("game_mode");
         const missingAIDifficulty = !columnNames.has("ai_difficulty");
+        const missingPokerColumns = !columnNames.has("max_players");
 
-        if (!missingGameMode && !missingAIDifficulty) {
+        if (!missingGameMode && !missingAIDifficulty && !missingPokerColumns) {
           this.hasEnsuredFreePlayColumns = true;
           return;
         }
 
-        logger.warn("Detected missing free play columns - applying fallback migration", {
+        logger.warn("Detected missing columns - applying fallback migration", {
           missingGameMode,
           missingAIDifficulty,
+          missingPokerColumns,
         });
 
         const dollar = "$" + "$";
@@ -621,10 +625,115 @@ export class GameService {
           );
         }
 
+        if (missingPokerColumns) {
+          await db.execute(
+            sql.raw(`DO ${dollar} BEGIN
+              ALTER TYPE "game_type" ADD VALUE IF NOT EXISTS 'poker';
+            EXCEPTION
+              WHEN duplicate_object THEN null;
+            END ${dollar};`)
+          );
+
+          await db.execute(
+            sql.raw(`DO ${dollar} BEGIN
+              ALTER TYPE "rule_type" ADD VALUE IF NOT EXISTS 'texas_holdem';
+              ALTER TYPE "rule_type" ADD VALUE IF NOT EXISTS 'omaha';
+              ALTER TYPE "rule_type" ADD VALUE IF NOT EXISTS 'seven_card_stud';
+            EXCEPTION
+              WHEN duplicate_object THEN null;
+            END ${dollar};`)
+          );
+
+          await db.execute(
+            sql.raw(`DO ${dollar} BEGIN
+              CREATE TYPE "poker_phase" AS ENUM('waiting', 'pre_flop', 'flop', 'turn', 'river', 'showdown');
+            EXCEPTION
+              WHEN duplicate_object THEN null;
+            END ${dollar};`)
+          );
+
+          await db.execute(
+            sql.raw(`DO ${dollar} BEGIN
+              CREATE TYPE "poker_betting_limit" AS ENUM('no_limit', 'pot_limit', 'fixed_limit');
+            EXCEPTION
+              WHEN duplicate_object THEN null;
+            END ${dollar};`)
+          );
+
+          await db.execute(
+            sql.raw(`ALTER TABLE "games" ADD COLUMN IF NOT EXISTS "max_players" integer;`)
+          );
+          await db.execute(
+            sql.raw(`ALTER TABLE "games" ADD COLUMN IF NOT EXISTS "poker_phase" "poker_phase";`)
+          );
+          await db.execute(
+            sql.raw(`ALTER TABLE "games" ADD COLUMN IF NOT EXISTS "betting_limit" "poker_betting_limit";`)
+          );
+          await db.execute(
+            sql.raw(`ALTER TABLE "games" ADD COLUMN IF NOT EXISTS "community_cards" jsonb;`)
+          );
+          await db.execute(
+            sql.raw(`ALTER TABLE "games" ADD COLUMN IF NOT EXISTS "side_pots" jsonb;`)
+          );
+
+          await db.execute(
+            sql.raw(`CREATE TABLE IF NOT EXISTS "game_players" (
+              "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+              "game_id" uuid NOT NULL REFERENCES "games"("id") ON DELETE CASCADE,
+              "user_id" uuid NOT NULL REFERENCES "users"("id"),
+              "wallet_address" varchar(42) NOT NULL,
+              "seat_index" integer NOT NULL,
+              "has_deposited" boolean NOT NULL DEFAULT FALSE,
+              "has_folded" boolean NOT NULL DEFAULT FALSE,
+              "is_all_in" boolean NOT NULL DEFAULT FALSE,
+              "stack" bigint NOT NULL DEFAULT 0,
+              "total_bet" bigint NOT NULL DEFAULT 0,
+              "joined_at" timestamptz NOT NULL DEFAULT NOW(),
+              UNIQUE ("game_id", "user_id"),
+              UNIQUE ("game_id", "seat_index")
+            );`)
+          );
+
+          await db.execute(
+            sql.raw(`CREATE INDEX IF NOT EXISTS "game_players_game_id_idx" ON "game_players"("game_id");`)
+          );
+          await db.execute(
+            sql.raw(`CREATE INDEX IF NOT EXISTS "game_players_user_id_idx" ON "game_players"("user_id");`)
+          );
+
+          await db.execute(
+            sql.raw(`DO ${dollar} BEGIN
+              CREATE TYPE "poker_action_type" AS ENUM('fold', 'check', 'call', 'raise', 'all_in');
+            EXCEPTION
+              WHEN duplicate_object THEN null;
+            END ${dollar};`)
+          );
+
+          await db.execute(
+            sql.raw(`CREATE TABLE IF NOT EXISTS "poker_actions" (
+              "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+              "game_id" uuid NOT NULL REFERENCES "games"("id") ON DELETE CASCADE,
+              "user_id" uuid NOT NULL REFERENCES "users"("id"),
+              "phase" "poker_phase" NOT NULL,
+              "action" "poker_action_type" NOT NULL,
+              "amount" bigint,
+              "sequence" integer NOT NULL,
+              "created_at" timestamptz NOT NULL DEFAULT NOW()
+            );`)
+          );
+
+          await db.execute(
+            sql.raw(`CREATE INDEX IF NOT EXISTS "poker_actions_game_id_idx" ON "poker_actions"("game_id");`)
+          );
+          await db.execute(
+            sql.raw(`CREATE INDEX IF NOT EXISTS "poker_actions_game_id_sequence_idx" ON "poker_actions"("game_id","sequence");`)
+          );
+        }
+
         this.hasEnsuredFreePlayColumns = true;
-        logger.info("Successfully ensured free play columns exist");
+        logger.info("Successfully ensured all columns exist");
       } catch (error: unknown) {
-        logger.error("Failed to ensure free play columns", getErrorProperties(error));
+        logger.error("Failed to ensure columns", getErrorProperties(error));
         throw error;
       }
     })();
@@ -641,15 +750,19 @@ export class GameService {
     const code = 'code' in error ? error.code : undefined;
     const message = String('message' in error ? error.message : "").toLowerCase();
 
-    if (
-      (code === "42703" || code === "42704") &&
-      (message.includes("game_mode") || message.includes("ai_difficulty"))
-    ) {
-      return true;
+    const schemaColumns = [
+      "game_mode", "ai_difficulty",
+      "max_players", "poker_phase", "betting_limit", "community_cards", "side_pots",
+    ];
+
+    if (code === "42703" || code === "42704") {
+      if (schemaColumns.some(col => message.includes(col))) {
+        return true;
+      }
     }
 
     if (message.includes("does not exist")) {
-      if (message.includes("game_mode") || message.includes("ai_difficulty")) {
+      if (schemaColumns.some(col => message.includes(col))) {
         return true;
       }
     }
@@ -776,6 +889,13 @@ export class GameService {
           ai_difficulty: isFreePlay ? data.ai_difficulty : null,
           contract_game_id: contractGameId,
           started_at: startedAt,
+          ...(gameType === GameType.POKER ? {
+            max_players: data.max_players ?? null,
+            poker_phase: PokerPhase.WAITING,
+            betting_limit: (data.betting_limit as PokerBettingLimit | undefined) ?? null,
+            community_cards: [],
+            side_pots: [],
+          } : {}),
         })
         .returning();
 

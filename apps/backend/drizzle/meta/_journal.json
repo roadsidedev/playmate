@@ -36,6 +36,13 @@
       "when": 1765690292261,
       "tag": "0004_glamorous_cardiac",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "5",
+      "when": 1765690292262,
+      "tag": "0005_add_poker_support",
+      "breakpoints": true
     }
   ]
 }
