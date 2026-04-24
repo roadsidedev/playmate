@@ -7,7 +7,8 @@ import {
 import { desc, eq, inArray, max, or, sql } from "drizzle-orm";
 import { GameEngine, getRuleConfig } from "@playmate/game-engine";
 import { ChessEngine } from "@playmate/chess-engine";
-import { GameMode, GameType, getGameTypeFromRule } from "@playmate/shared-types";
+import { PokerEngine } from "@playmate/poker-engine";
+import { GameMode, GameType, PokerAction, getGameTypeFromRule } from "@playmate/shared-types";
 import type {
   Game,
   Move,
@@ -16,6 +17,8 @@ import type {
   JoinGameRequest,
   BoardState,
   ChessBoardState,
+  PokerBoardState,
+  PokerBettingLimit,
   PlayerColor,
   MoveData,
   RuleType,
@@ -54,7 +57,7 @@ interface OptimisticMoveResult extends MoveResult {
 
 // Track game engine usage for memory management
 interface EngineEntry {
-  engine: GameEngine | ChessEngine;
+  engine: GameEngine | ChessEngine | PokerEngine;
   lastAccessed: number;
   gameType: GameType;
 }
@@ -194,10 +197,12 @@ export class GameService {
   /**
    * Create a new game engine instance
    */
-  private createEngine(ruleType: RuleType): GameEngine | ChessEngine {
+  private createEngine(ruleType: RuleType): GameEngine | ChessEngine | PokerEngine {
     const gameType = getGameTypeFromRule(ruleType);
     if (gameType === GameType.CHESS) {
       return new ChessEngine();
+    } else if (gameType === GameType.POKER) {
+      return new PokerEngine();
     } else {
       const ruleConfig = getRuleConfig(ruleType);
       return new GameEngine(ruleConfig);
@@ -207,7 +212,7 @@ export class GameService {
   /**
    * Get or create a game engine with proper caching and memory management
    */
-  private getOrCreateEngine(gameId: string, ruleType: RuleType, gameMode: GameMode = GameMode.COMPETITIVE): GameEngine | ChessEngine {
+  private getOrCreateEngine(gameId: string, ruleType: RuleType, gameMode: GameMode = GameMode.COMPETITIVE): GameEngine | ChessEngine | PokerEngine {
     // Engine instances are stateless — they receive board state as a parameter on each
     // call and do not store game state internally.  Caching them for competitive games
     // avoids the allocation cost on every move while the existing LRU cap
@@ -257,6 +262,10 @@ export class GameService {
    */
   private isChessRuleType(ruleType: RuleType): boolean {
     return getGameTypeFromRule(ruleType) === GameType.CHESS;
+  }
+
+  private isPokerRuleType(ruleType: RuleType): boolean {
+    return getGameTypeFromRule(ruleType) === GameType.POKER;
   }
 
   /**
@@ -433,7 +442,7 @@ export class GameService {
         if (ruleConfig.mandatoryMaximumCapture) {
           const validSequences = checkersEngine.getAvailableCapturesFromPosition(boardState, move.from);
           if (validSequences.length > 0) {
-            const maxCaptures = Math.max(...validSequences.map(s => s.captures?.length ?? 0));
+            const maxCaptures = Math.max(...validSequences.map((s: any) => s.captures?.length ?? 0));
             if ((move.captures.length) < maxCaptures) {
               logger.warn(`Mandatory-maximum-capture violation`, {
                 gameId,
@@ -676,12 +685,19 @@ export class GameService {
 
       // Determine game type and create appropriate engine
       const gameType = getGameTypeFromRule(data.rule_type);
-      let engine: GameEngine | ChessEngine;
-      let initialBoard: BoardState | ChessBoardState;
+      let engine: GameEngine | ChessEngine | PokerEngine;
+      let initialBoard: BoardState | ChessBoardState | PokerBoardState;
 
       if (gameType === GameType.CHESS) {
         engine = new ChessEngine();
         initialBoard = engine.initializeGame();
+      } else if (gameType === GameType.POKER) {
+        engine = new PokerEngine();
+        initialBoard = engine.initializeGame(
+          [userId],
+          (data.betting_limit as PokerBettingLimit | undefined) ?? ('no_limit' as PokerBettingLimit),
+          data.rule_type
+        );
       } else {
         const ruleConfig = getRuleConfig(data.rule_type);
         engine = new GameEngine(ruleConfig);
@@ -926,6 +942,81 @@ export class GameService {
         isValid: false,
         reason: "An error occurred while processing the move",
       };
+    }
+  }
+
+  /**
+   * Process a poker action (fold/check/call/raise/all-in).
+   * Returns the updated board state and any game-end result.
+   */
+  async makePokerAction(
+    gameId: string,
+    userId: string,
+    actionData: { action: string; amount?: string }
+  ): Promise<{
+    isValid: boolean;
+    reason?: string;
+    newBoardState?: PokerBoardState;
+    phaseChanged?: boolean;
+    gameEnded?: boolean;
+    gameResult?: { isGameOver: boolean; winners: { player_id: string; amount: string }[]; reason: string };
+  }> {
+    try {
+      const game = await this.fetchGameForMove(gameId);
+      if (!game) return { isValid: false, reason: "Game not found" };
+      if (game.status !== "playing") return { isValid: false, reason: "Game is not in playing state" };
+      if (!this.isPokerRuleType(game.rule_type as RuleType)) {
+        return { isValid: false, reason: "Not a poker game" };
+      }
+
+      const board = game.board_state as PokerBoardState;
+      const activeSeat = board.active_seat;
+      if (activeSeat < 0) return { isValid: false, reason: "No active seat" };
+
+      const activePlayer = board.players[activeSeat];
+      if (!activePlayer || activePlayer.player_id !== userId) {
+        return { isValid: false, reason: "Not your turn" };
+      }
+
+      const engine = new PokerEngine();
+      const action = actionData.action as PokerAction;
+      const result = engine.applyActionWithContinuation(board, action, activeSeat, actionData.amount);
+
+      if (!result.success) return { isValid: false, reason: result.error };
+
+      const newBoard = result.newBoardState;
+
+      await withTimeoutAndRetry(
+        async () =>
+          db
+            .update(games)
+            .set({ board_state: newBoard as unknown })
+            .where(eq(games.id, gameId)),
+        5000,
+        { maxAttempts: 2 },
+        "Save poker action"
+      );
+
+      const cached = this.hotGameCache.get(gameId);
+      if (cached) {
+        this.hotGameCache.set(gameId, {
+          game: { ...cached.game, board_state: newBoard },
+          cachedAt: Date.now(),
+        });
+      }
+
+      redisService.invalidateGame(gameId).catch(() => {});
+
+      return {
+        isValid: true,
+        newBoardState: newBoard,
+        phaseChanged: result.phaseChanged,
+        gameEnded: result.gameEnded,
+        gameResult: result.gameResult,
+      };
+    } catch (error) {
+      logger.error("Error processing poker action:", error);
+      return { isValid: false, reason: "An error occurred while processing the poker action" };
     }
   }
 

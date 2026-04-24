@@ -5,19 +5,23 @@ import { useAccount } from "wagmi";
 import {
   BoardState,
   ChessBoardState,
+  PokerBoardState,
   ChessMove,
   GameMode,
   GameStatus,
+  GameType,
   MatchmakingType,
   Move,
   PlayerColor,
   RuleType,
+  getGameTypeFromRule,
 } from "@playmate/shared-types";
 import { GameEngine, getRuleConfig } from "@playmate/game-engine";
 import { useChessEngine } from "@/hooks/useChessEngine";
 
 import { CheckersBoard } from "./CheckersBoard";
 import { ChessBoard } from "./ChessBoard";
+import { PokerBoard } from "./PokerBoard";
 import { ChatPanel } from "./ChatPanel";
 import { DrawOfferDialog } from "./DrawOfferDialog";
 import { BrutalistButton } from "@/components/ui/neo/BrutalistButton";
@@ -51,11 +55,14 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
   const { recordGameResult } = useSessionStore();
   const recordedForGameRef = useRef<string | null>(null);
 
-  // Checkers engine instance — recreated only when rule type changes
+  // Checkers engine instance — recreated only when rule type changes (not used for chess/poker)
   const engineRef = useRef<GameEngine | null>(null);
   useEffect(() => {
-    if (game?.rule_type && game.rule_type !== RuleType.CHESS_STANDARD) {
-      engineRef.current = new GameEngine(getRuleConfig(game.rule_type));
+    if (game?.rule_type) {
+      const gt = getGameTypeFromRule(game.rule_type as RuleType);
+      if (gt === GameType.CHECKERS) {
+        engineRef.current = new GameEngine(getRuleConfig(game.rule_type));
+      }
     }
   }, [game?.rule_type]);
 
@@ -71,7 +78,12 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
   // mid-flight and reverting the player's first optimistic move.
   const boardStateReceivedRef = useRef(false);
 
-  const isChessGame = useMemo(() => game?.rule_type === RuleType.CHESS_STANDARD, [game?.rule_type]);
+  const gameType = useMemo(
+    () => game?.rule_type ? getGameTypeFromRule(game.rule_type as RuleType) : GameType.CHECKERS,
+    [game?.rule_type]
+  );
+  const isChessGame = gameType === GameType.CHESS;
+  const isPokerGame = gameType === GameType.POKER;
 
   // Keep boardStateReceivedRef in sync with the live boardState so the async
   // fetchGame body can check it after its await without a stale closure.
@@ -365,7 +377,14 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
 
         {/* Board */}
         <div className="relative bg-neo-white/60 backdrop-blur-xl p-2 md:p-8 rounded-[3rem] shadow-continuous w-full max-w-[min(96vw,512px)] md:max-w-2xl border border-neo-black-solid/5">
-          {isChessGame ? (
+          {isPokerGame ? (
+            <PokerBoard
+              boardState={boardState as unknown as PokerBoardState}
+              myPlayerId={playerColor === PlayerColor.RED ? (game?.player1_id ?? "") : (game?.player2_id ?? "")}
+              disabled={gameStatus !== GameStatus.PLAYING}
+              onAction={(action, amount) => emit("make_move", { game_id: gameId, move: { action, amount } as any })}
+            />
+          ) : isChessGame ? (
             <ChessBoard boardState={boardState as ChessBoardState} currentTurn={currentTurn!} playerColor={effectiveColor}
               disabled={gameStatus !== GameStatus.PLAYING || !isMyTurn || !!pendingMove || !colorConfirmed}
               pendingMove={pendingMove} lastMove={lastMove} moveSequence={moveSequence}
