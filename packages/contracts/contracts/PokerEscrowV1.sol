@@ -68,6 +68,9 @@ contract PokerEscrowV1 is EIP712, ReentrancyGuard, Pausable, AccessControl {
     mapping(address => uint256) public minStakeAmount;
     mapping(address => uint256) public accumulatedFees;
 
+    // Pull-payment refunds: gameId → player → claimable amount (Fix #1)
+    mapping(uint256 => mapping(address => uint256)) public pendingRefunds;
+
     // ═══════════════════════════════════════════════════════════════════════════
     // TYPES
     // ═══════════════════════════════════════════════════════════════════════════
@@ -130,6 +133,7 @@ contract PokerEscrowV1 is EIP712, ReentrancyGuard, Pausable, AccessControl {
     event TableSettled(uint256 indexed gameId, address[] recipients, uint256[] amounts, uint256 fee);
     event TableCancelled(uint256 indexed gameId);
     event PlayerRefunded(uint256 indexed gameId, address indexed player, uint256 amount);
+    event RefundPending(uint256 indexed gameId, address indexed player, uint256 amount);
     event FeesWithdrawn(address indexed token, address indexed recipient, uint256 amount);
     event TokenConfigUpdated(address indexed token, bool status, uint256 minStake);
 
@@ -139,6 +143,7 @@ contract PokerEscrowV1 is EIP712, ReentrancyGuard, Pausable, AccessControl {
 
     error ZeroAddress();
     error InvalidStake(uint256 sent, uint256 required);
+    error BuyInTooLarge(uint256 sent, uint256 max);
     error TokenNotSupported(address token);
     error TableNotWaiting(uint256 gameId);
     error TableNotActive(uint256 gameId);
@@ -148,13 +153,14 @@ contract PokerEscrowV1 is EIP712, ReentrancyGuard, Pausable, AccessControl {
     error Unauthorized(address caller);
     error InvalidMaxPlayers(uint8 value);
     error RecipientsAmountsMismatch();
+    error DuplicateRecipient(address recipient);
     error InvalidPayoutSum(uint256 sum, uint256 expected);
     error PayoutRecipientNotPlayer(address recipient);
     error SignatureExpired(uint256 deadline);
-    error DeadlineTooShort(uint256 deadline, uint256 minimum);
     error InvalidSignature();
     error TimeoutNotReached(uint256 current, uint256 required);
     error MinStakeTooLow(uint256 minStake);
+    error NothingToClaim();
 
     // ═══════════════════════════════════════════════════════════════════════════
     // CONSTRUCTOR
@@ -196,6 +202,7 @@ contract PokerEscrowV1 is EIP712, ReentrancyGuard, Pausable, AccessControl {
     ) external nonReentrant whenNotPaused returns (uint256 gameId) {
         if (!isTokenWhitelisted[_token])          revert TokenNotSupported(_token);
         if (_buyIn < minStakeAmount[_token])       revert InvalidStake(_buyIn, minStakeAmount[_token]);
+        if (_buyIn > type(uint96).max)             revert BuyInTooLarge(_buyIn, type(uint96).max);
         if (_maxPlayers < MIN_PLAYERS || _maxPlayers > MAX_PLAYERS) {
             revert InvalidMaxPlayers(_maxPlayers);
         }
@@ -284,10 +291,12 @@ contract PokerEscrowV1 is EIP712, ReentrancyGuard, Pausable, AccessControl {
 
         game.state = PokerGameState.CANCELLED;
 
+        // Pull-payment: record claimable amounts instead of pushing to avoid
+        // a single reverting player address blocking all other refunds.
         address[] storage players = gamePlayers[_gameId];
         for (uint256 i = 0; i < players.length; i++) {
-            IERC20(game.token).safeTransfer(players[i], game.buyInAmount);
-            emit PlayerRefunded(_gameId, players[i], game.buyInAmount);
+            pendingRefunds[_gameId][players[i]] += game.buyInAmount;
+            emit RefundPending(_gameId, players[i], game.buyInAmount);
         }
 
         emit TableCancelled(_gameId);
@@ -325,17 +334,17 @@ contract PokerEscrowV1 is EIP712, ReentrancyGuard, Pausable, AccessControl {
     ) external nonReentrant whenNotPaused {
         PokerGame storage game = games[_gameId];
 
-        // Authorization: any seated player or relayer can submit
-        if (!_isPlayerInGame(_gameId, msg.sender) && !hasRole(RELAYER_ROLE, msg.sender)) {
-            revert Unauthorized(msg.sender);
-        }
+        // Fix #4: Restrict settlement submission to RELAYER_ROLE only.
+        // Allowing any seated player to submit enabled front-running of the relayer
+        // and selective submission of whichever signed result benefited that player.
+        if (!hasRole(RELAYER_ROLE, msg.sender)) revert Unauthorized(msg.sender);
 
         if (game.state != PokerGameState.ACTIVE) revert TableNotActive(_gameId);
 
         if (_recipients.length != _amounts.length) revert RecipientsAmountsMismatch();
-        if (_deadline < block.timestamp + MIN_SIGNATURE_VALIDITY) {
-            revert DeadlineTooShort(_deadline, block.timestamp + MIN_SIGNATURE_VALIDITY);
-        }
+
+        // Fix: corrected deadline logic. The previous DeadlineTooShort guard made
+        // SignatureExpired unreachable and silently rejected valid near-expiry submissions.
         if (block.timestamp > _deadline) revert SignatureExpired(_deadline);
 
         // Amounts must sum to the full pot
@@ -344,6 +353,12 @@ contract PokerEscrowV1 is EIP712, ReentrancyGuard, Pausable, AccessControl {
         for (uint256 i = 0; i < _amounts.length; i++) {
             if (!_isPlayerInGame(_gameId, _recipients[i])) {
                 revert PayoutRecipientNotPlayer(_recipients[i]);
+            }
+            // Fix #5: Reject duplicate recipient addresses.
+            // Without this check a compromised signer key could double-pay one player
+            // and zero out all others by repeating an address in the array.
+            for (uint256 j = 0; j < i; j++) {
+                if (_recipients[j] == _recipients[i]) revert DuplicateRecipient(_recipients[i]);
             }
             payoutSum += _amounts[i];
         }
@@ -364,17 +379,25 @@ contract PokerEscrowV1 is EIP712, ReentrancyGuard, Pausable, AccessControl {
         game.state = PokerGameState.COMPLETED;
 
         // Deduct 1% platform fee from totalPot, distribute remainder proportionally
-        uint256 fee       = (totalPot * PLATFORM_FEE_BPS) / 10000;
-        uint256 netPot    = totalPot - fee;
+        uint256 fee    = (totalPot * PLATFORM_FEE_BPS) / 10000;
+        uint256 netPot = totalPot - fee;
         accumulatedFees[game.token] += fee;
 
+        uint256 totalPaid = 0;
         for (uint256 i = 0; i < _recipients.length; i++) {
             // Proportional share of net pot: (grossAmount / totalPot) × netPot
             uint256 payout = (_amounts[i] * netPot) / totalPot;
+            totalPaid += payout;
             if (payout > 0) {
                 IERC20(game.token).safeTransfer(_recipients[i], payout);
             }
         }
+
+        // Fix #2: Credit any truncation dust to accumulated fees so every wei is
+        // recoverable. Without this, integer division leaves a permanent contract
+        // balance gap outside accumulatedFees that no function can ever drain.
+        uint256 dust = netPot - totalPaid;
+        if (dust > 0) accumulatedFees[game.token] += dust;
 
         emit TableSettled(_gameId, _recipients, _amounts, fee);
     }
@@ -407,10 +430,12 @@ contract PokerEscrowV1 is EIP712, ReentrancyGuard, Pausable, AccessControl {
         uint256 refundPerPlayer = uint256(game.buyInAmount) - feePerPlayer;
         accumulatedFees[game.token] += feePerPlayer * uint256(game.playerCount);
 
+        // Pull-payment: record claimable amounts instead of pushing to avoid
+        // a single reverting player address blocking all other refunds.
         address[] storage players = gamePlayers[_gameId];
         for (uint256 i = 0; i < players.length; i++) {
-            IERC20(game.token).safeTransfer(players[i], refundPerPlayer);
-            emit PlayerRefunded(_gameId, players[i], refundPerPlayer);
+            pendingRefunds[_gameId][players[i]] += refundPerPlayer;
+            emit RefundPending(_gameId, players[i], refundPerPlayer);
         }
     }
 
@@ -429,13 +454,30 @@ contract PokerEscrowV1 is EIP712, ReentrancyGuard, Pausable, AccessControl {
 
         game.state = PokerGameState.CANCELLED;
 
+        // Pull-payment: record claimable amounts instead of pushing to avoid
+        // a single reverting player address blocking all other refunds.
         address[] storage players = gamePlayers[_gameId];
         for (uint256 i = 0; i < players.length; i++) {
-            IERC20(game.token).safeTransfer(players[i], game.buyInAmount);
-            emit PlayerRefunded(_gameId, players[i], game.buyInAmount);
+            pendingRefunds[_gameId][players[i]] += game.buyInAmount;
+            emit RefundPending(_gameId, players[i], game.buyInAmount);
         }
 
         emit TableCancelled(_gameId);
+    }
+
+    /**
+     * @notice Claim a pending refund from a cancelled or timed-out game.
+     * @dev Pull-payment counterpart to the push-refund loop removed from
+     *      cancelTable / claimTimeout / emergencyCancel. Each player calls this
+     *      independently so one reverting address cannot block others.
+     * @param _gameId Game whose refund to claim
+     */
+    function claimRefund(uint256 _gameId) external nonReentrant {
+        uint256 amount = pendingRefunds[_gameId][msg.sender];
+        if (amount == 0) revert NothingToClaim();
+        pendingRefunds[_gameId][msg.sender] = 0;
+        IERC20(games[_gameId].token).safeTransfer(msg.sender, amount);
+        emit PlayerRefunded(_gameId, msg.sender, amount);
     }
 
     /**
