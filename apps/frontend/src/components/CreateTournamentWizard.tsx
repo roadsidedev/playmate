@@ -340,15 +340,15 @@ export function CreateTournamentWizard() {
 
     return (
         <>
-            <BrutalistButton
+            <button
                 onClick={handleOpenDialog}
-                className="h-10 px-4 text-xs bg-green-400 text-neo-black border-green-900 hover:bg-green-300"
+                className="h-10 px-6 text-xs font-bold uppercase tracking-wider text-neo-black rounded-xl bg-[var(--success)] shadow-sm border border-[var(--success)] hover:brightness-110 transition-all font-mono"
             >
                 CREATE
-            </BrutalistButton>
+            </button>
             <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent className="sm:max-w-[600px] border-4 border-neo-black bg-neo-white shadow-neo-lg p-0 overflow-hidden">
-                    <DialogHeader className="border-b-4 border-neo-black p-4 bg-neo-platinum flex flex-row items-center justify-between">
+                <DialogContent className="sm:max-w-[600px] border border-white/20 bg-neo-white/90 backdrop-blur-xl shadow-2xl p-0 overflow-hidden rounded-3xl">
+                    <DialogHeader className="border-b border-neo-black/5 p-5 bg-white/40 flex flex-row items-center justify-between">
                         <DialogTitle className="font-mono text-xl font-bold uppercase text-neo-black tracking-tighter">
                             New Tournament
                         </DialogTitle>
@@ -358,21 +358,21 @@ export function CreateTournamentWizard() {
                         {/* Progress Steps */}
                         <div className="flex items-center justify-between mb-8 px-2 relative">
                              {/* Connecting Line */}
-                             <div className="absolute left-0 right-0 top-5 h-1 bg-gray-300 dark:bg-gray-600 -z-0 mx-6 hidden md:block" />
+                             <div className="absolute left-0 right-0 top-5 h-px bg-neo-black/10 -z-0 mx-6 hidden md:block" />
                              
                             {[1, 2, 3, 4].map((i) => (
                                 <div key={i} className="flex flex-col items-center gap-2 relative z-10">
                                     <div className={cn(
-                                        "w-10 h-10 flex items-center justify-center font-mono text-lg font-bold border-2 transition-all duration-200",
+                                        "w-10 h-10 flex items-center justify-center font-mono text-lg font-bold rounded-2xl transition-all duration-300",
                                         step >= i
-                                            ? "bg-neo-black text-neo-white border-neo-black shadow-neo-sm"
-                                            : "bg-neo-white border-gray-400 text-gray-400 dark:border-gray-600 dark:text-gray-600"
+                                            ? "bg-neo-black text-neo-white shadow-md ring-2 ring-white/50"
+                                            : "bg-white/60 border border-neo-black/10 text-neo-black/40 backdrop-blur-sm"
                                     )}>
                                         {step > i ? <CheckCircle2 className="h-5 w-5" /> : i}
                                     </div>
                                     <span className={cn(
                                         "font-mono text-[10px] font-bold uppercase tracking-wider",
-                                        step >= i ? "text-neo-black" : "text-gray-400 dark:text-gray-600"
+                                        step >= i ? "text-neo-black" : "text-neo-black/40"
                                     )}>
                                         {i === 1 ? "FORMAT" : i === 2 ? "DETAILS" : i === 3 ? "RULES" : "DEPLOY"}
                                     </span>
@@ -388,29 +388,29 @@ export function CreateTournamentWizard() {
                                     <div className="grid grid-cols-2 gap-3">
                                         <div
                                             className={cn(
-                                                "cursor-pointer transition-all duration-200 border-2 p-2 text-center hover:-translate-y-0.5",
+                                                "cursor-pointer transition-all duration-300 border p-4 text-center hover:-translate-y-0.5 rounded-2xl backdrop-blur-sm",
                                                 formData.tournamentType === "0"
-                                                    ? "border-neo-black bg-yellow-100 dark:bg-yellow-900 shadow-neo-sm"
-                                                    : "border-gray-300 bg-neo-white hover:border-gray-500 dark:border-gray-600"
+                                                    ? "border-[var(--warning)]/30 bg-[var(--warning)]/10 shadow-sm ring-1 ring-[var(--warning)]/20"
+                                                    : "border-neo-black/5 bg-white/40 hover:bg-white/60"
                                             )}
                                             onClick={() => setFormData({ ...formData, tournamentType: "0" })}
                                         >
                                             <Trophy className="h-5 w-5 mb-1 mx-auto text-neo-black" />
                                             <h3 className="font-mono text-xs font-bold text-neo-black uppercase">Swiss</h3>
-                                            <p className="font-mono text-[8px] text-gray-600 dark:text-gray-400">All rounds.</p>
+                                            <p className="font-mono text-[10px] text-neo-black/50">All rounds.</p>
                                         </div>
                                         <div
                                             className={cn(
-                                                "cursor-pointer transition-all duration-200 border-2 p-2 text-center hover:-translate-y-0.5",
+                                                "cursor-pointer transition-all duration-300 border p-4 text-center hover:-translate-y-0.5 rounded-2xl backdrop-blur-sm",
                                                 formData.tournamentType === "1"
-                                                    ? "border-neo-black bg-blue-100 dark:bg-blue-900 shadow-neo-sm"
-                                                    : "border-gray-300 bg-neo-white hover:border-gray-500 dark:border-gray-600"
+                                                    ? "border-[var(--info)]/30 bg-[var(--info)]/10 shadow-sm ring-1 ring-[var(--info)]/20"
+                                                    : "border-neo-black/5 bg-white/40 hover:bg-white/60"
                                             )}
                                             onClick={() => setFormData({ ...formData, tournamentType: "1" })}
                                         >
                                             <Users className="h-5 w-5 mb-1 mx-auto text-neo-black" />
                                             <h3 className="font-mono text-xs font-bold text-neo-black uppercase">Single Elim</h3>
-                                            <p className="font-mono text-[8px] text-gray-600 dark:text-gray-400">Bracket style.</p>
+                                            <p className="font-mono text-[10px] text-neo-black/50">Bracket style.</p>
                                         </div>
                                     </div>
                                 </div>
@@ -420,27 +420,27 @@ export function CreateTournamentWizard() {
                                     <div className="grid grid-cols-2 gap-3">
                                         <div
                                             className={cn(
-                                                "cursor-pointer transition-all duration-200 border-2 p-2 text-center hover:-translate-y-0.5",
+                                                "cursor-pointer transition-all duration-300 border p-4 text-center hover:-translate-y-0.5 rounded-2xl backdrop-blur-sm",
                                                 formData.gameType === "checkers"
-                                                    ? "border-neo-black bg-[var(--brown-primary)] text-white shadow-neo-sm"
-                                                    : "border-neo-black/30 bg-neo-white hover:border-neo-black"
+                                                    ? "border-amber-700/30 bg-amber-600/10 shadow-sm ring-1 ring-amber-700/20"
+                                                    : "border-neo-black/5 bg-white/40 hover:bg-white/60"
                                             )}
                                             onClick={() => setFormData({ ...formData, gameType: "checkers" })}
                                         >
-                                            <Disc className={cn("h-5 w-5 mb-1 mx-auto", formData.gameType === "checkers" ? "text-white" : "text-neo-black")} />
-                                            <h3 className={cn("font-mono text-xs font-bold", formData.gameType === "checkers" ? "text-white" : "text-neo-black")}>Checkers</h3>
+                                            <Disc className={cn("h-5 w-5 mb-1 mx-auto", formData.gameType === "checkers" ? "text-amber-700" : "text-neo-black")} />
+                                            <h3 className={cn("font-mono text-xs font-bold uppercase", formData.gameType === "checkers" ? "text-amber-700" : "text-neo-black")}>Checkers</h3>
                                         </div>
                                         <div
                                             className={cn(
-                                                "cursor-pointer transition-all duration-200 border-2 p-2 text-center hover:-translate-y-0.5",
+                                                "cursor-pointer transition-all duration-300 border p-4 text-center hover:-translate-y-0.5 rounded-2xl backdrop-blur-sm",
                                                 formData.gameType === "chess"
-                                                    ? "border-[#15803d] bg-[var(--success)] text-white shadow-[2px_2px_0px_0px_#15803d]"
-                                                    : "border-neo-black/30 bg-neo-white hover:border-neo-black"
+                                                    ? "border-[var(--success)]/30 bg-[var(--success)]/10 shadow-sm ring-1 ring-[var(--success)]/20"
+                                                    : "border-neo-black/5 bg-white/40 hover:bg-white/60"
                                             )}
                                             onClick={() => setFormData({ ...formData, gameType: "chess" })}
                                         >
-                                            <Crown className={cn("h-5 w-5 mb-1 mx-auto", formData.gameType === "chess" ? "text-white" : "text-neo-black")} />
-                                            <h3 className={cn("font-mono text-xs font-bold", formData.gameType === "chess" ? "text-white" : "text-neo-black")}>Chess</h3>
+                                            <Crown className={cn("h-5 w-5 mb-1 mx-auto", formData.gameType === "chess" ? "text-[var(--success)]" : "text-neo-black")} />
+                                            <h3 className={cn("font-mono text-xs font-bold uppercase", formData.gameType === "chess" ? "text-[var(--success)]" : "text-neo-black")}>Chess</h3>
                                         </div>
                                     </div>
                                 </div>
@@ -452,7 +452,8 @@ export function CreateTournamentWizard() {
                             <div className="space-y-6">
                                 <div className="space-y-2">
                                     <Label className="font-mono text-xs font-bold uppercase tracking-wider text-neo-black">Tournament Name</Label>
-                                    <BrutalistInput
+                                    <input
+                                        className="w-full h-12 bg-white/50 border border-neo-black/10 rounded-xl px-4 text-sm font-bold shadow-sm backdrop-blur-sm focus:ring-2 focus:ring-neo-black/20 focus:outline-none transition-all placeholder:text-neo-black/30 uppercase tracking-widest"
                                         placeholder="e.g. Saturday Checkers Clash"
                                         value={formData.name}
                                         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
@@ -461,7 +462,7 @@ export function CreateTournamentWizard() {
                                 <div className="space-y-2">
                                     <Label className="font-mono text-xs font-bold uppercase tracking-wider text-neo-black">Description</Label>
                                     <Textarea
-                                        className="rounded-none border-2 border-neo-black bg-neo-white text-neo-black focus:ring-0 focus:border-neo-black focus:shadow-neo transition-all p-3 font-mono text-sm min-h-[100px]"
+                                        className="w-full bg-white/50 border border-neo-black/10 rounded-xl px-4 py-3 text-sm font-bold shadow-sm backdrop-blur-sm focus:ring-2 focus:ring-neo-black/20 focus:outline-none transition-all placeholder:text-neo-black/30 min-h-[100px] font-mono resize-none focus:border-transparent"
                                         placeholder="Describe your tournament..."
                                         value={formData.description}
                                         onChange={(e) => setFormData({ ...formData, description: e.target.value })}
@@ -472,7 +473,8 @@ export function CreateTournamentWizard() {
                                     <div className="grid grid-cols-2 gap-3">
                                         <div className="space-y-1">
                                             <Label className="font-mono text-[10px] text-gray-500 dark:text-gray-400 uppercase">Date</Label>
-                                            <BrutalistInput
+                                            <input
+                                                className="w-full h-12 bg-white/50 border border-neo-black/10 rounded-xl px-4 text-sm font-bold shadow-sm backdrop-blur-sm focus:ring-2 focus:ring-neo-black/20 focus:outline-none transition-all placeholder:text-neo-black/30 font-mono text-neo-black uppercase"
                                                 type="date"
                                                 value={formData.startDate}
                                                 onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
@@ -480,7 +482,8 @@ export function CreateTournamentWizard() {
                                         </div>
                                         <div className="space-y-1">
                                             <Label className="font-mono text-[10px] text-gray-500 dark:text-gray-400 uppercase">Time (24h)</Label>
-                                            <BrutalistInput
+                                            <input
+                                                className="w-full h-12 bg-white/50 border border-neo-black/10 rounded-xl px-4 text-sm font-bold shadow-sm backdrop-blur-sm focus:ring-2 focus:ring-neo-black/20 focus:outline-none transition-all placeholder:text-neo-black/30 font-mono text-neo-black uppercase"
                                                 type="time"
                                                 lang="en-GB"
                                                 step={60}
@@ -489,7 +492,7 @@ export function CreateTournamentWizard() {
                                             />
                                         </div>
                                     </div>
-                                    <p className="font-mono text-[10px] text-gray-500 dark:text-gray-400">Leave both empty for immediate start</p>
+                                    <p className="font-mono text-[10px] text-neo-black/50">Leave both empty for immediate start</p>
                                 </div>
                             </div>
                         )}
@@ -504,15 +507,15 @@ export function CreateTournamentWizard() {
                                             value={formData.maxPlayers}
                                             onValueChange={(v) => setFormData({ ...formData, maxPlayers: v })}
                                         >
-                                            <SelectTrigger className="h-12 border-2 border-neo-black bg-neo-white text-neo-black rounded-none font-mono focus:ring-0 focus:shadow-neo">
+                                            <SelectTrigger className="h-12 border border-neo-black/10 bg-white/50 text-neo-black rounded-xl font-mono focus:ring-2 focus:ring-neo-black/20 focus:outline-none shadow-sm backdrop-blur-sm transition-all text-sm font-bold uppercase">
                                                 <SelectValue />
                                             </SelectTrigger>
-                                            <SelectContent className="rounded-none border-2 border-neo-black bg-neo-white shadow-neo">
-                                                <SelectItem value="4" className="font-mono text-neo-black">4 Players</SelectItem>
-                                                <SelectItem value="8" className="font-mono text-neo-black">8 Players</SelectItem>
-                                                <SelectItem value="16" className="font-mono text-neo-black">16 Players</SelectItem>
-                                                <SelectItem value="32" className="font-mono text-neo-black">32 Players</SelectItem>
-                                                <SelectItem value="64" className="font-mono text-neo-black">64 Players</SelectItem>
+                                            <SelectContent className="rounded-xl border border-neo-black/5 bg-white/90 backdrop-blur-xl shadow-lg">
+                                                <SelectItem value="4" className="font-mono text-neo-black cursor-pointer rounded-lg">4 Players</SelectItem>
+                                                <SelectItem value="8" className="font-mono text-neo-black cursor-pointer rounded-lg">8 Players</SelectItem>
+                                                <SelectItem value="16" className="font-mono text-neo-black cursor-pointer rounded-lg">16 Players</SelectItem>
+                                                <SelectItem value="32" className="font-mono text-neo-black cursor-pointer rounded-lg">32 Players</SelectItem>
+                                                <SelectItem value="64" className="font-mono text-neo-black cursor-pointer rounded-lg">64 Players</SelectItem>
                                             </SelectContent>
                                         </Select>
                                     </div>
@@ -522,13 +525,13 @@ export function CreateTournamentWizard() {
                                             value={formData.minPlayers}
                                             onValueChange={(v) => setFormData({ ...formData, minPlayers: v })}
                                         >
-                                            <SelectTrigger className="h-12 border-2 border-neo-black bg-neo-white text-neo-black rounded-none font-mono focus:ring-0 focus:shadow-neo">
+                                            <SelectTrigger className="h-12 border border-neo-black/10 bg-white/50 text-neo-black rounded-xl font-mono focus:ring-2 focus:ring-neo-black/20 focus:outline-none shadow-sm backdrop-blur-sm transition-all text-sm font-bold uppercase">
                                                 <SelectValue />
                                             </SelectTrigger>
-                                            <SelectContent className="rounded-none border-2 border-neo-black bg-neo-white shadow-neo">
-                                                <SelectItem value="2" className="font-mono text-neo-black">2 Players</SelectItem>
-                                                <SelectItem value="4" className="font-mono text-neo-black">4 Players</SelectItem>
-                                                <SelectItem value="8" className="font-mono text-neo-black">8 Players</SelectItem>
+                                            <SelectContent className="rounded-xl border border-neo-black/5 bg-white/90 backdrop-blur-xl shadow-lg">
+                                                <SelectItem value="2" className="font-mono text-neo-black cursor-pointer rounded-lg">2 Players</SelectItem>
+                                                <SelectItem value="4" className="font-mono text-neo-black cursor-pointer rounded-lg">4 Players</SelectItem>
+                                                <SelectItem value="8" className="font-mono text-neo-black cursor-pointer rounded-lg">8 Players</SelectItem>
                                             </SelectContent>
                                         </Select>
                                     </div>
@@ -537,27 +540,26 @@ export function CreateTournamentWizard() {
                                 <div className="space-y-2">
                                     <Label className="font-mono text-xs font-bold uppercase tracking-wider text-neo-black">Entry Fee</Label>
                                     <div className="grid grid-cols-2 gap-4">
-                                        <BrutalistButton
-                                            active={formData.registrationMode === "0"}
+                                        <button
                                             onClick={() => setFormData({ ...formData, registrationMode: "0", entryFee: "0" })}
-                                            className="h-12 text-sm"
+                                            className={cn("h-12 text-sm font-bold uppercase rounded-xl transition-all font-mono", formData.registrationMode === "0" ? "bg-[var(--info)] text-white shadow-md border border-[var(--info)]" : "bg-white/50 text-neo-black/60 border border-neo-black/10 hover:bg-white/80")}
                                         >
                                             Free Entry
-                                        </BrutalistButton>
-                                        <BrutalistButton
-                                            active={formData.registrationMode === "1"}
+                                        </button>
+                                        <button
                                             onClick={() => setFormData({ ...formData, registrationMode: "1", entryFee: formData.entryFee === "0" ? "" : formData.entryFee })}
-                                            className="h-12 text-sm"
+                                            className={cn("h-12 text-sm font-bold uppercase rounded-xl transition-all font-mono", formData.registrationMode === "1" ? "bg-[var(--info)] text-white shadow-md border border-[var(--info)]" : "bg-white/50 text-neo-black/60 border border-neo-black/10 hover:bg-white/80")}
                                         >
                                             Paid Entry
-                                        </BrutalistButton>
+                                        </button>
                                     </div>
                                 </div>
 
                                 {formData.registrationMode === "1" && (
                                     <div className="space-y-2">
                                         <Label className="font-mono text-xs font-bold uppercase tracking-wider text-neo-black">Entry Fee (USDC)</Label>
-                                        <BrutalistInput
+                                        <input
+                                            className="w-full h-12 bg-white/50 border border-neo-black/10 rounded-xl px-4 text-sm font-bold shadow-sm backdrop-blur-sm focus:ring-2 focus:ring-neo-black/20 focus:outline-none transition-all placeholder:text-neo-black/30 font-mono tracking-widest text-neo-black"
                                             type="number"
                                             step="0.001"
                                             value={formData.entryFee}
@@ -569,42 +571,41 @@ export function CreateTournamentWizard() {
 
                                 {/* Prize Pool - Mandatory */}
                                 <div className="space-y-2">
-                                    <Label className="font-mono text-xs font-bold uppercase tracking-wider text-neo-black">Prize Pool (USDC) <span className="text-red-500">*</span></Label>
-                                    <BrutalistInput
+                                    <Label className="font-mono text-xs font-bold uppercase tracking-wider text-neo-black">Prize Pool (USDC) <span className="text-[var(--error)]">*</span></Label>
+                                    <input
                                         type="number"
                                         step="0.01"
                                         placeholder="e.g. 100"
                                         value={formData.prizePool}
                                         onChange={(e) => setFormData({ ...formData, prizePool: e.target.value })}
                                         className={cn(
+                                            "w-full h-12 bg-white/50 border rounded-xl px-4 text-sm font-bold shadow-sm backdrop-blur-sm focus:ring-2 focus:outline-none transition-all placeholder:text-neo-black/30 font-mono tracking-widest text-neo-black",
                                             (formData.prizePool === "" || formData.prizePool === "0" || parseFloat(formData.prizePool) <= 0)
-                                                ? "border-red-500"
-                                                : ""
+                                                ? "border-[var(--error)]/50 focus:ring-[var(--error)]/20"
+                                                : "border-neo-black/10 focus:ring-neo-black/20"
                                         )}
                                     />
-                                    <p className="font-mono text-[10px] text-gray-500 dark:text-gray-400">Required. You must fund this.</p>
+                                    <p className="font-mono text-[10px] text-neo-black/50">Required. You must fund this.</p>
                                 </div>
 
                                 {/* Tournament Access */}
                                 <div className="space-y-2">
                                     <Label className="font-mono text-xs font-bold uppercase tracking-wider text-neo-black">Access</Label>
                                     <div className="grid grid-cols-2 gap-4">
-                                        <BrutalistButton
-                                            active={!formData.isPrivate}
+                                        <button
                                             onClick={() => setFormData({ ...formData, isPrivate: false, passcode: "" })}
-                                            className="h-12 text-sm gap-2"
+                                            className={cn("h-12 text-sm font-bold uppercase flex items-center justify-center gap-2 rounded-xl transition-all font-mono", !formData.isPrivate ? "bg-neo-black text-white shadow-md border border-neo-black" : "bg-white/50 text-neo-black/60 border border-neo-black/10 hover:bg-white/80")}
                                         >
                                             <Unlock className="h-4 w-4" />
                                             Public
-                                        </BrutalistButton>
-                                        <BrutalistButton
-                                            active={formData.isPrivate}
+                                        </button>
+                                        <button
                                             onClick={() => setFormData({ ...formData, isPrivate: true })}
-                                            className="h-12 text-sm gap-2"
+                                            className={cn("h-12 text-sm font-bold uppercase flex items-center justify-center gap-2 rounded-xl transition-all font-mono", formData.isPrivate ? "bg-[var(--warning)] text-white shadow-md border border-[var(--warning)]" : "bg-white/50 text-neo-black/60 border border-neo-black/10 hover:bg-white/80")}
                                         >
                                             <Lock className="h-4 w-4" />
                                             Private
-                                        </BrutalistButton>
+                                        </button>
                                     </div>
                                 </div>
 
@@ -612,18 +613,18 @@ export function CreateTournamentWizard() {
                                     <div className="space-y-2">
                                         <Label className="font-mono text-xs font-bold uppercase tracking-wider text-neo-black">Access Passcode</Label>
                                         <div className="flex gap-2">
-                                            <BrutalistInput
+                                            <input
+                                                className="flex-1 h-12 bg-white/50 border border-neo-black/10 rounded-xl px-4 text-sm font-bold shadow-sm backdrop-blur-sm focus:ring-2 focus:ring-neo-black/20 focus:outline-none transition-all placeholder:text-neo-black/30 font-mono tracking-widest text-neo-black"
                                                 placeholder="ENTER CODE"
                                                 value={formData.passcode}
                                                 onChange={(e) => setFormData({ ...formData, passcode: e.target.value.toUpperCase() })}
-                                                className="tracking-widest"
                                             />
-                                            <BrutalistButton
+                                            <button
                                                 onClick={() => setFormData({ ...formData, passcode: generatePasscode() })}
-                                                className="w-12 px-0 bg-neo-white"
+                                                className="w-12 h-12 flex items-center justify-center bg-white/80 border border-neo-black/10 rounded-xl hover:bg-white transition-all shadow-sm group"
                                             >
-                                                <RefreshCw className="h-4 w-4 text-neo-black" />
-                                            </BrutalistButton>
+                                                <RefreshCw className="h-4 w-4 text-neo-black group-hover:rotate-180 transition-transform duration-500" />
+                                            </button>
                                         </div>
                                     </div>
                                 )}
@@ -633,39 +634,39 @@ export function CreateTournamentWizard() {
                         {/* Step 4: Review */}
                         {step === 4 && (
                             <div className="space-y-6">
-                                <div className="border-2 border-neo-black bg-neo-white p-6 shadow-neo space-y-3 font-mono text-sm text-neo-black">
-                                    <div className="flex justify-between border-b border-gray-200 dark:border-gray-700 pb-2">
-                                        <span className="text-gray-500 dark:text-gray-400 uppercase">Name</span>
+                                <div className="border border-neo-black/10 bg-white/50 backdrop-blur-sm p-6 rounded-2xl shadow-sm space-y-3 font-mono text-sm text-neo-black">
+                                    <div className="flex justify-between border-b border-neo-black/5 pb-2">
+                                        <span className="text-neo-black/50 uppercase">Name</span>
                                         <span className="font-bold text-right">{formData.name}</span>
                                     </div>
-                                    <div className="flex justify-between border-b border-gray-200 dark:border-gray-700 pb-2">
-                                        <span className="text-gray-500 dark:text-gray-400 uppercase">Game</span>
+                                    <div className="flex justify-between border-b border-neo-black/5 pb-2">
+                                        <span className="text-neo-black/50 uppercase">Game</span>
                                         <span className="font-bold flex items-center gap-1">
                                             {formData.gameType === "chess" ? (
-                                                <><Crown className="h-4 w-4 text-green-600 dark:text-green-400" /> CHESS</>
+                                                <><Crown className="h-4 w-4 text-[var(--success)]" /> CHESS</>
                                             ) : (
-                                                <><Disc className="h-4 w-4 text-red-600 dark:text-red-400" /> CHECKERS</>
+                                                <><Disc className="h-4 w-4 text-amber-700" /> CHECKERS</>
                                             )}
                                         </span>
                                     </div>
-                                    <div className="flex justify-between border-b border-gray-200 dark:border-gray-700 pb-2">
-                                        <span className="text-gray-500 dark:text-gray-400 uppercase">Format</span>
+                                    <div className="flex justify-between border-b border-neo-black/5 pb-2">
+                                        <span className="text-neo-black/50 uppercase">Format</span>
                                         <span className="font-bold">{formData.tournamentType === "0" ? "SWISS SYSTEM" : "SINGLE ELIM"}</span>
                                     </div>
-                                    <div className="flex justify-between border-b border-gray-200 dark:border-gray-700 pb-2">
-                                        <span className="text-gray-500 dark:text-gray-400 uppercase">Players</span>
+                                    <div className="flex justify-between border-b border-neo-black/5 pb-2">
+                                        <span className="text-neo-black/50 uppercase">Players</span>
                                         <span className="font-bold">{formData.minPlayers} - {formData.maxPlayers}</span>
                                     </div>
-                                    <div className="flex justify-between border-b border-gray-200 dark:border-gray-700 pb-2">
-                                        <span className="text-gray-500 dark:text-gray-400 uppercase">Entry Fee</span>
+                                    <div className="flex justify-between border-b border-neo-black/5 pb-2">
+                                        <span className="text-neo-black/50 uppercase">Entry Fee</span>
                                         <span className="font-bold">{formData.registrationMode === "0" ? "FREE" : `${formData.entryFee} USDC`}</span>
                                     </div>
-                                    <div className="flex justify-between border-b border-gray-200 dark:border-gray-700 pb-2">
-                                        <span className="text-gray-500 dark:text-gray-400 uppercase">Prize Pool</span>
-                                        <span className="font-bold text-green-600 dark:text-green-400">{formData.prizePool} USDC</span>
+                                    <div className="flex justify-between border-b border-neo-black/5 pb-2">
+                                        <span className="text-neo-black/50 uppercase">Prize Pool</span>
+                                        <span className="font-bold text-[var(--success)]">{formData.prizePool} USDC</span>
                                     </div>
-                                    <div className="flex justify-between border-b border-gray-200 dark:border-gray-700 pb-2">
-                                        <span className="text-gray-500 dark:text-gray-400 uppercase">Start</span>
+                                    <div className="flex justify-between border-b border-neo-black/5 pb-2">
+                                        <span className="text-neo-black/50 uppercase">Start</span>
                                         <span className="font-bold text-right">
                                             {(() => {
                                                 const startDateValue = formData.startDate?.trim();
@@ -677,11 +678,11 @@ export function CreateTournamentWizard() {
                                             })()}
                                         </span>
                                     </div>
-                                    <div className="flex justify-between items-center">
-                                        <span className="text-gray-500 dark:text-gray-400 uppercase">Access</span>
+                                    <div className="flex justify-between items-center border-b border-neo-black/5 pb-2">
+                                        <span className="text-neo-black/50 uppercase">Access</span>
                                         <span className="font-bold flex items-center gap-1">
                                             {formData.isPrivate ? (
-                                                <><Lock className="h-3 w-3" /> PRIVATE</>
+                                                <><Lock className="h-3 w-3 text-[var(--warning)]" /> PRIVATE</>
                                             ) : (
                                                 <><Unlock className="h-3 w-3" /> PUBLIC</>
                                             )}
@@ -689,38 +690,39 @@ export function CreateTournamentWizard() {
                                     </div>
                                     {formData.isPrivate && formData.passcode && (
                                         <div className="flex justify-between items-center pt-2">
-                                            <span className="text-gray-500 dark:text-gray-400 uppercase">Passcode</span>
-                                            <span className="font-mono tracking-widest bg-yellow-100 dark:bg-yellow-900/50 px-2 py-1 border border-neo-black">{formData.passcode}</span>
+                                            <span className="text-neo-black/50 uppercase">Passcode</span>
+                                            <span className="font-mono tracking-widest bg-[var(--warning)]/10 px-2 py-1 border border-[var(--warning)]/30 rounded-lg text-[var(--warning)]">{formData.passcode}</span>
                                         </div>
                                     )}
                                 </div>
 
                                 {isSuccess ? (
-                                    <div className="text-center py-6 border-2 border-green-500 bg-green-50 dark:bg-green-900/20 shadow-neo">
-                                        <CheckCircle2 className="h-16 w-16 mx-auto mb-4 text-green-500" />
-                                        <h3 className="font-mono text-xl font-bold uppercase text-green-700 dark:text-green-400">Tournament Created!</h3>
-                                        <p className="font-mono text-sm text-green-600 dark:text-green-500 mb-6">Your tournament is now live on the blockchain.</p>
-                                        <BrutalistButton onClick={() => setOpen(false)} className="bg-neo-white text-neo-black">CLOSE</BrutalistButton>
+                                    <div className="text-center py-8 px-4 border border-[var(--success)]/20 bg-[var(--success)]/5 rounded-2xl backdrop-blur-sm shadow-sm relative overflow-hidden">
+                                        <div className="absolute top-0 left-0 right-0 h-1 bg-[var(--success)]/30"></div>
+                                        <CheckCircle2 className="h-16 w-16 mx-auto mb-4 text-[var(--success)]" />
+                                        <h3 className="font-mono text-xl font-bold uppercase text-[var(--success)] tracking-tighter">Tournament Created!</h3>
+                                        <p className="font-mono text-xs text-[var(--success)]/70 mb-6 uppercase tracking-widest">Live on the blockchain</p>
+                                        <button onClick={() => setOpen(false)} className="h-12 px-8 text-sm font-bold uppercase tracking-wider text-[var(--success)] rounded-xl bg-white shadow-sm border border-[var(--success)]/20 hover:bg-[var(--success)]/5 transition-all font-mono">CLOSE</button>
                                     </div>
                                 ) : (
-                                    <BrutalistButton
-                                        className="w-full h-16 text-lg bg-green-500 text-neo-black border-green-900 hover:bg-green-400 mt-6 shadow-neo"
+                                    <button
+                                        className="w-full h-14 text-sm font-bold tracking-widest uppercase rounded-xl bg-[var(--success)] text-white shadow-sm border border-[var(--success)] hover:brightness-110 transition-all font-mono mt-6 flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
                                         onClick={handleDeploy}
                                         disabled={isPending || isConfirming || isApprovingFactory || isConfirmingApproval}
                                     >
                                         {isApprovingFactory ? (
                                             <>
-                                                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                                                <Loader2 className="mr-3 h-5 w-5 animate-spin" />
                                                 APPROVING USDC...
                                             </>
                                         ) : isConfirmingApproval ? (
                                             <>
-                                                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                                                <Loader2 className="mr-3 h-5 w-5 animate-spin" />
                                                 CONFIRMING APPROVAL...
                                             </>
                                         ) : isPending || isConfirming ? (
                                             <>
-                                                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                                                <Loader2 className="mr-3 h-5 w-5 animate-spin" />
                                                 DEPLOYING...
                                             </>
                                         ) : needsApproval && prizePoolAmount > 0 ? (
@@ -728,21 +730,21 @@ export function CreateTournamentWizard() {
                                         ) : (
                                             "CREATE TOURNAMENT"
                                         )}
-                                    </BrutalistButton>
+                                    </button>
                                 )}
                             </div>
                         )}
                     </div>
 
-                    <DialogFooter className="flex justify-between p-4 border-t-4 border-neo-black bg-neo-platinum">
+                    <DialogFooter className="flex justify-between p-5 border-t border-neo-black/10 bg-white/40 backdrop-blur-md rounded-b-3xl">
                         {step > 1 && !isSuccess && (
-                            <BrutalistButton onClick={handleBack} className="bg-neo-white border-gray-400 text-gray-600 dark:text-gray-400 dark:border-gray-600">
+                            <button onClick={handleBack} className="h-10 px-4 text-xs font-bold uppercase tracking-wider text-neo-black/60 bg-white/50 rounded-xl border border-neo-black/10 hover:bg-white/80 hover:text-neo-black transition-all font-mono shadow-sm flex items-center">
                                 <ArrowLeft className="mr-2 h-4 w-4" /> BACK
-                            </BrutalistButton>
+                            </button>
                         )}
                         {step < 4 && (
-                            <BrutalistButton onClick={handleNext}
-                                className="bg-neo-black text-neo-white hover:bg-gray-800 ml-auto"
+                            <button onClick={handleNext}
+                                className="h-10 px-6 text-xs font-bold uppercase tracking-wider text-white bg-neo-black rounded-xl border border-neo-black hover:bg-neo-black/80 transition-all font-mono shadow-md flex items-center ml-auto disabled:opacity-50 disabled:cursor-not-allowed"
                                 disabled={
                                     (!formData.name && step === 2) ||
                                     (step === 3 && (
@@ -751,7 +753,7 @@ export function CreateTournamentWizard() {
                                     ))
                                 }>
                                 NEXT <ArrowRight className="ml-2 h-4 w-4" />
-                            </BrutalistButton>
+                            </button>
                         )}
                     </DialogFooter>
                 </DialogContent>

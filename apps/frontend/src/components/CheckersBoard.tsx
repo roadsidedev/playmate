@@ -26,6 +26,27 @@ interface CheckersBoardProps {
   moveSequence?: number;
 }
 
+function Checker3D({
+  color,
+  isKing,
+  isPending,
+  mustCapture,
+}: {
+  color: PlayerColor;
+  isKing: boolean;
+  isPending: boolean;
+  mustCapture: boolean;
+}) {
+  const colorClass = color === PlayerColor.RED ? "red" : "black";
+  return (
+    <div
+      className={`checker-3d ${colorClass} ${isKing ? "king" : ""} ${isPending ? "pending" : ""} ${mustCapture ? "must-capture" : ""}`}
+    >
+      <div className="checker-body" />
+    </div>
+  );
+}
+
 export const CheckersBoard = memo(function CheckersBoard({
   boardState,
   ruleType,
@@ -230,71 +251,72 @@ export const CheckersBoard = memo(function CheckersBoard({
   const boardSize = boardState.boardSize;
 
   return (
-    <div
-      className="checkers-board"
-      style={{
-        gridTemplateColumns: `repeat(${boardSize}, 1fr)`,
-        gridTemplateRows: `repeat(${boardSize}, 1fr)`,
-      }}
-    >
-      {Array.from({ length: boardSize }).map((_, displayRow) =>
-        Array.from({ length: boardSize }).map((_, displayCol) => {
-          // DYNAMIC COORDINATE TRANSFORMATION: Each player sees their pieces at bottom
-          // RED player: Display bottom → Internal rows 0-3 (RED pieces)
-          // BLACK player: Display bottom → Internal rows 6-9 (BLACK pieces) via 180° rotation
-          let boardRow: number;
-          let boardCol: number;
+    <div className="board-3d-scene">
+      <div className="board-3d-frame">
+        <div
+          className="board-3d-surface"
+          style={{
+            gridTemplateColumns: `repeat(${boardSize}, 1fr)`,
+            gridTemplateRows: `repeat(${boardSize}, 1fr)`,
+          }}
+        >
+          {Array.from({ length: boardSize }).map((_, displayRow) =>
+            Array.from({ length: boardSize }).map((_, displayCol) => {
+              // DYNAMIC COORDINATE TRANSFORMATION: Each player sees their pieces at bottom
+              // RED player: Display bottom → Internal rows 0-3 (RED pieces)
+              // BLACK player: Display bottom → Internal rows 6-9 (BLACK pieces) via 180° rotation
+              let boardRow: number;
+              let boardCol: number;
 
-          if (playerColor === PlayerColor.BLACK) {
-            // BLACK player: Apply 180° rotation (flip both rows AND columns)
-            boardRow = displayRow; // Don't flip rows
-            boardCol = boardSize - 1 - displayCol; // Flip columns
-          } else {
-            // RED player: Traditional orientation (flip rows only)
-            boardRow = boardSize - 1 - displayRow; // Flip rows
-            boardCol = displayCol; // Don't flip columns
-          }
-          const position: Position = { row: boardRow, col: boardCol };
-          const piece = getPieceAt(boardState, position);
-          const isDark = (position.row + position.col) % 2 === 1;
-          const selected = isSelectedSquare(position);
-          const valid = isValidMoveSquare(position);
-          const lastFrom = isLastMoveFrom(position);
-          const lastTo = isLastMoveTo(position);
+              if (playerColor === PlayerColor.BLACK) {
+                // BLACK player: Apply 180° rotation (flip both rows AND columns)
+                boardRow = displayRow; // Don't flip rows
+                boardCol = boardSize - 1 - displayCol; // Flip columns
+              } else {
+                // RED player: Traditional orientation (flip rows only)
+                boardRow = boardSize - 1 - displayRow; // Flip rows
+                boardCol = displayCol; // Don't flip columns
+              }
+              const position: Position = { row: boardRow, col: boardCol };
+              const piece = getPieceAt(boardState, position);
+              const isDark = (position.row + position.col) % 2 === 1;
+              const selected = isSelectedSquare(position);
+              const valid = isValidMoveSquare(position);
+              const lastFrom = isLastMoveFrom(position);
+              const lastTo = isLastMoveTo(position);
 
-          return (
-            <div
-              key={`${position.row}-${position.col}`}
-              className={`checkers-square ${isDark ? "dark" : "light"} ${
-                selected ? "selected" : ""
-              } ${valid ? "valid-move" : ""} ${
-                lastFrom ? "last-move-from" : ""
-              } ${lastTo ? "last-move-to" : ""}`}
-              onClick={() => handleSquareClick(position)}
-            >
-              {piece && (
+              return (
                 <div
-                  className={`checkers-piece ${piece.color} ${
-                    piece.type === PieceType.KING ? "king" : ""
-                  } ${
-                    pendingMove &&
-                    pendingMove.from.row === position.row &&
-                    pendingMove.from.col === position.col
-                      ? "pending"
-                      : ""
-                  } ${
-                    activeCapturePosition &&
-                    activeCapturePosition.row === position.row &&
-                    activeCapturePosition.col === position.col
-                      ? "must-capture"
-                      : ""
-                  }`}
-                />
-              )}
-            </div>
-          );
-        })
-      )}
+                  key={`${position.row}-${position.col}`}
+                  className={`board-square-3d ${isDark ? "dark" : "light"} ${
+                    selected ? "selected" : ""
+                  } ${valid ? "valid-move" : ""} ${
+                    lastFrom ? "last-move-from" : ""
+                  } ${lastTo ? "last-move-to" : ""}`}
+                  onClick={() => handleSquareClick(position)}
+                >
+                  {piece && (
+                    <Checker3D
+                      color={piece.color}
+                      isKing={piece.type === PieceType.KING}
+                      isPending={
+                        pendingMove !== null &&
+                        pendingMove.from.row === position.row &&
+                        pendingMove.from.col === position.col
+                      }
+                      mustCapture={
+                        activeCapturePosition !== null &&
+                        activeCapturePosition.row === position.row &&
+                        activeCapturePosition.col === position.col
+                      }
+                    />
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
+      </div>
     </div>
   );
 });

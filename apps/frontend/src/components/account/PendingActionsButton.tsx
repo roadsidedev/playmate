@@ -12,8 +12,21 @@ export function PendingActionsButton() {
     const [expanded, setExpanded] = useState(false);
     const [activeActionIndex, setActiveActionIndex] = useState<number | null>(null);
 
-    if (isLoading && actions.length === 0) return null;
-    if (actions.length === 0) return null;
+    const hasActions = actions.length > 0;
+
+    if (isLoading && !hasActions) {
+        return (
+            <div className="px-3 pb-6">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-neo-black/40 mb-3">
+                    Pending Actions
+                </p>
+                <div className="flex items-center gap-3 px-4 py-3 rounded-xl border-2 border-neo-black/10 bg-neo-white/50">
+                    <Loader2 className="w-4 h-4 animate-spin text-neo-black/30" />
+                    <span className="font-mono text-[10px] font-bold uppercase text-neo-black/30">Checking for actions…</span>
+                </div>
+            </div>
+        );
+    }
 
     const totalAmount = actions.reduce((sum, a) => {
         const num = parseFloat(a.amount);
@@ -26,53 +39,64 @@ export function PendingActionsButton() {
                 Pending Actions
             </p>
 
-            {/* Main CTA Button */}
-            <button
-                onClick={() => setExpanded(!expanded)}
-                className={cn(
-                    "w-full flex items-center justify-between px-4 py-3 rounded-xl border-2 transition-all font-mono",
-                    expanded
-                        ? "bg-neo-black text-white border-neo-black"
-                        : "bg-[var(--warning)]/10 text-[var(--warning)] border-[var(--warning)]/30 hover:bg-[var(--warning)]/20"
-                )}
-            >
-                <div className="flex items-center gap-3">
-                    <AlertCircle className="w-5 h-5" />
-                    <div className="text-left">
-                        <span className="text-xs font-black uppercase tracking-wider">
-                            {actions.length} Action{actions.length > 1 ? "s" : ""} Available
-                        </span>
-                        <p className={cn(
-                            "text-[10px] font-bold mt-0.5",
-                            expanded ? "text-white/60" : "text-[var(--warning)]/70"
-                        )}>
-                            {totalAmount.toFixed(2)} USDC total
-                        </p>
-                    </div>
+            {!hasActions ? (
+                <div className="flex items-center gap-3 px-4 py-3 rounded-xl border-2 border-neo-black/10 bg-neo-white/50">
+                    <Check className="w-4 h-4 text-[var(--success)]" />
+                    <span className="font-mono text-[10px] font-bold uppercase text-neo-black/40">
+                        No pending actions
+                    </span>
                 </div>
-                {expanded ? (
-                    <ChevronUp className="w-4 h-4" />
-                ) : (
-                    <ChevronDown className="w-4 h-4" />
-                )}
-            </button>
+            ) : (
+                <>
+                    {/* Main CTA Button */}
+                    <button
+                        onClick={() => setExpanded(!expanded)}
+                        className={cn(
+                            "w-full flex items-center justify-between px-4 py-3 rounded-xl border-2 transition-all font-mono",
+                            expanded
+                                ? "bg-neo-black text-white border-neo-black"
+                                : "bg-[var(--warning)]/10 text-[var(--warning)] border-[var(--warning)]/30 hover:bg-[var(--warning)]/20"
+                        )}
+                    >
+                        <div className="flex items-center gap-3">
+                            <AlertCircle className="w-5 h-5" />
+                            <div className="text-left">
+                                <span className="text-xs font-black uppercase tracking-wider">
+                                    {actions.length} Action{actions.length > 1 ? "s" : ""} Available
+                                </span>
+                                <p className={cn(
+                                    "text-[10px] font-bold mt-0.5",
+                                    expanded ? "text-white/60" : "text-[var(--warning)]/70"
+                                )}>
+                                    {totalAmount.toFixed(2)} USDC total
+                                </p>
+                            </div>
+                        </div>
+                        {expanded ? (
+                            <ChevronUp className="w-4 h-4" />
+                        ) : (
+                            <ChevronDown className="w-4 h-4" />
+                        )}
+                    </button>
 
-            {/* Expanded Action List */}
-            {expanded && (
-                <div className="mt-3 space-y-2">
-                    {actions.map((action, index) => (
-                        <ActionItem
-                            key={`${action.vaultAddress}-${action.type}-${index}`}
-                            action={action}
-                            isExecuting={activeActionIndex === index}
-                            onExecute={() => setActiveActionIndex(index)}
-                            onComplete={() => {
-                                setActiveActionIndex(null);
-                                refetch();
-                            }}
-                        />
-                    ))}
-                </div>
+                    {/* Expanded Action List */}
+                    {expanded && (
+                        <div className="mt-3 space-y-2">
+                            {actions.map((action, index) => (
+                                <ActionItem
+                                    key={`${action.vaultAddress}-${action.type}-${index}`}
+                                    action={action}
+                                    isExecuting={activeActionIndex === index}
+                                    onExecute={() => setActiveActionIndex(index)}
+                                    onComplete={() => {
+                                        setActiveActionIndex(null);
+                                        refetch();
+                                    }}
+                                />
+                            ))}
+                        </div>
+                    )}
+                </>
             )}
         </div>
     );

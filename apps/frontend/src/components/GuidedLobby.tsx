@@ -322,6 +322,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
           { label: "Play with Friend", value: "invite-friend" },
           { label: "Practice", value: "practice" },
           { label: "Create Tournament", value: "tournament" },
+          { label: "Join Tournament 🏆", value: "register-tournament" },
           { label: "😄 Tell me a joke", value: "joke", variant: "chip" },
         ]);
         setConvState("mode-choice");
@@ -410,6 +411,14 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
             }, 700);
           }, 300);
           break;
+        }
+        if (value === "register-tournament") {
+          addSystemMessage("Let's find you a tournament to join.");
+          setTimeout(() => {
+            if (sessionIdRef.current !== sid) return;
+            onNavigate("tournaments");
+          }, 700);
+          return;
         }
         if (value === "tournament") {
           addSystemMessage("Let's set up your tournament.");

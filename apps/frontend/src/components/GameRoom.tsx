@@ -296,8 +296,8 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
   const { isMyTurn, didIWin, prizeAmount, turnIndicatorText, effectiveColor, colorConfirmed } = gameData;
 
   return (
-    <div className="min-h-screen bg-neo-platinum pb-24 font-sans">
-      <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-4 px-2 py-6 md:gap-8 md:justify-center md:min-h-[calc(100vh-12rem)]">
+    <div className="min-h-screen bg-[#111111] pb-24 font-sans">
+      <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-4 px-3 py-5 md:gap-6 md:justify-center md:min-h-[calc(100vh-10rem)]">
         {error && (
           <div className="w-full max-w-2xl bg-danger p-5 rounded-2xl shadow-lg border-none animate-in fade-in slide-in-from-top-4">
             <div className="flex items-start gap-3">
@@ -340,15 +340,13 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
           {/* Turn indicator — shrinks to share space with action buttons */}
           <div
             className={cn(
-              "flex-1 min-w-0 px-3 py-2 text-center text-xs font-black uppercase tracking-wide rounded-2xl shadow-soft border border-neo-black-solid/5 transition-all duration-500",
-              gameStatus === GameStatus.PAUSED ? "bg-warning/20 text-neo-black-solid"
-              : gameStatus === GameStatus.COMPLETED ? "bg-neo-white/80"
-              : currentTurn !== null ? "text-white shadow-lg scale-105"
-              : "bg-neo-white/60"
+              "turn-pill",
+              gameStatus === GameStatus.PAUSED && "bg-warning text-[#1a1a1a]",
+              gameStatus === GameStatus.COMPLETED && (didIWin ? "bg-success" : winner === null ? "bg-[#555]" : "bg-[#333]")
             )}
             style={
-              gameStatus !== GameStatus.PAUSED && gameStatus !== GameStatus.COMPLETED && currentTurn !== null
-                ? { backgroundColor: currentTurn === PlayerColor.RED ? "var(--piece-red-end)" : "var(--piece-blue-end)" }
+              gameStatus === GameStatus.PLAYING && currentTurn !== null
+                ? { backgroundColor: currentTurn === PlayerColor.RED ? "#dc2626" : "#2563eb" }
                 : undefined
             }
           >{turnIndicatorText}</div>
@@ -376,15 +374,8 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
         </div>
 
         {/* Board */}
-        <div className="relative bg-neo-white/60 backdrop-blur-xl p-2 md:p-8 rounded-[3rem] shadow-continuous w-full max-w-[min(96vw,512px)] md:max-w-2xl border border-neo-black-solid/5">
-          {isPokerGame ? (
-            <PokerBoard
-              boardState={boardState as unknown as PokerBoardState}
-              myPlayerId={playerColor === PlayerColor.RED ? (game?.player1_id ?? "") : (game?.player2_id ?? "")}
-              disabled={gameStatus !== GameStatus.PLAYING}
-              onAction={(action, amount) => emit("make_move", { game_id: gameId, move: { action, amount } as any })}
-            />
-          ) : isChessGame ? (
+        <div className="relative w-full max-w-[min(92vw,520px)] md:max-w-2xl">
+          {isChessGame ? (
             <ChessBoard boardState={boardState as ChessBoardState} currentTurn={currentTurn!} playerColor={effectiveColor}
               disabled={gameStatus !== GameStatus.PLAYING || !isMyTurn || !!pendingMove || !colorConfirmed}
               pendingMove={pendingMove} lastMove={lastMove} moveSequence={moveSequence}
@@ -397,36 +388,36 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
           )}
         </div>
 
-        {/* Bottom Controls: Pause/Resume · Exit · Chat — all on one row, no wrapping */}
-        <div className="flex w-full max-w-2xl items-center gap-2">
+        {/* Bottom Controls: Pause/Resume · Exit · Chat */}
+        <div className="flex w-full max-w-2xl items-center gap-3">
           {gameStatus === GameStatus.PAUSED ? (
-            <BrutalistButton onClick={() => emit("resume_game", { game_id: gameId })} className="flex-1 h-12 text-sm bg-success/20 border-none shadow-soft">
-              <Play className="h-5 w-5 mr-2" />
+            <button onClick={() => emit("resume_game", { game_id: gameId })} className="game-btn-dark flex-1">
+              <Play className="h-5 w-5" />
               RESUME
-            </BrutalistButton>
+            </button>
           ) : gameStatus === GameStatus.PLAYING ? (
-            <BrutalistButton onClick={() => emit("pause_game", { game_id: gameId })} className="flex-1 h-12 text-sm bg-warning/20 border-none shadow-soft">
-              <Pause className="h-5 w-5 mr-2" />
+            <button onClick={() => emit("pause_game", { game_id: gameId })} className="game-btn-dark flex-1">
+              <Pause className="h-5 w-5" />
               PAUSE
-            </BrutalistButton>
+            </button>
           ) : null}
 
-          <BrutalistButton onClick={handleExitMatch} className="flex-1 h-12 text-sm bg-danger/10 border-none shadow-soft">
-            <DoorOpen className="h-5 w-5 mr-2" />
+          <button onClick={handleExitMatch} className="game-btn-dark flex-1">
+            <DoorOpen className="h-5 w-5" />
             EXIT
-          </BrutalistButton>
+          </button>
 
-          {/* Chat — icon-only square button, always fits alongside Pause + Exit */}
+          {/* Chat — icon-only square button */}
           {game?.game_mode === GameMode.COMPETITIVE && address && !isChatOpen && (
             <button
-              className="relative h-12 w-12 flex-none rounded-2xl bg-neo-white/60 backdrop-blur-sm flex items-center justify-center shadow-soft border border-neo-black-solid/5 hover:bg-neo-white hover:-translate-y-1 hover:shadow-glow active:scale-95 transition-all duration-300"
+              className="game-btn-dark relative h-12 w-12 flex-none p-0"
               onClick={() => { setIsChatOpen(true); setUnreadChatCount(0); }}
               aria-label="Open chat"
               title="Chat"
             >
-              <MessageCircle className="h-6 w-6" />
+              <MessageCircle className="h-5 w-5" />
               {unreadChatCount > 0 && (
-                <span className="absolute -top-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-danger text-[10px] font-black text-white shadow-lg ring-2 ring-white">
+                <span className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-danger text-[10px] font-black text-white shadow-lg">
                   {unreadChatCount}
                 </span>
               )}

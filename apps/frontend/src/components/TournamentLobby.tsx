@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { BrutalistButton } from "@/components/ui/neo/BrutalistButton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Trophy, Users, Coins, Loader2, Calendar, Crown, Disc } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -66,7 +65,7 @@ export function TournamentLobby({ onTournamentSelected }: TournamentLobbyProps) 
 
         const variant = variants[status];
         return (
-            <span className={cn("border-2 border-neo-black px-2 py-0.5 font-mono text-xs font-bold uppercase", variant.className)}>
+            <span className={cn("px-3 py-1 font-sans text-[10px] font-bold uppercase rounded-full tracking-wider shadow-sm", variant.className)}>
                 {variant.label}
             </span>
         );
@@ -95,9 +94,9 @@ export function TournamentLobby({ onTournamentSelected }: TournamentLobbyProps) 
     };
 
     return (
-        <div id="tour-tournaments" className="space-y-4 font-mono">
+        <div id="tour-tournaments" className="space-y-4 font-sans">
             {/* Header */}
-            <div className="flex items-center justify-between border-b-2 border-neo-black pb-4">
+            <div className="flex items-center justify-between border-b border-neo-black/10 pb-4">
                 <div>
                     <h2 className="text-lg font-bold uppercase tracking-wider">Tournament List</h2>
                     <p className="text-xs text-neo-black/60">Swiss System • 5m Timer</p>
@@ -107,44 +106,41 @@ export function TournamentLobby({ onTournamentSelected }: TournamentLobbyProps) 
 
             {/* Error Display */}
             {error && (
-                <div className="border-2 border-neo-black bg-[var(--error)]/10 p-3 text-sm font-bold text-neo-black">
+                <div className="border border-[var(--error)]/20 bg-[var(--error)]/5 rounded-xl p-3 text-sm font-bold text-[var(--error)] shadow-sm">
                     ERROR: {error instanceof Error ? error.message : "Failed to load"}
                 </div>
             )}
 
             {/* Tabs */}
-            <div className="flex gap-2">
-                <BrutalistButton 
-                    active={activeTab === "upcoming"} 
+            <div className="flex gap-2 bg-neo-black/[0.03] p-1 rounded-2xl border border-neo-black/5">
+                <button 
                     onClick={() => setActiveTab("upcoming")}
-                    className="flex-1 h-10 px-0 text-xs"
+                    className={cn("flex-1 h-10 px-0 text-xs font-bold tracking-wider uppercase rounded-xl transition-all", activeTab === "upcoming" ? "bg-white text-neo-black shadow-sm" : "text-neo-black/60 hover:text-neo-black hover:bg-white/50")}
                 >
                     UPCOMING
-                </BrutalistButton>
-                <BrutalistButton 
-                    active={activeTab === "running"} 
+                </button>
+                <button 
                     onClick={() => setActiveTab("running")}
-                    className="flex-1 h-10 px-0 text-xs"
+                    className={cn("flex-1 h-10 px-0 text-xs font-bold tracking-wider uppercase rounded-xl transition-all", activeTab === "running" ? "bg-white text-neo-black shadow-sm" : "text-neo-black/60 hover:text-neo-black hover:bg-white/50")}
                 >
                     LIVE
-                </BrutalistButton>
-                <BrutalistButton 
-                    active={activeTab === "finished"} 
+                </button>
+                <button 
                     onClick={() => setActiveTab("finished")}
-                    className="flex-1 h-10 px-0 text-xs"
+                    className={cn("flex-1 h-10 px-0 text-xs font-bold tracking-wider uppercase rounded-xl transition-all", activeTab === "finished" ? "bg-white text-neo-black shadow-sm" : "text-neo-black/60 hover:text-neo-black hover:bg-white/50")}
                 >
                     ARCHIVE
-                </BrutalistButton>
+                </button>
             </div>
 
             <div className="mt-4 space-y-3">
                 {loading ? (
-                    <div className="flex flex-col items-center justify-center py-12 border-2 border-dashed border-neo-black bg-neo-white">
-                        <Loader2 className="h-8 w-8 animate-spin text-neo-black" />
+                    <div className="flex flex-col items-center justify-center py-12 border border-dashed border-neo-black/20 bg-white/40 backdrop-blur-sm rounded-2xl">
+                        <Loader2 className="h-8 w-8 animate-spin text-neo-black/60" />
                         <p className="mt-2 text-xs font-bold">LOADING DATA...</p>
                     </div>
                 ) : tournaments.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-12 border-2 border-dashed border-neo-black bg-neo-white">
+                    <div className="flex flex-col items-center justify-center py-12 border border-dashed border-neo-black/20 bg-white/40 backdrop-blur-sm rounded-2xl">
                         <Trophy className="h-10 w-10 text-neo-black/40 mb-2" />
                         <p className="text-xs font-bold text-neo-black/50">NO TOURNAMENTS FOUND</p>
                     </div>
@@ -152,7 +148,7 @@ export function TournamentLobby({ onTournamentSelected }: TournamentLobbyProps) 
                     tournaments.map((tournament) => (
                         <div
                             key={tournament.id}
-                            className="group relative flex cursor-pointer flex-col gap-3 border-2 border-neo-black bg-neo-white p-3 shadow-neo-sm transition-all hover:-translate-y-1 hover:shadow-neo active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
+                            className="group relative flex cursor-pointer flex-col gap-3 border border-neo-black/5 bg-white/40 backdrop-blur-sm p-4 rounded-3xl shadow-soft transition-all duration-300 hover:-translate-y-1 hover:bg-white/60 hover:shadow-lg"
                             onClick={() => onTournamentSelected(tournament.id)}
                         >
                             {/* Top Row: Status + Name */}
@@ -169,29 +165,29 @@ export function TournamentLobby({ onTournamentSelected }: TournamentLobbyProps) 
                             </div>
 
                             {/* Middle Grid: Stats */}
-                            <div className="grid grid-cols-2 gap-2 text-xs border-y-2 border-neo-black py-2 my-1 bg-neo-platinum/30">
-                                <div className="flex items-center gap-2 px-2">
-                                    <Calendar className="h-3 w-3" />
+                            <div className="grid grid-cols-2 gap-2 text-xs border border-neo-black/5 rounded-2xl py-2 my-1 bg-white/50 backdrop-blur-sm text-neo-black/70 font-mono">
+                                <div className="flex items-center gap-2 px-3">
+                                    <Calendar className="h-3.5 w-3.5 opacity-70" />
                                     <span>{formatRelativeDate(tournament.startTime)}</span>
                                 </div>
-                                <div className="flex items-center gap-2 justify-end px-2 border-l-2 border-neo-black">
-                                    <Users className="h-3 w-3" />
+                                <div className="flex items-center gap-2 justify-end px-3 border-l border-neo-black/5">
+                                    <Users className="h-3.5 w-3.5 opacity-70" />
                                     <span>{tournament.playerCount}/{tournament.maxPlayers}</span>
                                 </div>
-                                <div className="flex items-center gap-2 px-2 border-t-2 border-neo-black pt-1">
-                                    <Coins className="h-3 w-3" />
-                                    <span>{Number(tournament.entryFee) > 0 ? `$${tournament.entryFee}` : "FREE"}</span>
+                                <div className="flex items-center gap-2 px-3 border-t border-neo-black/5 pt-2">
+                                    <Coins className="h-3.5 w-3.5 opacity-70" />
+                                    <span className="font-bold">{Number(tournament.entryFee) > 0 ? `$${tournament.entryFee}` : "FREE"}</span>
                                 </div>
-                                <div className="flex items-center gap-2 justify-end px-2 border-l-2 border-t-2 border-neo-black pt-1">
-                                    <Trophy className="h-3 w-3" />
-                                    <span>${tournament.prizePool}</span>
+                                <div className="flex items-center gap-2 justify-end px-3 border-l border-t border-neo-black/5 pt-2">
+                                    <Trophy className="h-3.5 w-3.5 opacity-70" />
+                                    <span className="font-bold font-mono text-[var(--success)]">${tournament.prizePool}</span>
                                 </div>
                             </div>
 
                             {/* Action Hint */}
-                            <div className="flex justify-end">
-                                <span className="text-[10px] font-bold uppercase underline decoration-2 group-hover:text-neo-black/70">
-                                    {tournament.status === "registration" ? "REGISTER NOW ->" : "VIEW DETAILS ->"}
+                            <div className="flex justify-end pr-1 mt-1">
+                                <span className="text-[10px] font-bold uppercase text-brand-brown tracking-wider group-hover:underline">
+                                    {tournament.status === "registration" ? "Register Now →" : "View Details →"}
                                 </span>
                             </div>
                         </div>
