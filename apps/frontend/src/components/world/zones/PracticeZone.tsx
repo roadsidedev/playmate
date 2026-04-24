@@ -166,9 +166,10 @@ export function PracticeZone({ zoneId }: PracticeZoneProps) {
     setIsCreating(true);
     setError(null);
 
+    const currentSocket = socket;
     const ruleType = gameTab === "chess" ? RuleType.CHESS_STANDARD : RuleType.AMERICAN;
 
-    socket.emit("create_game", {
+    currentSocket.emit("create_game", {
       rule_type: ruleType,
       stake: "0",
       matchmaking_type: MatchmakingType.AUTO,
@@ -176,24 +177,31 @@ export function PracticeZone({ zoneId }: PracticeZoneProps) {
       ai_difficulty: difficulty,
     });
 
-    socket.once("game_created", (createdGame: any) => {
-      setIsCreating(false);
-      if (createdGame?.id) {
-        goToGame(createdGame.id);
-      }
-    });
-
-    socket.once("error", (err: any) => {
-      setIsCreating(false);
-      setError(err.message || "Failed to create game.");
-    });
-
     const timeoutId = setTimeout(() => {
       setIsCreating(false);
       setError("Server took too long.");
+      currentSocket.off("game_created", onGameCreated);
+      currentSocket.off("error", onCreateError);
     }, 10000);
 
-    socket.once("game_created", () => clearTimeout(timeoutId));
+    const onGameCreated = (createdGame: any) => {
+      clearTimeout(timeoutId);
+      setIsCreating(false);
+      currentSocket.off("error", onCreateError);
+      if (createdGame?.id) {
+        goToGame(createdGame.id);
+      }
+    };
+
+    const onCreateError = (err: any) => {
+      clearTimeout(timeoutId);
+      setIsCreating(false);
+      setError(err.message || "Failed to create game.");
+      currentSocket.off("game_created", onGameCreated);
+    };
+
+    currentSocket.on("game_created", onGameCreated);
+    currentSocket.on("error", onCreateError);
   };
 
   const aiCards = [

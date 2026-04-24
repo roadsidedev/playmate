@@ -157,6 +157,15 @@ export function useGameSocket(gameId: string) {
       hasJoinedGameRef.current = true;
     }
 
+    const onReconnect = () => {
+      hasJoinedGameRef.current = false;
+      if (socket.connected) {
+        socket.emit("join_game", { game_id: gameId });
+        hasJoinedGameRef.current = true;
+      }
+    };
+    socket.on("connect", onReconnect);
+
     const handlers = {
       // Reconnect/explicit-join always trusts the server snapshot — otherwise a
       // client that missed a move_made during a ping-timeout disconnect stays
@@ -271,6 +280,7 @@ export function useGameSocket(gameId: string) {
     Object.entries(handlers).forEach(([evt, h]) => socket.on(evt as any, h));
 
     return () => {
+      socket.off("connect", onReconnect);
       if (hasJoinedGameRef.current && socket.connected) {
         socket.emit("leave_game", { game_id: gameId });
       }
