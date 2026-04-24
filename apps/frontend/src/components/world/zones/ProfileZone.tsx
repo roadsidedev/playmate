@@ -3,6 +3,7 @@
 import { PerformanceStats } from "@/components/account/PerformanceStats";
 import { PlayHistory } from "@/components/account/PlayHistory";
 import { WalletManagement } from "@/components/account/WalletManagement";
+import { PendingActionsButton } from "@/components/account/PendingActionsButton";
 import { Settings } from "@/components/account/Settings";
 import { User } from "lucide-react";
 import { ZONE_LABELS } from "@/types/zone";
@@ -39,6 +40,11 @@ export function ProfileZone({ zoneId }: { zoneId: string }) {
                         <section>
                             <h3 className="font-mono text-sm font-bold uppercase tracking-wider text-neo-black/60 mb-3">Wallet & Funds</h3>
                             <WalletManagement />
+                        </section>
+
+                        <section>
+                            <h3 className="font-mono text-sm font-bold uppercase tracking-wider text-neo-black/60 mb-3">Pending Actions</h3>
+                            <PendingActionsButton />
                         </section>
 
                         <section>
