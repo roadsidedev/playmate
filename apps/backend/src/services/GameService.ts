@@ -8,7 +8,7 @@ import { desc, eq, inArray, max, or, sql } from "drizzle-orm";
 import { GameEngine, getRuleConfig } from "@playmate/game-engine";
 import { ChessEngine } from "@playmate/chess-engine";
 import { PokerEngine } from "@playmate/poker-engine";
-import { GameMode, GameType, PokerAction, getGameTypeFromRule } from "@playmate/shared-types";
+import { GameMode, GameType, PokerAction, PokerPhase, getGameTypeFromRule } from "@playmate/shared-types";
 import type {
   Game,
   Move,
@@ -693,11 +693,33 @@ export class GameService {
         initialBoard = engine.initializeGame();
       } else if (gameType === GameType.POKER) {
         engine = new PokerEngine();
-        initialBoard = engine.initializeGame(
-          [userId],
-          (data.betting_limit as PokerBettingLimit | undefined) ?? ('no_limit' as PokerBettingLimit),
-          data.rule_type
-        );
+        // Poker game starts in 'waiting' phase — the engine is initialized
+        // when the second player joins and the game actually starts.
+        const bettingLimit = (data.betting_limit as PokerBettingLimit | undefined) ?? ('no_limit' as PokerBettingLimit);
+        initialBoard = {
+          phase: PokerPhase.WAITING,
+          rule_type: data.rule_type,
+          community_cards: [],
+          pot: '0',
+          side_pots: [],
+          current_bet: '0',
+          players: [{
+            player_id: userId,
+            seat_index: 0,
+            stack: data.stake ?? '0',
+            bet: '0',
+            has_folded: false,
+            is_all_in: false,
+            has_acted: false,
+          }],
+          dealer_seat: 0,
+          small_blind_seat: 0,
+          big_blind_seat: 1,
+          small_blind: '0',
+          big_blind: '0',
+          active_seat: -1,
+          betting_limit: bettingLimit,
+        } satisfies PokerBoardState;
       } else {
         const ruleConfig = getRuleConfig(data.rule_type);
         engine = new GameEngine(ruleConfig);
@@ -1090,11 +1112,11 @@ export class GameService {
 
   private calculateMoveOutcome(
     game: any,
-    engine: GameEngine | ChessEngine,
+    engine: GameEngine | ChessEngine | PokerEngine,
     move: Move,
     playerColor: PlayerColor,
     isChess: boolean
-  ): { 
+  ): {
     isValid: boolean; 
     reason?: string; 
     newBoardState?: BoardState | ChessBoardState; 
@@ -1911,7 +1933,7 @@ export class GameService {
   /**
    * Get game engine for a game
    */
-  getGameEngine(gameId: string, ruleType: RuleType, gameMode: GameMode = GameMode.COMPETITIVE): GameEngine | ChessEngine {
+  getGameEngine(gameId: string, ruleType: RuleType, gameMode: GameMode = GameMode.COMPETITIVE): GameEngine | ChessEngine | PokerEngine {
     return this.getOrCreateEngine(gameId, ruleType, gameMode);
   }
 

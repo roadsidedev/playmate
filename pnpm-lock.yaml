@@ -44,6 +44,9 @@ importers:
       '@playmate/game-engine':
         specifier: workspace:*
         version: link:../../packages/game-engine
+      '@playmate/poker-engine':
+        specifier: workspace:*
+        version: link:../../packages/poker-engine
       '@playmate/shared-types':
         specifier: workspace:*
         version: link:../../packages/shared-types
