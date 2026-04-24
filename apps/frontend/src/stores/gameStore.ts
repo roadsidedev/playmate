@@ -4,6 +4,7 @@ import { create } from "zustand";
 import type {
   BoardState,
   ChessBoardState,
+  PokerBoardState,
   GameStatus,
   PlayerColor,
   Position,
@@ -17,7 +18,7 @@ interface GameStore {
   activeGameId: string | null;
   game: GameWithPlayers | null;
   playerColor: PlayerColor | null;
-  boardState: BoardState | ChessBoardState | null;
+  boardState: BoardState | ChessBoardState | PokerBoardState | null;
   currentTurn: PlayerColor | null;
   gameStatus: GameStatus | null;
   winner: string | null;
@@ -29,7 +30,7 @@ interface GameStore {
   setActiveGameId: (gameId: string | null) => void;
   setGame: (game: GameWithPlayers | null) => void;
   setPlayerColor: (color: PlayerColor | null) => void;
-  setBoardState: (boardState: BoardState | ChessBoardState | null) => void;
+  setBoardState: (boardState: BoardState | ChessBoardState | PokerBoardState | null) => void;
   setCurrentTurn: (turn: PlayerColor | null) => void;
   setGameStatus: (status: GameStatus | null) => void;
   setWinner: (winner: string | null) => void;

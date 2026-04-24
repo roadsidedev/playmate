@@ -18,7 +18,7 @@ import { useCreateGame, useTransactionConfirmation, parseUSDC, ZERO_ADDRESS } fr
 import { useUSDCApproval } from './useUSDCApproval';
 import { useUSDCBalance } from './useUSDCBalance';
 import { useExistingSocket } from './useSocket';
-import { MatchmakingType, RuleType, GameMode, type Game } from '@playmate/shared-types';
+import { MatchmakingType, PokerBettingLimit, RuleType, GameMode, GameType, getGameTypeFromRule, type Game } from '@playmate/shared-types';
 import { decodeEventLog } from 'viem';
 import { CHECKERS_ESCROW_V4_ABI } from './contracts/escrowV4';
 import { parseTransactionError, formatErrorMessage } from './parseTransactionError';
@@ -31,6 +31,9 @@ interface CreateCompetitiveGameParams {
     allowedOpponentAddress?: string;
     ruleType: RuleType;
     matchmakingType: MatchmakingType;
+    // Poker-specific (optional)
+    bettingLimit?: PokerBettingLimit;
+    maxPlayers?: number;
 }
 
 type BackendGameCreatedData = Game;
@@ -369,6 +372,10 @@ export function useCreateCompetitiveGame() {
                     allowed_opponent: params.isPrivate && params.allowedOpponentAddress
                         ? params.allowedOpponentAddress
                         : null,
+                    ...(getGameTypeFromRule(params.ruleType) === GameType.POKER ? {
+                        betting_limit: params.bettingLimit,
+                        max_players: params.maxPlayers,
+                    } : {}),
                 },
                 (response: { success: boolean; data?: BackendGameCreatedData; error?: string }) => {
                     if (response.success && response.data) {

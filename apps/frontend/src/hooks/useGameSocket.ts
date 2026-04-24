@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   BoardState,
   ChessBoardState,
+  PokerBoardState,
   Game,
   GameMode,
   GameStatus,
@@ -38,7 +39,7 @@ export function useGameSocket(gameId: string) {
   const [game, setGame] = useState<GameWithPlayers | null>(null);
   // Batched move state — all 4 fields update together in one render cycle
   const [moveState, setMoveState] = useState<{
-    boardState: BoardState | ChessBoardState | null;
+    boardState: BoardState | ChessBoardState | PokerBoardState | null;
     currentTurn: PlayerColor | null;
     lastMove: Move | null;
     moveSequence: number;
@@ -63,7 +64,7 @@ export function useGameSocket(gameId: string) {
   const hasJoinedGameRef = useRef(false);
   // Stores state before an optimistic move so we can fully rollback on invalid_move
   const preMoveStateRef = useRef<{
-    boardState: BoardState | ChessBoardState | null;
+    boardState: BoardState | ChessBoardState | PokerBoardState | null;
     currentTurn: PlayerColor | null;
     lastMove: Move | null;
     moveSequence: number;
@@ -129,7 +130,7 @@ export function useGameSocket(gameId: string) {
   // previously occurred when the server confirm triggered those highlights 150ms later.
   // On invalid_move, all three fields roll back atomically.
   const applyOptimisticMove = useCallback((
-    newBoardState: BoardState | ChessBoardState,
+    newBoardState: BoardState | ChessBoardState | PokerBoardState,
     nextTurn: PlayerColor,
     move: Move,
     capturePosition: Position | null = null,

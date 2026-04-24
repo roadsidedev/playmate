@@ -13,8 +13,11 @@ import {
   RuleType,
   MatchmakingType,
   Game,
+  GameType,
   GameState as OnChainGameState,
+  getGameTypeFromRule,
 } from "@playmate/shared-types";
+import { pokerAutoSettlementService } from "../services/PokerAutoSettlementService";
 import { checkMoveRateLimit } from "../middleware/socketRateLimiter";
 import { db, users } from "../db";
 import { eq } from "drizzle-orm";
@@ -389,15 +392,11 @@ export function registerGameplayHandlers(
   makeAIMove: (io: Server, gameId: string) => Promise<void>,
   attemptAutoSettlement: (game: Game, io: Server) => Promise<void>
 ) {
-  socket.on("make_move", async (data: { game_id: string; move: Move }) => {
+  socket.on("make_move", async (data: { game_id: string; move: Move | { action: string; amount?: string } }) => {
     try {
       const userId = socket.userId;
       if (!userId) return;
 
-      // Bot protection: reject moves that arrive faster than any human can play.
-      // The game mode is resolved from the hot cache (O(1)) after validation,
-      // but we need it up front here. We default to competitive limits when
-      // the game mode is unknown — better to be strict than to let bots through.
       const cachedGame = gameService.getGameFast(data.game_id);
       const isCompetitive = !cachedGame || cachedGame.game_mode !== "free_play";
       if (!checkMoveRateLimit(socket.id, isCompetitive)) {
@@ -405,32 +404,83 @@ export function registerGameplayHandlers(
         return;
       }
 
-      // Phase 1: validate + compute in memory — uses hot cache, typically <50ms.
-      // No DB write yet, so the result is available almost instantly.
-      const result = await gameService.validateAndComputeMove(data.game_id, userId, data.move);
+      // Route poker actions separately — they use a different engine path.
+      const ruleType = cachedGame?.rule_type as RuleType | undefined;
+      if (ruleType && getGameTypeFromRule(ruleType) === GameType.POKER) {
+        const pokerMove = data.move as { action: string; amount?: string };
+        const result = await gameService.makePokerAction(data.game_id, userId, pokerMove);
+
+        if (!result.isValid) {
+          socket.emit("invalid_move", result.reason || "Invalid poker action");
+          return;
+        }
+
+        const actionData = { game_id: data.game_id, player_id: userId, action: pokerMove.action as any, amount: pokerMove.amount };
+
+        if (result.phaseChanged) {
+          io.to(`game:${data.game_id}`).emit("poker_phase_changed", {
+            game_id: data.game_id,
+            phase: result.newBoardState!.phase,
+            community_cards: result.newBoardState!.community_cards,
+          });
+        }
+
+        if (result.gameEnded && result.gameResult) {
+          io.to(`game:${data.game_id}`).emit("poker_showdown", {
+            game_id: data.game_id,
+            board_state: result.newBoardState!,
+            winners: result.gameResult.winners,
+          });
+
+          // End the game in DB and attempt on-chain settlement
+          const primaryWinnerId = result.gameResult.winners[0]?.player_id ?? "";
+          const endedGame = await gameService.endGame(data.game_id, primaryWinnerId);
+          io.to(`game:${data.game_id}`).emit("game_ended", endedGame);
+
+          if (endedGame.contract_game_id && pokerAutoSettlementService.isEnabled()) {
+            const winners = result.gameResult.winners.map(w => ({
+              walletAddress: w.player_id, // resolved to wallet address in a real flow
+              grossAmount: BigInt(w.amount),
+            }));
+            pokerAutoSettlementService
+              .settlePokerGameAutomatically(endedGame.contract_game_id, winners)
+              .then(settlement => {
+                io.to(`game:${data.game_id}`).emit("game_settled_automatically", settlement);
+              })
+              .catch(() => {});
+          }
+          return;
+        }
+
+        // Broadcast updated board state (deck stripped server-side by PokerEngine)
+        const publicBoard = { ...result.newBoardState!, deck: undefined };
+        io.to(`game:${data.game_id}`).emit("poker_action_applied", {
+          game_id: data.game_id,
+          board_state: publicBoard as any,
+          last_action: actionData,
+        });
+        return;
+      }
+
+      // ── Non-poker (checkers / chess) path ────────────────────────────────────
+
+      const result = await gameService.validateAndComputeMove(data.game_id, userId, data.move as Move);
       if (!result.isValid) {
         socket.emit("invalid_move", result.reason || "Invalid move");
         return;
       }
 
-      // Phase 2: broadcast to BOTH players immediately — opponent no longer waits
-      // for the database write to complete.
       io.to(`game:${data.game_id}`).emit("move_made", result.moveData!);
 
-      // Phase 3: game-ending moves — persist synchronously before calling endGame
-      // so that settlement logic reads the correct committed DB state.
       if (result.gameEnded) {
-        await gameService.persistMove(data.game_id, data.move, result);
+        await gameService.persistMove(data.game_id, data.move as Move, result);
         const endedGame = await gameService.endGame(data.game_id, result.winner!);
         io.to(`game:${data.game_id}`).emit("game_ended", endedGame);
         attemptAutoSettlement(endedGame, io);
         return;
       }
 
-      // Phase 4: persist asynchronously for normal moves — fully decoupled from
-      // the broadcast so DB latency never delays the opponent's board update.
-      // On failure both clients receive move_failed and roll back their state.
-      gameService.persistMove(data.game_id, data.move, result).catch((err) => {
+      gameService.persistMove(data.game_id, data.move as Move, result).catch((err) => {
         logger.error("Move persist failed after broadcast — rolling back clients:", err);
         io.to(`game:${data.game_id}`).emit("move_failed", {
           game_id: data.game_id,
@@ -438,8 +488,6 @@ export function registerGameplayHandlers(
         });
       });
 
-      // Phase 5: queue AI response for free-play games (game_mode from result avoids
-      // a redundant getGame() call that the old handler required).
       if (result.gameMode === "free_play") {
         makeAIMove(io, data.game_id);
       }

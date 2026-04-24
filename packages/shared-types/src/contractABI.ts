@@ -686,3 +686,146 @@ export const SWISS_TOURNAMENT_MATCH_ABI = [
     outputs: [],
   },
 ] as const;
+
+/**
+ * PokerEscrowV1 ABI
+ * Multi-player escrow for peer-to-peer poker (2–9 players).
+ */
+export const POKER_ESCROW_V1_ABI = [
+  {
+    type: 'function',
+    name: 'createTable',
+    stateMutability: 'nonpayable',
+    inputs: [
+      { name: '_token', type: 'address' },
+      { name: '_buyIn', type: 'uint256' },
+      { name: '_maxPlayers', type: 'uint8' },
+      { name: '_variant', type: 'uint8' },
+    ],
+    outputs: [{ name: 'gameId', type: 'uint256' }],
+  },
+  {
+    type: 'function',
+    name: 'joinTable',
+    stateMutability: 'nonpayable',
+    inputs: [{ name: '_gameId', type: 'uint256' }],
+    outputs: [],
+  },
+  {
+    type: 'function',
+    name: 'startGame',
+    stateMutability: 'nonpayable',
+    inputs: [{ name: '_gameId', type: 'uint256' }],
+    outputs: [],
+  },
+  {
+    type: 'function',
+    name: 'cancelTable',
+    stateMutability: 'nonpayable',
+    inputs: [{ name: '_gameId', type: 'uint256' }],
+    outputs: [],
+  },
+  {
+    type: 'function',
+    name: 'settleGame',
+    stateMutability: 'nonpayable',
+    inputs: [
+      { name: '_gameId', type: 'uint256' },
+      { name: '_recipients', type: 'address[]' },
+      { name: '_amounts', type: 'uint256[]' },
+      { name: '_deadline', type: 'uint256' },
+      { name: '_signature', type: 'bytes' },
+    ],
+    outputs: [],
+  },
+  {
+    type: 'function',
+    name: 'claimTimeout',
+    stateMutability: 'nonpayable',
+    inputs: [{ name: '_gameId', type: 'uint256' }],
+    outputs: [],
+  },
+  {
+    type: 'function',
+    name: 'getGame',
+    stateMutability: 'view',
+    inputs: [{ name: '_gameId', type: 'uint256' }],
+    outputs: [
+      {
+        name: '',
+        type: 'tuple',
+        components: [
+          { name: 'gameId', type: 'uint96' },
+          { name: 'buyInAmount', type: 'uint96' },
+          { name: 'startTime', type: 'uint32' },
+          { name: 'maxPlayers', type: 'uint8' },
+          { name: 'playerCount', type: 'uint8' },
+          { name: 'variant', type: 'uint8' },
+          { name: 'state', type: 'uint8' },
+          { name: 'token', type: 'address' },
+          { name: 'host', type: 'address' },
+        ],
+      },
+    ],
+  },
+  {
+    type: 'function',
+    name: 'getPlayers',
+    stateMutability: 'view',
+    inputs: [{ name: '_gameId', type: 'uint256' }],
+    outputs: [{ name: '', type: 'address[]' }],
+  },
+  {
+    type: 'function',
+    name: 'getTotalPot',
+    stateMutability: 'view',
+    inputs: [{ name: '_gameId', type: 'uint256' }],
+    outputs: [{ name: '', type: 'uint256' }],
+  },
+  // Events
+  {
+    type: 'event',
+    name: 'TableCreated',
+    inputs: [
+      { name: 'gameId', type: 'uint256', indexed: true },
+      { name: 'host', type: 'address', indexed: true },
+      { name: 'maxPlayers', type: 'uint8', indexed: false },
+      { name: 'variant', type: 'uint8', indexed: false },
+      { name: 'token', type: 'address', indexed: false },
+      { name: 'buyIn', type: 'uint96', indexed: false },
+    ],
+  },
+  {
+    type: 'event',
+    name: 'PlayerJoined',
+    inputs: [
+      { name: 'gameId', type: 'uint256', indexed: true },
+      { name: 'player', type: 'address', indexed: true },
+      { name: 'seatIndex', type: 'uint8', indexed: false },
+    ],
+  },
+  {
+    type: 'event',
+    name: 'TableStarted',
+    inputs: [
+      { name: 'gameId', type: 'uint256', indexed: true },
+      { name: 'playerCount', type: 'uint8', indexed: false },
+      { name: 'startTime', type: 'uint32', indexed: false },
+    ],
+  },
+  {
+    type: 'event',
+    name: 'TableSettled',
+    inputs: [
+      { name: 'gameId', type: 'uint256', indexed: true },
+      { name: 'recipients', type: 'address[]', indexed: false },
+      { name: 'amounts', type: 'uint256[]', indexed: false },
+      { name: 'fee', type: 'uint256', indexed: false },
+    ],
+  },
+  {
+    type: 'event',
+    name: 'TableCancelled',
+    inputs: [{ name: 'gameId', type: 'uint256', indexed: true }],
+  },
+] as const;
