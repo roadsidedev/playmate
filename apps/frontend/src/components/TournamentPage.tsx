@@ -10,6 +10,7 @@ import {
   LoadingBubble,
 } from "./lobby/ConversationBubble";
 import { CreateTournamentWizard } from "./CreateTournamentWizard";
+import { TournamentDetails } from "./TournamentDetails";
 import { BrutalistButton } from "./ui/neo/BrutalistButton";
 import { Trophy, Wand2, Settings } from "lucide-react";
 import { WallpaperWrapper } from "./ui/WallpaperWrapper";
@@ -27,7 +28,9 @@ type TournamentConvState =
   | "start-time"
   | "review"
   | "creating"
-  | "complete";
+  | "complete"
+  | "register-game"
+  | "register-browse";
 
 interface TournamentPageProps {
   onTournamentCreated: () => void;
@@ -35,6 +38,7 @@ interface TournamentPageProps {
 
 export function TournamentPage({ onTournamentCreated }: TournamentPageProps) {
   const [showWizard, setShowWizard] = useState(false);
+  const [selectedTournamentId, setSelectedTournamentId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Array<{
     id: string;
     type: "system" | "user" | "choices" | "loading";
@@ -91,10 +95,84 @@ export function TournamentPage({ onTournamentCreated }: TournamentPageProps) {
           setShowWizard(true);
           return;
         }
+        if (value === "register") {
+          setTimeout(() => {
+            addSystemMessage("Let's find you a tournament to join.");
+            addChoices("Which game are you looking for?", [
+              { label: "⚫ Checkers", value: "checkers" },
+              { label: "♟️ Chess", value: "chess" },
+              { label: "🎲 Any", value: "any" },
+            ]);
+            setConvState("register-game");
+          }, 300);
+          break;
+        }
         setTimeout(() => {
           addSystemMessage("Let's create your tournament step by step. What should we call it?");
           setConvState("name");
         }, 300);
+        break;
+
+      case "register-game": {
+        const gameFilter = value;
+        addMessage({ id: crypto.randomUUID(), type: "loading", content: "Searching open tournaments..." });
+        const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
+        fetch(`${apiUrl}/api/tournaments?status=registration&limit=20`)
+          .then((res) => res.json())
+          .then((data) => {
+            const all: Array<{ id: string; name: string; gameType: string; playerCount: number; maxPlayers: number; entryFee: string }> = data.data || [];
+            const filtered = gameFilter === "any" ? all : all.filter((t) => t.gameType === gameFilter);
+            if (filtered.length === 0) {
+              setMessages((prev) => [
+                ...prev.filter((m) => m.type !== "loading"),
+                { id: crypto.randomUUID(), type: "system", content: "No open tournaments right now. Want to create one?" },
+                {
+                  id: crypto.randomUUID(), type: "choices", content: "", choices: [
+                    { label: "Create a Tournament", value: "guided", variant: "primary" as const },
+                    { label: "Search Again", value: "search-any" },
+                  ],
+                },
+              ]);
+              setConvState("mode-choice");
+            } else {
+              setMessages((prev) => [
+                ...prev.filter((m) => m.type !== "loading"),
+                {
+                  id: crypto.randomUUID(), type: "choices", content: "Here are the open tournaments — pick one:",
+                  choices: filtered.map((t) => ({
+                    label: `${t.gameType === "chess" ? "♟️" : "⚫"} ${t.name} · ${t.playerCount}/${t.maxPlayers} · ${Number(t.entryFee) > 0 ? `$${t.entryFee}` : "FREE"}`,
+                    value: t.id,
+                  })),
+                },
+              ]);
+              setConvState("register-browse");
+            }
+          })
+          .catch(() => {
+            setMessages((prev) => [
+              ...prev.filter((m) => m.type !== "loading"),
+              { id: crypto.randomUUID(), type: "system", content: "Couldn't load tournaments. Try again?" },
+            ]);
+          });
+        break;
+      }
+
+      case "register-browse":
+        if (value === "search-any") {
+          setTimeout(() => {
+            addChoices("Which game are you looking for?", [
+              { label: "⚫ Checkers", value: "checkers" },
+              { label: "♟️ Chess", value: "chess" },
+              { label: "🎲 Any", value: "any" },
+            ]);
+            setConvState("register-game");
+          }, 300);
+          break;
+        }
+        addSystemMessage("Great pick. Let's get you signed up.");
+        setTimeout(() => {
+          setSelectedTournamentId(value);
+        }, 500);
         break;
 
       case "name":
@@ -238,15 +316,36 @@ export function TournamentPage({ onTournamentCreated }: TournamentPageProps) {
   useEffect(() => {
     if (convState !== "welcome") return;
 
-    addSystemMessage("Welcome to Tournament Creation! 🏆");
+    addSystemMessage("Welcome to Tournaments! 🏆");
     setTimeout(() => {
-      addChoices("How would you like to create your tournament?", [
+      addChoices("What would you like to do?", [
         { label: "Guided Setup", value: "guided", variant: "primary" },
         { label: "Advanced Wizard", value: "wizard" },
+        { label: "Join a Tournament", value: "register" },
       ]);
       setConvState("mode-choice");
     }, 400);
   }, [convState, addSystemMessage, addChoices]);
+
+  if (selectedTournamentId) {
+    return (
+      <div className="w-full max-w-4xl mx-auto">
+        <div className="mb-4">
+          <button
+            onClick={() => setSelectedTournamentId(null)}
+            className="flex items-center gap-2 text-sm font-mono text-neo-black/60 hover:text-neo-black transition-colors"
+          >
+            ← Back to tournaments
+          </button>
+        </div>
+        <TournamentDetails
+          tournamentId={selectedTournamentId}
+          onBack={() => setSelectedTournamentId(null)}
+          onMatchSelected={() => {}}
+        />
+      </div>
+    );
+  }
 
   if (showWizard) {
     return (
