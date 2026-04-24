@@ -34,6 +34,43 @@ const PIECE_SYMBOLS: Record<ChessPieceType, string> = {
   [ChessPieceType.PAWN]: "♙",
 };
 
+const PIECE_TYPE_CLASS: Record<ChessPieceType, string> = {
+  [ChessPieceType.KING]: "king",
+  [ChessPieceType.QUEEN]: "queen",
+  [ChessPieceType.ROOK]: "rook",
+  [ChessPieceType.BISHOP]: "bishop",
+  [ChessPieceType.KNIGHT]: "knight",
+  [ChessPieceType.PAWN]: "pawn",
+};
+
+function ChessPiece3D({
+  type,
+  color,
+  isPending,
+}: {
+  type: ChessPieceType;
+  color: PlayerColor;
+  isPending: boolean;
+}) {
+  const typeClass = PIECE_TYPE_CLASS[type];
+  const colorClass = color === PlayerColor.RED ? "red" : "black";
+  const hasHead =
+    type === ChessPieceType.ROOK ||
+    type === ChessPieceType.BISHOP ||
+    type === ChessPieceType.QUEEN ||
+    type === ChessPieceType.KING;
+
+  return (
+    <div
+      className={`piece-3d ${typeClass} ${colorClass} ${isPending ? "pending" : ""}`}
+    >
+      <div className="piece-base" />
+      <div className="piece-body" />
+      {hasHead && <div className="piece-head" />}
+    </div>
+  );
+}
+
 // ── Memoized individual square ─────────────────────────────────────────────────
 // Extracting ChessSquare as a memo component means only the squares whose props
 // actually changed re-render on each move, instead of all 64 squares.
@@ -67,13 +104,15 @@ const ChessSquare = memo(function ChessSquare({
   const pos = useMemo(() => ({ row, col }), [row, col]);
   return (
     <div
-      className={`chess-square ${isDark ? "dark" : "light"} ${selected ? "selected" : ""} ${valid ? "valid-move" : ""} ${lastFrom ? "last-move-from" : ""} ${lastTo ? "last-move-to" : ""} ${inCheck ? "in-check" : ""}`}
+      className={`board-square-3d ${isDark ? "dark" : "light"} ${selected ? "selected" : ""} ${valid ? "valid-move" : ""} ${lastFrom ? "last-move-from" : ""} ${lastTo ? "last-move-to" : ""} ${inCheck ? "in-check" : ""}`}
       onClick={() => onClick(pos)}
     >
       {piece && (
-        <div className={`chess-piece ${piece.color} ${isPending ? "pending" : ""}`}>
-          {PIECE_SYMBOLS[piece.type]}
-        </div>
+        <ChessPiece3D
+          type={piece.type}
+          color={piece.color}
+          isPending={isPending}
+        />
       )}
     </div>
   );
@@ -223,59 +262,70 @@ export const ChessBoard = memo(function ChessBoard({
 
   return (
     <>
-      <div className="chess-board-container">
-        <div className="chess-coordinates-row top">
-          <div className="chess-coordinate-corner"></div>
-          {displayFiles.map(file => <div key={`top-${file}`} className="chess-coordinate-file">{file}</div>)}
-          <div className="chess-coordinate-corner"></div>
-        </div>
-
-        <div className="chess-board-with-ranks">
-          <div className="chess-coordinates-col">
-            {displayRanks.map(rank => <div key={`left-${rank}`} className="chess-coordinate-rank">{rank}</div>)}
+      <div className="board-3d-scene">
+        <div className="board-3d-frame">
+          {/* Top file labels */}
+          <div className="board-3d-coords-row">
+            {displayFiles.map(file => (
+              <span key={`top-${file}`} className="board-3d-coord-label">{file}</span>
+            ))}
           </div>
 
-          <div className="chess-board">
-            {Array.from({ length: 8 }).map((_, dRow) => Array.from({ length: 8 }).map((_, dCol) => {
-              const row = playerColor === PlayerColor.BLACK ? dRow : 7 - dRow;
-              const col = playerColor === PlayerColor.BLACK ? 7 - dCol : dCol;
-              const piece = pieceIndex.get(`${row},${col}`);
-              const isDark = (row + col) % 2 === 1;
-              const selected = (pendingMove?.from.row === row && pendingMove?.from.col === col) || (selectedSquare?.row === row && selectedSquare?.col === col);
-              const valid = (pendingMove?.to.row === row && pendingMove?.to.col === col) || validMoves.some(m => m.row === row && m.col === col);
-              const lastFrom = lastMove?.from.row === row && lastMove?.from.col === col;
-              const lastTo = lastMove?.to.row === row && lastMove?.to.col === col;
-              const inCheck = kingPosition?.row === row && kingPosition?.col === col;
-              const isPending = pendingMove?.from.row === row && pendingMove?.from.col === col;
+          <div style={{ display: 'flex', flexDirection: 'row' }}>
+            {/* Left rank labels */}
+            <div className="board-3d-coords-col">
+              {displayRanks.map(rank => (
+                <span key={`left-${rank}`} className="board-3d-coord-label">{rank}</span>
+              ))}
+            </div>
 
-              return (
-                <ChessSquare
-                  key={`${row}-${col}`}
-                  row={row}
-                  col={col}
-                  piece={piece ? { type: piece.type, color: piece.color as PlayerColor } : undefined}
-                  isDark={isDark}
-                  selected={selected ?? false}
-                  valid={valid ?? false}
-                  lastFrom={lastFrom ?? false}
-                  lastTo={lastTo ?? false}
-                  inCheck={inCheck ?? false}
-                  isPending={isPending ?? false}
-                  onClick={handleSquareClick}
-                />
-              );
-            }))}
+            {/* Board grid */}
+            <div className="board-3d-surface">
+              {Array.from({ length: 8 }).map((_, dRow) => Array.from({ length: 8 }).map((_, dCol) => {
+                const row = playerColor === PlayerColor.BLACK ? dRow : 7 - dRow;
+                const col = playerColor === PlayerColor.BLACK ? 7 - dCol : dCol;
+                const piece = pieceIndex.get(`${row},${col}`);
+                const isDark = (row + col) % 2 === 1;
+                const selected = (pendingMove?.from.row === row && pendingMove?.from.col === col) || (selectedSquare?.row === row && selectedSquare?.col === col);
+                const valid = (pendingMove?.to.row === row && pendingMove?.to.col === col) || validMoves.some(m => m.row === row && m.col === col);
+                const lastFrom = lastMove?.from.row === row && lastMove?.from.col === col;
+                const lastTo = lastMove?.to.row === row && lastMove?.to.col === col;
+                const inCheck = kingPosition?.row === row && kingPosition?.col === col;
+                const isPending = pendingMove?.from.row === row && pendingMove?.from.col === col;
+
+                return (
+                  <ChessSquare
+                    key={`${row}-${col}`}
+                    row={row}
+                    col={col}
+                    piece={piece ? { type: piece.type, color: piece.color as PlayerColor } : undefined}
+                    isDark={isDark}
+                    selected={selected ?? false}
+                    valid={valid ?? false}
+                    lastFrom={lastFrom ?? false}
+                    lastTo={lastTo ?? false}
+                    inCheck={inCheck ?? false}
+                    isPending={isPending ?? false}
+                    onClick={handleSquareClick}
+                  />
+                );
+              }))}
+            </div>
+
+            {/* Right rank labels */}
+            <div className="board-3d-coords-col">
+              {displayRanks.map(rank => (
+                <span key={`right-${rank}`} className="board-3d-coord-label">{rank}</span>
+              ))}
+            </div>
           </div>
 
-          <div className="chess-coordinates-col">
-            {displayRanks.map(rank => <div key={`right-${rank}`} className="chess-coordinate-rank">{rank}</div>)}
+          {/* Bottom file labels */}
+          <div className="board-3d-coords-row">
+            {displayFiles.map(file => (
+              <span key={`bottom-${file}`} className="board-3d-coord-label">{file}</span>
+            ))}
           </div>
-        </div>
-
-        <div className="chess-coordinates-row bottom">
-          <div className="chess-coordinate-corner"></div>
-          {displayFiles.map(file => <div key={`bottom-${file}`} className="chess-coordinate-file">{file}</div>)}
-          <div className="chess-coordinate-corner"></div>
         </div>
       </div>
 
