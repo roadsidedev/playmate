@@ -2,8 +2,6 @@
 
 import { useCallback, useEffect, useState, memo, useMemo } from "react";
 import { toast } from "sonner";
-import { BrutalistButton } from "@/components/ui/neo/BrutalistButton";
-import { BrutalistInput } from "@/components/ui/neo/BrutalistInput";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Trophy, Users, Clock, Coins, Loader2, ArrowLeft, Calendar, Target, Crown, Disc } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -162,7 +160,7 @@ export const TournamentDetails = memo(function TournamentDetails({ tournamentId,
     const getStatusBadge = useCallback((status: Tournament["status"]) => {
         const variant = statusVariants[status];
         return (
-            <span className={cn("border-2 border-neo-black px-2 py-0.5 font-mono text-xs font-bold uppercase", variant.className)}>
+            <span className={cn("px-3 py-1 font-sans text-[10px] font-bold uppercase rounded-full tracking-wider shadow-sm", variant.className)}>
                 {variant.label}
             </span>
         );
@@ -170,8 +168,8 @@ export const TournamentDetails = memo(function TournamentDetails({ tournamentId,
 
     if (loading) {
         return (
-            <div className="flex items-center justify-center py-12 border-2 border-neo-black bg-neo-white">
-                <Loader2 className="h-8 w-8 animate-spin text-neo-black" />
+            <div className="flex items-center justify-center py-12 border border-neo-black/5 bg-white/40 backdrop-blur-sm rounded-2xl">
+                <Loader2 className="h-8 w-8 animate-spin text-neo-black/60" />
             </div>
         );
     }
@@ -179,12 +177,12 @@ export const TournamentDetails = memo(function TournamentDetails({ tournamentId,
     if (queryError || !tournament) {
         const errorMessage = queryError instanceof Error ? queryError.message : "Tournament not found";
         return (
-            <div className="space-y-4 font-mono">
-                <BrutalistButton onClick={onBack} className="gap-2">
+            <div className="space-y-4 font-sans">
+                <button onClick={onBack} className="flex items-center gap-2 h-10 px-4 text-xs font-bold uppercase tracking-wider rounded-xl bg-white/50 text-neo-black hover:bg-white transition-colors shadow-sm">
                     <ArrowLeft className="h-4 w-4" />
                     BACK
-                </BrutalistButton>
-                <div className="border-2 border-neo-black bg-[var(--error)]/10 p-4 text-sm font-bold text-neo-black">
+                </button>
+                <div className="border border-[var(--error)]/20 bg-[var(--error)]/5 rounded-xl p-4 text-sm font-bold text-[var(--error)] shadow-sm">
                     <div className="flex items-center gap-2">
                         <AlertCircle className="h-4 w-4" />
                         <span>{errorMessage}</span>
@@ -206,19 +204,19 @@ export const TournamentDetails = memo(function TournamentDetails({ tournamentId,
     }
 
     return (
-        <div className="space-y-4 font-mono">
+        <div className="space-y-4 font-sans">
             {/* Back Button */}
-            <BrutalistButton onClick={onBack} className="gap-2 h-10 px-4 text-xs">
+            <button onClick={onBack} className="flex items-center gap-2 h-10 px-4 text-xs font-bold uppercase tracking-wider rounded-xl bg-white/50 text-neo-black hover:bg-white transition-colors shadow-sm">
                 <ArrowLeft className="h-4 w-4" />
                 BACK TO LIST
-            </BrutalistButton>
+            </button>
 
             {/* Host Dashboard */}
             <HostDashboard tournament={tournament} onRefresh={loadTournamentDetails} />
 
             {/* Tournament Header */}
-            <div className="border-2 border-neo-black bg-neo-white p-4">
-                <div className="flex items-start justify-between border-b-2 border-neo-black pb-4 mb-4">
+            <div className="border border-neo-black/5 bg-white/40 backdrop-blur-sm p-6 rounded-3xl shadow-soft">
+                <div className="flex items-start justify-between border-b border-neo-black/10 pb-4 mb-4">
                     <div className="flex-1">
                         <div className="flex items-center gap-3 mb-1">
                             <Trophy className="h-6 w-6 text-neo-black" />
@@ -234,13 +232,13 @@ export const TournamentDetails = memo(function TournamentDetails({ tournamentId,
                             )}
                         </p>
                     </div>
-                    <BrutalistButton
-                        className="gap-2 hidden md:flex h-10 text-xs"
+                    <button
+                        className="flex items-center gap-2 hidden md:flex h-10 px-4 text-xs font-bold uppercase tracking-wider rounded-xl bg-neo-black text-white hover:bg-neo-black/80 transition-colors shadow-sm"
                         onClick={() => window.open(`/tournaments/${tournamentId}/broadcast`, '_blank')}
                     >
                         <Trophy className="h-4 w-4" />
                         STREAM
-                    </BrutalistButton>
+                    </button>
                 </div>
                 
                 <div className="grid grid-cols-2 md:grid-cols-5 gap-4 text-sm">
@@ -293,35 +291,35 @@ export const TournamentDetails = memo(function TournamentDetails({ tournamentId,
                 {tournament.status === "registration" && (
                     <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                         <DialogTrigger asChild>
-                            <BrutalistButton
-                                className="w-full mt-6 h-14 text-lg bg-neo-black text-neo-white hover:bg-neo-black/80"
+                            <button
+                                className="w-full mt-6 h-14 text-lg font-bold uppercase tracking-wider rounded-xl bg-neo-black text-white hover:bg-neo-black/80 transition-all shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
                                 disabled={isRegistering || isApproving}
                                 onClick={handleRegisterClick}
                             >
                                 REGISTER NOW
-                            </BrutalistButton>
+                            </button>
                         </DialogTrigger>
-                        <DialogContent className="border-2 border-neo-black bg-neo-white shadow-neo p-0 sm:max-w-[425px]">
-                            <DialogHeader className="border-b-2 border-neo-black p-4 bg-neo-platinum">
-                                <DialogTitle className="text-xl font-bold uppercase">Tournament Registration</DialogTitle>
-                                <DialogDescription className="text-xs font-mono text-neo-black mt-1">
+                        <DialogContent className="border border-white/20 bg-white/60 backdrop-blur-xl shadow-2xl p-0 sm:max-w-[425px] rounded-3xl overflow-hidden">
+                            <DialogHeader className="border-b border-neo-black/5 p-6 bg-white/40 backdrop-blur-md">
+                                <DialogTitle className="text-xl font-bold uppercase tracking-wider">Tournament Registration</DialogTitle>
+                                <DialogDescription className="text-xs font-sans text-neo-black mt-1">
                                     Join {tournament.name}
                                 </DialogDescription>
                             </DialogHeader>
 
                             { (registrationError || viewError) && (
-                                <div className="mx-4 mt-4 p-3 text-sm border-2 border-neo-black bg-[var(--error)]/10 text-neo-black font-bold">
+                                <div className="mx-4 mt-4 p-4 text-sm border border-[var(--error)]/20 bg-[var(--error)]/5 rounded-xl text-[var(--error)] font-bold shadow-sm">
                                     <div className="flex items-center gap-2 mb-1">
                                         <AlertCircle className="h-4 w-4" />
                                         <span>ERROR</span>
                                     </div>
-                                    <div>{registrationError || viewError}</div>
+                                    <div className="text-xs font-sans opacity-90">{registrationError || viewError}</div>
                                 </div>
                             )}
 
-                            <div className="grid gap-4 p-4">
-                                <div className="flex flex-col gap-2 border-2 border-neo-black p-3 bg-neo-platinum/20">
-                                    <Label className="text-xs font-bold uppercase">Entry Fee</Label>
+                            <div className="grid gap-4 p-6">
+                                <div className="flex flex-col gap-2 border border-neo-black/5 p-4 rounded-2xl bg-white/50 backdrop-blur-sm">
+                                    <Label className="text-xs font-bold uppercase tracking-wider text-neo-black/60">Entry Fee</Label>
                                     <div className="text-2xl font-bold flex items-center gap-2">
                                         <Coins className="h-6 w-6" />
                                         {Number(tournament.entryFee) > 0 ? (
@@ -340,11 +338,12 @@ export const TournamentDetails = memo(function TournamentDetails({ tournamentId,
                                     ((tournament as any).passcode_hash &&
                                         (tournament as any).passcode_hash !== "0x0000000000000000000000000000000000000000000000000000000000000000")) && (
                                         <div className="flex flex-col gap-2">
-                                            <Label htmlFor="passcode" className="text-xs font-bold uppercase">
+                                            <Label htmlFor="passcode" className="text-xs font-bold uppercase tracking-wider text-neo-black/60">
                                                 Passcode <span className="text-[var(--error)]">*</span>
                                             </Label>
-                                            <BrutalistInput
+                                            <input
                                                 id="passcode"
+                                                className="flex h-12 w-full rounded-xl border border-neo-black/10 bg-white/50 px-4 py-2 text-sm placeholder:text-neo-black/40 focus:outline-none focus:ring-2 focus:ring-neo-black/20 focus:bg-white transition-all font-sans"
                                                 placeholder="ENTER PASSCODE"
                                                 value={passcodeInput}
                                                 onChange={(e) => setPasscodeInput(e.target.value)}
@@ -353,11 +352,11 @@ export const TournamentDetails = memo(function TournamentDetails({ tournamentId,
                                     )}
                             </div>
 
-                            <DialogFooter className="p-4 border-t-2 border-neo-black bg-neo-platinum/50">
-                                <BrutalistButton
+                            <DialogFooter className="p-6 border-t border-neo-black/5 bg-white/40 backdrop-blur-md">
+                                <button
                                     onClick={confirmRegistration}
                                     disabled={isRegistering || isApproving || isSubmittingRegistration || isConfirmingRegistration}
-                                    className="w-full bg-neo-black text-neo-white hover:bg-neo-black/80"
+                                    className="flex items-center justify-center w-full h-12 px-4 font-bold uppercase tracking-wider rounded-xl transition-all shadow-sm bg-neo-black text-white hover:bg-neo-black/80 disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                     {isApproving ? (
                                         <>
@@ -377,7 +376,7 @@ export const TournamentDetails = memo(function TournamentDetails({ tournamentId,
                                     ) : (
                                         "CONFIRM ENTRY"
                                     )}
-                                </BrutalistButton>
+                                </button>
                             </DialogFooter>
                         </DialogContent>
                     </Dialog>
@@ -386,20 +385,20 @@ export const TournamentDetails = memo(function TournamentDetails({ tournamentId,
 
             {/* Tabs */}
             <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as typeof activeTab)} className="w-full">
-                <TabsList className="grid w-full grid-cols-3 bg-neo-white border-2 border-neo-black p-0 h-12">
-                    <TabsTrigger value="info" className="text-xs font-bold uppercase h-full data-[state=active]:bg-neo-black data-[state=active]:text-neo-white rounded-none border-r-2 border-neo-black last:border-r-0">Info</TabsTrigger>
-                    <TabsTrigger value="standings" className="text-xs font-bold uppercase h-full data-[state=active]:bg-neo-black data-[state=active]:text-neo-white rounded-none border-r-2 border-neo-black last:border-r-0">Standings</TabsTrigger>
-                    <TabsTrigger value="matches" className="text-xs font-bold uppercase h-full data-[state=active]:bg-neo-black data-[state=active]:text-neo-white rounded-none last:border-r-0">Matches</TabsTrigger>
+                <TabsList className="grid w-full grid-cols-3 bg-neo-black/[0.03] p-1 h-12 rounded-2xl border border-neo-black/5">
+                    <TabsTrigger value="info" className="text-xs font-bold uppercase tracking-wider h-full data-[state=active]:bg-white data-[state=active]:text-neo-black data-[state=active]:shadow-sm rounded-xl transition-all border-none">Info</TabsTrigger>
+                    <TabsTrigger value="standings" className="text-xs font-bold uppercase tracking-wider h-full data-[state=active]:bg-white data-[state=active]:text-neo-black data-[state=active]:shadow-sm rounded-xl transition-all border-none">Standings</TabsTrigger>
+                    <TabsTrigger value="matches" className="text-xs font-bold uppercase tracking-wider h-full data-[state=active]:bg-white data-[state=active]:text-neo-black data-[state=active]:shadow-sm rounded-xl transition-all border-none">Matches</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="info" className="mt-4">
-                    <div className="border-2 border-neo-black bg-neo-white p-4">
-                        <h3 className="font-bold uppercase text-sm mb-2 border-b-2 border-neo-black pb-2">Tournament Rules</h3>
-                        <div className="text-xs font-mono space-y-2">
-                            <p>• {tournament.tournamentType === 1 ? "Single Elimination bracket" : `Swiss system format with ${tournament.totalRounds} rounds`}</p>
-                            <p>• 5-minute time limit per move</p>
-                            <p>• {tournament.tournamentType === 1 ? "Winner advances" : "Buchholz tiebreak system"}</p>
-                            <p>• Prize distribution: 1st (55%), 2nd (20%), 3rd (10%)</p>
+                    <div className="border border-neo-black/5 bg-white/40 backdrop-blur-sm p-6 rounded-3xl shadow-soft">
+                        <h3 className="font-bold uppercase tracking-wider text-sm mb-4 border-b border-neo-black/10 pb-4">Tournament Rules</h3>
+                        <div className="text-xs font-sans space-y-3 text-neo-black/80">
+                            <p className="flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-neo-black/40" /> {tournament.tournamentType === 1 ? "Single Elimination bracket" : `Swiss system format with ${tournament.totalRounds} rounds`}</p>
+                            <p className="flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-neo-black/40" /> 5-minute time limit per move</p>
+                            <p className="flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-neo-black/40" /> {tournament.tournamentType === 1 ? "Winner advances" : "Buchholz tiebreak system"}</p>
+                            <p className="flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-neo-black/40" /> Prize distribution: 1st (55%), 2nd (20%), 3rd (10%)</p>
                         </div>
                     </div>
                 </TabsContent>

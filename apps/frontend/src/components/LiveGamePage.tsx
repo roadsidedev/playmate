@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState, useRef } from "react";
 import { useAccount } from "wagmi";
 import { Game, GameStatus, GameType } from "@playmate/shared-types";
 import { useExistingSocket } from "../lib/useSocket";
-import { BrutalistButton } from "@/components/ui/neo/BrutalistButton";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { cn, getTimeSince } from "@/lib/utils";
 import { formatDateTime24h } from "@/lib/dateTime";
@@ -224,12 +223,12 @@ export function LiveGamePage({ onGameJoined, onTournamentSelected }: LiveGamePag
                                 ${(Number(game.stake) / 1_000_000).toFixed(2)}
                             </p>
                         </div>
-                        <BrutalistButton
-                            className="h-10 px-6 text-xs bg-brand-brown text-white border-none hover:brightness-110 shadow-md"
+                        <button
+                            className="h-10 px-6 text-xs font-bold uppercase rounded-xl bg-neo-black text-white hover:bg-neo-black/80 transition-all font-mono tracking-wider shadow-sm"
                             onClick={() => handleJoinGame(game.id)}
                         >
                             JOIN
-                        </BrutalistButton>
+                        </button>
                     </div>
                 </div>
             </motion.div>
@@ -285,7 +284,7 @@ export function LiveGamePage({ onGameJoined, onTournamentSelected }: LiveGamePag
                             animate={{ height: "auto", opacity: 1 }}
                             exit={{ height: 0, opacity: 0 }}
                             transition={{ duration: 0.2 }}
-                            className="overflow-hidden border-t-2 border-neo-black"
+                            className="overflow-hidden border-t border-neo-black/5 bg-white/40"
                         >
                             <div className="p-4 space-y-4">
                                 <div className="grid grid-cols-2 gap-4 text-sm">
@@ -302,19 +301,19 @@ export function LiveGamePage({ onGameJoined, onTournamentSelected }: LiveGamePag
                                 </div>
 
                                 <div className="flex gap-4">
-                                    <BrutalistButton
-                                        className="flex-1 h-12 text-sm bg-brand-brown text-white border-none shadow-lg"
+                                    <button
+                                        className="flex-1 h-12 text-xs font-bold uppercase tracking-wider rounded-xl bg-[var(--success)] text-white shadow-sm border border-[var(--success)] hover:brightness-110 transition-all font-mono disabled:opacity-50 disabled:cursor-not-allowed"
                                         disabled={isFull}
                                         onClick={() => handleRegisterTournament(tournament.id)}
                                     >
                                         {isFull ? "TOURNAMENT FULL" : "REGISTER NOW"}
-                                    </BrutalistButton>
+                                    </button>
                                     <button
                                         onClick={(e) => {
                                             e.stopPropagation();
                                             setExpandedTournamentId(null);
                                         }}
-                                        className="flex h-12 w-12 items-center justify-center border-2 border-neo-black bg-neo-white hover:bg-neo-platinum transition-colors"
+                                        className="flex h-12 w-12 items-center justify-center border border-neo-black/10 bg-white/50 hover:bg-white rounded-xl transition-colors shadow-sm"
                                     >
                                         <X className="h-5 w-5" />
                                     </button>
@@ -360,8 +359,8 @@ export function LiveGamePage({ onGameJoined, onTournamentSelected }: LiveGamePag
                         </div>
 
                         {isLoadingGames ? (
-                            <div className="flex items-center justify-center py-12 border-2 border-dashed border-neo-black bg-neo-white">
-                                <Loader2 className="h-8 w-8 animate-spin text-neo-black" />
+                            <div className="flex items-center justify-center py-12 border border-dashed border-neo-black/20 bg-white/40 backdrop-blur-sm rounded-2xl">
+                                <Loader2 className="h-8 w-8 animate-spin text-neo-black/60" />
                             </div>
                         ) : games.length > 0 ? (
                             <div ref={gamesParentRef} className="max-h-[500px] overflow-auto" style={{ contain: 'strict' }}>
@@ -379,7 +378,7 @@ export function LiveGamePage({ onGameJoined, onTournamentSelected }: LiveGamePag
                                 </div>
                             </div>
                         ) : (
-                            <div className="border-2 border-dashed border-neo-black bg-neo-white p-8 text-center">
+                            <div className="border border-dashed border-neo-black/20 bg-white/40 backdrop-blur-sm p-8 text-center rounded-2xl">
                                 <Gamepad2 className="h-8 w-8 mx-auto text-neo-black/40 mb-2" />
                                 <p className="text-sm font-bold uppercase text-neo-black">No Pending Matches</p>
                                 <p className="text-xs text-neo-black/50 mt-1">Check back soon or create a match in Lobby</p>
@@ -403,13 +402,13 @@ export function LiveGamePage({ onGameJoined, onTournamentSelected }: LiveGamePag
                         </div>
 
                         {isLoadingTournaments ? (
-                            <div className="flex items-center justify-center py-12 border-2 border-dashed border-neo-black bg-neo-white">
-                                <Loader2 className="h-8 w-8 animate-spin text-neo-black" />
+                            <div className="flex items-center justify-center py-12 border border-dashed border-neo-black/20 bg-white/40 backdrop-blur-sm rounded-2xl">
+                                <Loader2 className="h-8 w-8 animate-spin text-neo-black/60" />
                             </div>
                         ) : tournaments.length > 0 ? (
                             <div className="space-y-2">{tournaments.map(renderTournamentCard)}</div>
                         ) : (
-                            <div className="border-2 border-dashed border-neo-black bg-neo-white p-8 text-center">
+                            <div className="border border-dashed border-neo-black/20 bg-white/40 backdrop-blur-sm p-8 text-center rounded-2xl">
                                 <Trophy className="h-8 w-8 mx-auto text-neo-black/40 mb-2" />
                                 <p className="text-sm font-bold uppercase text-neo-black">No Open Tournaments</p>
                                 <p className="text-xs text-neo-black/50 mt-1">Create a tournament in Lobby</p>
