@@ -284,7 +284,7 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
   const { isMyTurn, didIWin, prizeAmount, turnIndicatorText, effectiveColor, colorConfirmed } = gameData;
 
   return (
-    <div className="min-h-screen bg-[#111111] pb-24 font-sans">
+    <div className="min-h-screen bg-[#0f0d0b] pb-24 font-sans">
       <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-4 px-3 py-5 md:gap-6 md:justify-center md:min-h-[calc(100vh-10rem)]">
         {error && (
           <div className="w-full max-w-2xl bg-danger p-5 rounded-2xl shadow-lg border-none animate-in fade-in slide-in-from-top-4">

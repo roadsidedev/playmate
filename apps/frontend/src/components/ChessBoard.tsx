@@ -21,7 +21,6 @@ interface ChessBoardProps {
   onMoveSelected: (move: ChessMove | null) => void;
   disabled?: boolean;
   isCheck?: boolean;
-  /** Server move sequence number — used as O(1) cache invalidation key */
   moveSequence?: number;
 }
 
@@ -71,9 +70,6 @@ function ChessPiece3D({
   );
 }
 
-// ── Memoized individual square ─────────────────────────────────────────────────
-// Extracting ChessSquare as a memo component means only the squares whose props
-// actually changed re-render on each move, instead of all 64 squares.
 interface ChessSquareProps {
   row: number;
   col: number;
@@ -104,7 +100,7 @@ const ChessSquare = memo(function ChessSquare({
   const pos = useMemo(() => ({ row, col }), [row, col]);
   return (
     <div
-      className={`board-square-3d ${isDark ? "dark" : "light"} ${selected ? "selected" : ""} ${valid ? "valid-move" : ""} ${lastFrom ? "last-move-from" : ""} ${lastTo ? "last-move-to" : ""} ${inCheck ? "in-check" : ""}`}
+      className={`chess-square ${isDark ? "dark" : "light"} ${selected ? "selected" : ""} ${valid ? "valid-move" : ""} ${lastFrom ? "last-move-from" : ""} ${lastTo ? "last-move-to" : ""} ${inCheck ? "in-check" : ""}`}
       onClick={() => onClick(pos)}
     >
       {piece && (
@@ -137,8 +133,6 @@ export const ChessBoard = memo(function ChessBoard({
   const haptics = useHapticFeedback();
   const { isValidChessMove, getPossibleMoves } = useChessEngine();
 
-  // ── Stable refs for sound/haptic functions ─────────────────────────────────
-  // Removed 8 sound/haptic deps from handleSquareClick (was 18 deps → now 10)
   const soundsRef = useRef(sounds);
   const hapticsRef = useRef(haptics);
   useEffect(() => {
@@ -146,7 +140,6 @@ export const ChessBoard = memo(function ChessBoard({
     hapticsRef.current = haptics;
   });
 
-  // O(1) piece lookup: build position index once per boardState change
   const pieceIndex = useMemo(() => {
     const map = new Map<string, (typeof boardState.pieces)[0]>();
     boardState.pieces.forEach(p => map.set(`${p.position.row},${p.position.col}`, p));
@@ -158,8 +151,6 @@ export const ChessBoard = memo(function ChessBoard({
       setSelectedSquare(pendingMove.from);
       setValidMoves([pendingMove.to]);
     } else {
-      // Clear stale selection when move is confirmed — prevents the "selected" highlight
-      // lingering on the empty source square after the piece has moved
       setSelectedSquare(null);
       setValidMoves([]);
     }
@@ -179,7 +170,6 @@ export const ChessBoard = memo(function ChessBoard({
     setValidMoves([]);
   }, [promotionMove, onMoveSelected]);
 
-  // ── Reduced from 18 deps → 10 deps ────────────────────────────────────────
   const handleSquareClick = useCallback((position: Position) => {
     if (disabled || currentTurn !== playerColor) {
       hapticsRef.current.vibrateError();
@@ -262,70 +252,59 @@ export const ChessBoard = memo(function ChessBoard({
 
   return (
     <>
-      <div className="board-3d-scene">
-        <div className="board-3d-frame">
-          {/* Top file labels */}
-          <div className="board-3d-coords-row">
-            {displayFiles.map(file => (
-              <span key={`top-${file}`} className="board-3d-coord-label">{file}</span>
-            ))}
+      <div className="chess-board-container">
+        <div className="chess-coordinates-row top">
+          <div className="chess-coordinate-corner"></div>
+          {displayFiles.map(file => <div key={`top-${file}`} className="chess-coordinate-file">{file}</div>)}
+          <div className="chess-coordinate-corner"></div>
+        </div>
+
+        <div className="chess-board-with-ranks">
+          <div className="chess-coordinates-col">
+            {displayRanks.map(rank => <div key={`left-${rank}`} className="chess-coordinate-rank">{rank}</div>)}
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'row' }}>
-            {/* Left rank labels */}
-            <div className="board-3d-coords-col">
-              {displayRanks.map(rank => (
-                <span key={`left-${rank}`} className="board-3d-coord-label">{rank}</span>
-              ))}
-            </div>
+          <div className="chess-board">
+            {Array.from({ length: 8 }).map((_, dRow) => Array.from({ length: 8 }).map((_, dCol) => {
+              const row = playerColor === PlayerColor.BLACK ? dRow : 7 - dRow;
+              const col = playerColor === PlayerColor.BLACK ? 7 - dCol : dCol;
+              const piece = pieceIndex.get(`${row},${col}`);
+              const isDark = (row + col) % 2 === 1;
+              const selected = (pendingMove?.from.row === row && pendingMove?.from.col === col) || (selectedSquare?.row === row && selectedSquare?.col === col);
+              const valid = (pendingMove?.to.row === row && pendingMove?.to.col === col) || validMoves.some(m => m.row === row && m.col === col);
+              const lastFrom = lastMove?.from.row === row && lastMove?.from.col === col;
+              const lastTo = lastMove?.to.row === row && lastMove?.to.col === col;
+              const inCheck = kingPosition?.row === row && kingPosition?.col === col;
+              const isPending = pendingMove?.from.row === row && pendingMove?.from.col === col;
 
-            {/* Board grid */}
-            <div className="board-3d-surface">
-              {Array.from({ length: 8 }).map((_, dRow) => Array.from({ length: 8 }).map((_, dCol) => {
-                const row = playerColor === PlayerColor.BLACK ? dRow : 7 - dRow;
-                const col = playerColor === PlayerColor.BLACK ? 7 - dCol : dCol;
-                const piece = pieceIndex.get(`${row},${col}`);
-                const isDark = (row + col) % 2 === 1;
-                const selected = (pendingMove?.from.row === row && pendingMove?.from.col === col) || (selectedSquare?.row === row && selectedSquare?.col === col);
-                const valid = (pendingMove?.to.row === row && pendingMove?.to.col === col) || validMoves.some(m => m.row === row && m.col === col);
-                const lastFrom = lastMove?.from.row === row && lastMove?.from.col === col;
-                const lastTo = lastMove?.to.row === row && lastMove?.to.col === col;
-                const inCheck = kingPosition?.row === row && kingPosition?.col === col;
-                const isPending = pendingMove?.from.row === row && pendingMove?.from.col === col;
-
-                return (
-                  <ChessSquare
-                    key={`${row}-${col}`}
-                    row={row}
-                    col={col}
-                    piece={piece ? { type: piece.type, color: piece.color as PlayerColor } : undefined}
-                    isDark={isDark}
-                    selected={selected ?? false}
-                    valid={valid ?? false}
-                    lastFrom={lastFrom ?? false}
-                    lastTo={lastTo ?? false}
-                    inCheck={inCheck ?? false}
-                    isPending={isPending ?? false}
-                    onClick={handleSquareClick}
-                  />
-                );
-              }))}
-            </div>
-
-            {/* Right rank labels */}
-            <div className="board-3d-coords-col">
-              {displayRanks.map(rank => (
-                <span key={`right-${rank}`} className="board-3d-coord-label">{rank}</span>
-              ))}
-            </div>
+              return (
+                <ChessSquare
+                  key={`${row}-${col}`}
+                  row={row}
+                  col={col}
+                  piece={piece ? { type: piece.type, color: piece.color as PlayerColor } : undefined}
+                  isDark={isDark}
+                  selected={selected ?? false}
+                  valid={valid ?? false}
+                  lastFrom={lastFrom ?? false}
+                  lastTo={lastTo ?? false}
+                  inCheck={inCheck ?? false}
+                  isPending={isPending ?? false}
+                  onClick={handleSquareClick}
+                />
+              );
+            }))}
           </div>
 
-          {/* Bottom file labels */}
-          <div className="board-3d-coords-row">
-            {displayFiles.map(file => (
-              <span key={`bottom-${file}`} className="board-3d-coord-label">{file}</span>
-            ))}
+          <div className="chess-coordinates-col">
+            {displayRanks.map(rank => <div key={`right-${rank}`} className="chess-coordinate-rank">{rank}</div>)}
           </div>
+        </div>
+
+        <div className="chess-coordinates-row bottom">
+          <div className="chess-coordinate-corner"></div>
+          {displayFiles.map(file => <div key={`bottom-${file}`} className="chess-coordinate-file">{file}</div>)}
+          <div className="chess-coordinate-corner"></div>
         </div>
       </div>
 

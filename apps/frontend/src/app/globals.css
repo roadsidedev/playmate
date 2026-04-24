@@ -803,10 +803,15 @@ a:hover {
     margin: 0 auto;
     border-radius: 1.5rem;
     overflow: hidden;
-    background: linear-gradient(to bottom right, var(--card), var(--muted));
-    border: 4px solid var(--border);
-    box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+    background: linear-gradient(180deg, #666 0%, #444 8%, #333 92%, #222 100%);
+    border: 4px solid #555;
+    box-shadow:
+      0 25px 50px rgba(0, 0, 0, 0.55),
+      0 8px 20px rgba(0, 0, 0, 0.35),
+      inset 0 1px 0 rgba(255, 255, 255, 0.12),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.35);
     position: relative;
+    padding: 8px;
   }
 
   @media (min-width: 768px) {
@@ -830,11 +835,11 @@ a:hover {
   }
 
   .checkers-square.light {
-    background: linear-gradient(to bottom right, var(--board-light-start), var(--board-light-end));
+    background: linear-gradient(160deg, #8a9db5, #7a8fa8);
   }
 
   .checkers-square.dark {
-    background: linear-gradient(to bottom right, var(--board-dark-start), var(--board-dark-end));
+    background: linear-gradient(160deg, #4a5e78, #3a4d66);
   }
 
   .checkers-square:hover {
@@ -865,93 +870,6 @@ a:hover {
   .checkers-square.last-move-to {
     box-shadow: inset 0 0 0 3px rgba(34, 197, 94, 0.7);
     background: linear-gradient(to bottom right, rgba(34, 197, 94, 0.2), rgba(34, 197, 94, 0.15)) !important;
-  }
-
-  /* ===== Game Pieces - Clean Design ===== */
-  .checkers-piece {
-    position: relative;
-    width: 75%;
-    height: 75%;
-    border-radius: 9999px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.2s ease;
-    border: 3px solid;
-  }
-
-  @media (min-width: 640px) {
-    .checkers-piece {
-      border-width: 4px;
-    }
-  }
-
-  .checkers-piece:hover {
-    transform: scale(1.05);
-  }
-
-  .checkers-piece.red {
-    background: linear-gradient(to bottom right, var(--piece-red-start), var(--piece-red-end));
-    border-color: var(--piece-red-border);
-    box-shadow: 0 20px 25px -5px var(--piece-red-shadow), 0 8px 10px -6px var(--piece-red-shadow);
-  }
-
-  /* Blue pieces (renamed from black for design guide) */
-  .checkers-piece.black {
-    background: linear-gradient(to bottom right, var(--piece-blue-start), var(--piece-blue-end));
-    border-color: var(--piece-blue-border);
-    box-shadow: 0 20px 25px -5px var(--piece-blue-shadow), 0 8px 10px -6px var(--piece-blue-shadow);
-  }
-
-  /* Highlight effect on pieces */
-  .checkers-piece::after {
-    content: "";
-    position: absolute;
-    top: 15%;
-    left: 15%;
-    width: 30%;
-    height: 30%;
-    background: rgba(255, 255, 255, 0.4);
-    border-radius: 9999px;
-    filter: blur(2px);
-  }
-
-  /* King crown */
-  .checkers-piece.king::before {
-    content: "♔";
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 2em;
-    color: #facc15;
-    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
-    z-index: 1;
-  }
-
-  .checkers-piece.pending {
-    outline: 3px solid var(--board-selected);
-    outline-offset: 2px;
-  }
-
-  .checkers-piece.must-capture {
-    outline: 3px solid var(--warning);
-    outline-offset: 2px;
-    animation: pulse-capture 1.5s ease-in-out infinite;
-    will-change: transform;
-  }
-
-  @keyframes pulse-capture {
-
-    0%,
-    100% {
-      transform: scale(1);
-    }
-
-    50% {
-      transform: scale(1.06);
-    }
   }
 
   /* ===== Chess Board - Professional Design ===== */
@@ -1018,7 +936,7 @@ a:hover {
     justify-content: center;
     font-size: 0.65rem;
     font-weight: 600;
-    color: var(--text-secondary);
+    color: #999;
     text-transform: lowercase;
     height: 18px;
   }
@@ -1037,7 +955,7 @@ a:hover {
     justify-content: center;
     font-size: 0.65rem;
     font-weight: 600;
-    color: var(--text-secondary);
+    color: #999;
   }
 
   @media (min-width: 768px) {
@@ -1056,9 +974,12 @@ a:hover {
     margin: 0 auto;
     border-radius: 1rem;
     overflow: hidden;
-    background: linear-gradient(to bottom right, var(--card), var(--muted));
-    border: 3px solid var(--border);
-    box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+    background: #0d1117;
+    border: 3px solid #444;
+    box-shadow:
+      0 25px 50px rgba(0, 0, 0, 0.55),
+      0 8px 20px rgba(0, 0, 0, 0.35),
+      inset 0 2px 6px rgba(0, 0, 0, 0.6);
     position: relative;
     flex: 1;
   }
@@ -1084,11 +1005,11 @@ a:hover {
   }
 
   .chess-square.light {
-    background: linear-gradient(to bottom right, var(--board-light-start), var(--board-light-end));
+    background: linear-gradient(160deg, #8a9db5, #7a8fa8);
   }
 
   .chess-square.dark {
-    background: linear-gradient(to bottom right, var(--board-dark-start), var(--board-dark-end));
+    background: linear-gradient(160deg, #4a5e78, #3a4d66);
   }
 
   .chess-square:hover {
@@ -1138,63 +1059,305 @@ a:hover {
     }
   }
 
-  /* Chess pieces */
-  .chess-piece {
+  /* Chess pieces — Pure CSS 3D */
+  .piece-3d {
     position: relative;
-    width: 85%;
-    height: 85%;
+    width: 78%;
+    height: 82%;
     display: flex;
+    flex-direction: column;
     align-items: center;
-    justify-content: center;
-    /* 8x8 board: each square ~12vw, piece ~70% = ~8.4vw, clamped for readability */
-    font-size: clamp(1.25rem, 8.5vw, 3rem);
-    line-height: 1;
-    transition: transform 0.15s ease, opacity 0.15s ease;
-    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
-    filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.3));
-    will-change: transform;
-    contain: layout style;
+    justify-content: flex-end;
+    transform: translateZ(3px);
+    transition: transform 0.18s ease;
+    filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.45));
   }
 
-  @media (min-width: 640px) {
-    .chess-piece {
-      font-size: clamp(2rem, 4vw, 3.5rem);
-    }
+  .piece-3d:hover {
+    transform: translateZ(6px) scale(1.07);
   }
 
-  .chess-piece:hover {
-    transform: scale(1.1);
+  .piece-3d.pending {
+    animation: piece-pending-3d 0.55s ease-in-out infinite;
   }
 
-  .chess-piece.red {
-    color: #fef2f2;
-    -webkit-text-stroke: 1px rgba(0, 0, 0, 0.3);
-    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5), 0 0 20px rgba(239, 68, 68, 0.3);
+  @keyframes piece-pending-3d {
+    0%, 100% { transform: translateZ(3px) scale(1); opacity: 0.8; }
+    50% { transform: translateZ(3px) scale(0.94); opacity: 0.55; }
   }
 
-  .chess-piece.black {
-    color: #22c55e;
-    -webkit-text-stroke: 2px #22c55e;
-    paint-order: stroke fill;
-    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.4), 0 0 20px rgba(34, 197, 94, 0.4);
+  .piece-3d::before {
+    content: "";
+    position: absolute;
+    bottom: -6%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 72%;
+    height: 22%;
+    background: radial-gradient(ellipse, rgba(0, 0, 0, 0.45), transparent 70%);
+    border-radius: 50%;
+    filter: blur(1px);
+    z-index: 0;
   }
 
-  .chess-piece.pending {
-    opacity: 0.6;
-    animation: piece-pending 0.5s ease-in-out infinite;
-    will-change: transform, opacity;
+  .piece-3d.red {
+    --pc-hi: #ffcbcb;
+    --pc-mid: #fb8181;
+    --pc-base: #f54e4e;
+    --pc-dark: #c42121;
   }
 
-  @keyframes piece-pending {
+  .piece-3d.black {
+    --pc-hi: #c2ddff;
+    --pc-mid: #70b0ff;
+    --pc-base: #4a90ff;
+    --pc-dark: #225ec9;
+  }
 
-    0%,
-    100% {
-      transform: scale(1);
-    }
+  .piece-base {
+    width: 58%;
+    height: 10%;
+    background: radial-gradient(ellipse at 50% 30%, var(--pc-hi), var(--pc-base), var(--pc-dark));
+    border-radius: 50%;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    position: relative;
+    z-index: 1;
+  }
 
-    50% {
-      transform: scale(0.95);
-    }
+  .piece-body {
+    position: relative;
+    z-index: 2;
+    margin-bottom: -3%;
+  }
+
+  .piece-head {
+    position: relative;
+    z-index: 3;
+    margin-bottom: -2%;
+  }
+
+  .piece-3d.pawn .piece-body {
+    width: 44%;
+    height: 46%;
+    background: radial-gradient(circle at 35% 25%, var(--pc-hi), var(--pc-base) 55%, var(--pc-dark));
+    border-radius: 50% 50% 46% 46%;
+    box-shadow:
+      inset -2px -2px 4px rgba(0, 0, 0, 0.2),
+      inset 2px 2px 4px rgba(255, 255, 255, 0.22);
+  }
+
+  .piece-3d.rook .piece-body {
+    width: 40%;
+    height: 40%;
+    background: linear-gradient(to right, var(--pc-dark), var(--pc-base) 38%, var(--pc-hi) 55%, var(--pc-base) 78%, var(--pc-dark));
+    border-radius: 3px 3px 2px 2px;
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.16);
+  }
+
+  .piece-3d.rook .piece-head {
+    width: 48%;
+    height: 14%;
+    background: linear-gradient(to right, var(--pc-dark), var(--pc-base), var(--pc-hi), var(--pc-base), var(--pc-dark));
+    border-radius: 2px;
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.14);
+  }
+
+  .piece-3d.rook .piece-head::before,
+  .piece-3d.rook .piece-head::after {
+    content: "";
+    position: absolute;
+    top: -40%;
+    width: 18%;
+    height: 55%;
+    background: linear-gradient(to bottom, var(--pc-hi), var(--pc-base), var(--pc-dark));
+    border-radius: 1px;
+  }
+
+  .piece-3d.rook .piece-head::before { left: 12%; }
+  .piece-3d.rook .piece-head::after { right: 12%; }
+
+  .piece-3d.knight .piece-body {
+    width: 44%;
+    height: 50%;
+    background: linear-gradient(to right, var(--pc-dark), var(--pc-base) 32%, var(--pc-hi) 52%, var(--pc-base) 72%, var(--pc-dark));
+    border-radius: 55% 45% 30% 40% / 45% 55% 45% 55%;
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.14);
+  }
+
+  .piece-3d.bishop .piece-body {
+    width: 38%;
+    height: 50%;
+    background: linear-gradient(to right, var(--pc-dark), var(--pc-base) 35%, var(--pc-hi) 52%, var(--pc-base) 72%, var(--pc-dark));
+    clip-path: polygon(32% 100%, 22% 70%, 26% 40%, 42% 12%, 50% 2%, 58% 12%, 74% 40%, 78% 70%, 68% 100%);
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.14);
+  }
+
+  .piece-3d.bishop .piece-head {
+    width: 16%;
+    height: 12%;
+    background: radial-gradient(circle at 40% 30%, var(--pc-hi), var(--pc-base), var(--pc-dark));
+    border-radius: 50%;
+    box-shadow: inset -1px -1px 2px rgba(0, 0, 0, 0.2);
+  }
+
+  .piece-3d.bishop .piece-head::after {
+    content: "";
+    position: absolute;
+    top: 25%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 18%;
+    height: 55%;
+    background: linear-gradient(to bottom, var(--pc-dark), transparent);
+    border-radius: 50%;
+  }
+
+  .piece-3d.queen .piece-body {
+    width: 36%;
+    height: 48%;
+    background: linear-gradient(to right, var(--pc-dark), var(--pc-base) 38%, var(--pc-hi) 55%, var(--pc-base) 78%, var(--pc-dark));
+    border-radius: 2px 2px 3px 3px;
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.14);
+  }
+
+  .piece-3d.queen .piece-head {
+    width: 44%;
+    height: 16%;
+    background: linear-gradient(to right, var(--pc-dark), var(--pc-base), var(--pc-hi), var(--pc-base), var(--pc-dark));
+    clip-path: polygon(0% 55%, 12% 28%, 25% 50%, 38% 18%, 50% 18%, 62% 50%, 75% 28%, 88% 55%, 100% 55%, 90% 100%, 10% 100%);
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.14);
+  }
+
+  .piece-3d.king .piece-body {
+    width: 36%;
+    height: 48%;
+    background: linear-gradient(to right, var(--pc-dark), var(--pc-base) 38%, var(--pc-hi) 55%, var(--pc-base) 78%, var(--pc-dark));
+    border-radius: 2px 2px 3px 3px;
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.14);
+  }
+
+  .piece-3d.king .piece-head {
+    width: 32%;
+    height: 18%;
+    position: relative;
+  }
+
+  .piece-3d.king .piece-head::before,
+  .piece-3d.king .piece-head::after {
+    content: "";
+    position: absolute;
+    background: linear-gradient(to bottom, var(--pc-hi), var(--pc-base), var(--pc-dark));
+    border-radius: 1px;
+  }
+
+  .piece-3d.king .piece-head::before {
+    width: 24%;
+    height: 85%;
+    top: 7%;
+    left: 38%;
+  }
+
+  .piece-3d.king .piece-head::after {
+    width: 65%;
+    height: 24%;
+    top: 38%;
+    left: 17%;
+  }
+
+  /* Checkers pieces — Glossy 3D Spheres */
+  .checker-3d {
+    position: relative;
+    width: 74%;
+    height: 74%;
+    transform: translateZ(3px);
+    transition: transform 0.18s ease;
+    filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.5));
+  }
+
+  .checker-3d:hover {
+    transform: translateZ(6px) scale(1.07);
+  }
+
+  .checker-3d.pending {
+    animation: checker-pending-3d 0.55s ease-in-out infinite;
+    opacity: 0.8;
+  }
+
+  @keyframes checker-pending-3d {
+    0%, 100% { transform: translateZ(3px) scale(1); }
+    50% { transform: translateZ(3px) scale(0.95); }
+  }
+
+  .checker-3d::before {
+    content: "";
+    position: absolute;
+    bottom: -10%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 82%;
+    height: 30%;
+    background: radial-gradient(ellipse, rgba(0, 0, 0, 0.45), transparent 70%);
+    border-radius: 50%;
+    filter: blur(2px);
+    z-index: 0;
+  }
+
+  .checker-3d .checker-body {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    position: relative;
+    z-index: 2;
+  }
+
+  .checker-3d.red .checker-body {
+    background: radial-gradient(circle at 30% 25%, #ffcbcb, #fb8181 35%, #f54e4e 60%, #c42121);
+    box-shadow:
+      0 5px 14px rgba(245, 78, 78, 0.55),
+      inset 0 -3px 6px rgba(0, 0, 0, 0.3),
+      inset 0 3px 6px rgba(255, 255, 255, 0.28),
+      inset -2px -2px 4px rgba(0, 0, 0, 0.15);
+  }
+
+  .checker-3d.black .checker-body {
+    background: radial-gradient(circle at 30% 25%, #c2ddff, #70b0ff 35%, #4a90ff 60%, #225ec9);
+    box-shadow:
+      0 5px 14px rgba(74, 144, 255, 0.55),
+      inset 0 -3px 6px rgba(0, 0, 0, 0.3),
+      inset 0 3px 6px rgba(255, 255, 255, 0.28),
+      inset -2px -2px 4px rgba(0, 0, 0, 0.15);
+  }
+
+  .checker-3d .checker-body::after {
+    content: "";
+    position: absolute;
+    top: 16%;
+    left: 20%;
+    width: 26%;
+    height: 20%;
+    background: radial-gradient(ellipse, rgba(255, 255, 255, 0.65), transparent 70%);
+    border-radius: 50%;
+    filter: blur(0.5px);
+  }
+
+  .checker-3d.king .checker-body::before {
+    content: "";
+    position: absolute;
+    inset: -10%;
+    border-radius: 50%;
+    border: 2.5px solid #facc15;
+    box-shadow:
+      0 0 10px rgba(250, 204, 21, 0.6),
+      inset 0 0 10px rgba(250, 204, 21, 0.4);
+  }
+
+  .checker-3d.must-capture .checker-body {
+    animation: checker-must-capture 1.2s ease-in-out infinite;
+  }
+
+  @keyframes checker-must-capture {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.7), 0 5px 14px rgba(0, 0, 0, 0.5); }
+    50% { box-shadow: 0 0 0 6px rgba(250, 204, 21, 0), 0 5px 14px rgba(0, 0, 0, 0.5); }
   }
 }
 
@@ -1226,492 +1389,6 @@ select option {
   background-color: var(--surface-elevated);
   color: var(--text-primary);
   padding: 0.5rem;
-}
-
-/* ============================================
-   3D GAME BOARDS — Chess & Checkers
-   ============================================ */
-
-/* Scene wrapper */
-.board-3d-scene {
-  perspective: 1200px;
-  perspective-origin: 50% 35%;
-  width: 100%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-
-/* Outer dark frame */
-.board-3d-frame {
-  background: linear-gradient(165deg, #3a3a3a 0%, #252525 50%, #1a1a1a 100%);
-  border-radius: 18px;
-  padding: 6px;
-  box-shadow:
-    0 25px 50px rgba(0, 0, 0, 0.55),
-    0 8px 20px rgba(0, 0, 0, 0.35),
-    inset 0 1px 1px rgba(255, 255, 255, 0.08),
-    inset 0 -1px 1px rgba(0, 0, 0, 0.35);
-  border: 1px solid #444;
-  position: relative;
-}
-
-@media (min-width: 768px) {
-  .board-3d-frame {
-    border-radius: 24px;
-    padding: 10px;
-  }
-}
-
-/* The playing surface with subtle 3D tilt */
-.board-3d-surface {
-  transform-style: preserve-3d;
-  transform: rotateX(6deg);
-  display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  grid-template-rows: repeat(8, 1fr);
-  flex: 1;
-  min-width: 0;
-  aspect-ratio: 1;
-  border-radius: 6px;
-  overflow: hidden;
-  background: #141824;
-  box-shadow:
-    inset 0 2px 6px rgba(0, 0, 0, 0.6),
-    0 1px 0 rgba(255, 255, 255, 0.04);
-}
-
-@media (min-width: 768px) {
-  .board-3d-surface {
-    transform: rotateX(10deg);
-    border-radius: 8px;
-  }
-}
-
-/* Coordinates */
-.board-3d-coords-row {
-  display: flex;
-  justify-content: space-around;
-  padding: 3px 24px;
-}
-
-.board-3d-coords-col {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-around;
-  padding: 24px 3px;
-}
-
-.board-3d-coord-label {
-  font-size: 0.55rem;
-  font-weight: 700;
-  color: #777;
-  text-align: center;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  user-select: none;
-  text-transform: lowercase;
-  letter-spacing: 0.04em;
-}
-
-@media (min-width: 768px) {
-  .board-3d-coord-label {
-    font-size: 0.7rem;
-  }
-}
-
-/* Individual square */
-.board-square-3d {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
-  transform-style: preserve-3d;
-}
-
-.board-square-3d.light {
-  background: linear-gradient(145deg, #475569, #3a4556);
-}
-
-.board-square-3d.dark {
-  background: linear-gradient(145deg, #2c3e50, #1a252f);
-}
-
-/* Subtle inner bevel */
-.board-square-3d::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.03),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.25);
-  pointer-events: none;
-}
-
-.board-square-3d:hover {
-  filter: brightness(1.12);
-}
-
-/* Selected square */
-.board-square-3d.selected {
-  box-shadow: inset 0 0 0 3px rgba(250, 204, 21, 0.85);
-}
-
-/* Valid move indicator */
-.board-square-3d.valid-move::after {
-  content: "";
-  position: absolute;
-  width: 28%;
-  height: 28%;
-  border-radius: 50%;
-  background: rgba(250, 204, 21, 0.55);
-  box-shadow: 0 0 8px rgba(250, 204, 21, 0.25);
-}
-
-/* Last move highlights */
-.board-square-3d.last-move-from {
-  box-shadow: inset 0 0 0 3px rgba(251, 191, 36, 0.45);
-}
-
-.board-square-3d.last-move-to {
-  box-shadow: inset 0 0 0 3px rgba(34, 197, 94, 0.5);
-}
-
-/* King in check */
-.board-square-3d.in-check {
-  box-shadow: inset 0 0 0 3px rgba(239, 68, 68, 0.7);
-  animation: pulse-check-3d 1s ease-in-out infinite;
-}
-
-@keyframes pulse-check-3d {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.55; }
-}
-
-/* ============================================
-   CHESS PIECES — Pure CSS 3D
-   ============================================ */
-
-.piece-3d {
-  position: relative;
-  width: 78%;
-  height: 82%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  transform-style: preserve-3d;
-  transform: translateZ(3px);
-  transition: transform 0.18s ease;
-  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35));
-}
-
-.piece-3d:hover {
-  transform: translateZ(6px) scale(1.06);
-}
-
-.piece-3d.pending {
-  animation: piece-pending-3d 0.55s ease-in-out infinite;
-}
-
-@keyframes piece-pending-3d {
-  0%, 100% { transform: translateZ(3px) scale(1); opacity: 0.85; }
-  50% { transform: translateZ(3px) scale(0.94); opacity: 0.6; }
-}
-
-/* Ground shadow */
-.piece-3d::before {
-  content: "";
-  position: absolute;
-  bottom: -6%;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 72%;
-  height: 22%;
-  background: radial-gradient(ellipse, rgba(0, 0, 0, 0.35), transparent 70%);
-  border-radius: 50%;
-  filter: blur(1px);
-  z-index: 0;
-}
-
-/* Color palettes */
-.piece-3d.red {
-  --pc-hi: #fca5a5;
-  --pc-mid: #ef4444;
-  --pc-base: #dc2626;
-  --pc-dark: #991b1b;
-}
-
-.piece-3d.black {
-  --pc-hi: #93c5fd;
-  --pc-mid: #3b82f6;
-  --pc-base: #2563eb;
-  --pc-dark: #1e40af;
-}
-
-/* Shared parts */
-.piece-base {
-  width: 58%;
-  height: 10%;
-  background: radial-gradient(ellipse at 50% 30%, var(--pc-hi), var(--pc-base), var(--pc-dark));
-  border-radius: 50%;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-  position: relative;
-  z-index: 1;
-}
-
-.piece-body {
-  position: relative;
-  z-index: 2;
-  margin-bottom: -3%;
-}
-
-.piece-head {
-  position: relative;
-  z-index: 3;
-  margin-bottom: -2%;
-}
-
-/* PAWN */
-.piece-3d.pawn .piece-body {
-  width: 44%;
-  height: 46%;
-  background: radial-gradient(circle at 35% 25%, var(--pc-hi), var(--pc-base) 55%, var(--pc-dark));
-  border-radius: 50% 50% 46% 46%;
-  box-shadow:
-    inset -2px -2px 4px rgba(0, 0, 0, 0.2),
-    inset 2px 2px 4px rgba(255, 255, 255, 0.18);
-}
-
-/* ROOK */
-.piece-3d.rook .piece-body {
-  width: 40%;
-  height: 40%;
-  background: linear-gradient(to right, var(--pc-dark), var(--pc-base) 38%, var(--pc-hi) 55%, var(--pc-base) 78%, var(--pc-dark));
-  border-radius: 3px 3px 2px 2px;
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.12);
-}
-
-.piece-3d.rook .piece-head {
-  width: 48%;
-  height: 14%;
-  background: linear-gradient(to right, var(--pc-dark), var(--pc-base), var(--pc-hi), var(--pc-base), var(--pc-dark));
-  border-radius: 2px;
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.1);
-}
-
-.piece-3d.rook .piece-head::before,
-.piece-3d.rook .piece-head::after {
-  content: "";
-  position: absolute;
-  top: -40%;
-  width: 18%;
-  height: 55%;
-  background: linear-gradient(to bottom, var(--pc-hi), var(--pc-base), var(--pc-dark));
-  border-radius: 1px;
-}
-
-.piece-3d.rook .piece-head::before { left: 12%; }
-.piece-3d.rook .piece-head::after { right: 12%; }
-
-/* KNIGHT */
-.piece-3d.knight .piece-body {
-  width: 44%;
-  height: 50%;
-  background: linear-gradient(to right, var(--pc-dark), var(--pc-base) 32%, var(--pc-hi) 52%, var(--pc-base) 72%, var(--pc-dark));
-  border-radius: 55% 45% 30% 40% / 45% 55% 45% 55%;
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.1);
-}
-
-/* BISHOP */
-.piece-3d.bishop .piece-body {
-  width: 38%;
-  height: 50%;
-  background: linear-gradient(to right, var(--pc-dark), var(--pc-base) 35%, var(--pc-hi) 52%, var(--pc-base) 72%, var(--pc-dark));
-  clip-path: polygon(32% 100%, 22% 70%, 26% 40%, 42% 12%, 50% 2%, 58% 12%, 74% 40%, 78% 70%, 68% 100%);
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.1);
-}
-
-.piece-3d.bishop .piece-head {
-  width: 16%;
-  height: 12%;
-  background: radial-gradient(circle at 40% 30%, var(--pc-hi), var(--pc-base), var(--pc-dark));
-  border-radius: 50%;
-  box-shadow: inset -1px -1px 2px rgba(0, 0, 0, 0.2);
-}
-
-.piece-3d.bishop .piece-head::after {
-  content: "";
-  position: absolute;
-  top: 25%;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 18%;
-  height: 55%;
-  background: linear-gradient(to bottom, var(--pc-dark), transparent);
-  border-radius: 50%;
-}
-
-/* QUEEN */
-.piece-3d.queen .piece-body {
-  width: 36%;
-  height: 48%;
-  background: linear-gradient(to right, var(--pc-dark), var(--pc-base) 38%, var(--pc-hi) 55%, var(--pc-base) 78%, var(--pc-dark));
-  border-radius: 2px 2px 3px 3px;
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.1);
-}
-
-.piece-3d.queen .piece-head {
-  width: 44%;
-  height: 16%;
-  background: linear-gradient(to right, var(--pc-dark), var(--pc-base), var(--pc-hi), var(--pc-base), var(--pc-dark));
-  clip-path: polygon(0% 55%, 12% 28%, 25% 50%, 38% 18%, 50% 18%, 62% 50%, 75% 28%, 88% 55%, 100% 55%, 90% 100%, 10% 100%);
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.1);
-}
-
-/* KING */
-.piece-3d.king .piece-body {
-  width: 36%;
-  height: 48%;
-  background: linear-gradient(to right, var(--pc-dark), var(--pc-base) 38%, var(--pc-hi) 55%, var(--pc-base) 78%, var(--pc-dark));
-  border-radius: 2px 2px 3px 3px;
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.1);
-}
-
-.piece-3d.king .piece-head {
-  width: 32%;
-  height: 18%;
-  position: relative;
-}
-
-.piece-3d.king .piece-head::before,
-.piece-3d.king .piece-head::after {
-  content: "";
-  position: absolute;
-  background: linear-gradient(to bottom, var(--pc-hi), var(--pc-base), var(--pc-dark));
-  border-radius: 1px;
-}
-
-.piece-3d.king .piece-head::before {
-  width: 24%;
-  height: 85%;
-  top: 7%;
-  left: 38%;
-}
-
-.piece-3d.king .piece-head::after {
-  width: 65%;
-  height: 24%;
-  top: 38%;
-  left: 17%;
-}
-
-/* ============================================
-   CHECKERS PIECES — Glossy 3D Spheres
-   ============================================ */
-
-.checker-3d {
-  position: relative;
-  width: 72%;
-  height: 72%;
-  transform-style: preserve-3d;
-  transform: translateZ(3px);
-  transition: transform 0.18s ease;
-  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.4));
-}
-
-.checker-3d:hover {
-  transform: translateZ(6px) scale(1.06);
-}
-
-.checker-3d.pending {
-  animation: checker-pending-3d 0.55s ease-in-out infinite;
-  opacity: 0.8;
-}
-
-@keyframes checker-pending-3d {
-  0%, 100% { transform: translateZ(3px) scale(1); }
-  50% { transform: translateZ(3px) scale(0.95); }
-}
-
-/* Ground shadow */
-.checker-3d::before {
-  content: "";
-  position: absolute;
-  bottom: -10%;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 82%;
-  height: 30%;
-  background: radial-gradient(ellipse, rgba(0, 0, 0, 0.35), transparent 70%);
-  border-radius: 50%;
-  filter: blur(2px);
-  z-index: 0;
-}
-
-.checker-3d .checker-body {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  position: relative;
-  z-index: 2;
-}
-
-/* Red checker */
-.checker-3d.red .checker-body {
-  background: radial-gradient(circle at 30% 25%, #ff9999, #ef4444 38%, #dc2626 65%, #991b1b);
-  box-shadow:
-    0 4px 10px rgba(220, 38, 38, 0.4),
-    inset 0 -3px 6px rgba(0, 0, 0, 0.28),
-    inset 0 3px 6px rgba(255, 255, 255, 0.22),
-    inset -2px -2px 4px rgba(0, 0, 0, 0.15);
-}
-
-/* Blue checker */
-.checker-3d.black .checker-body {
-  background: radial-gradient(circle at 30% 25%, #93c5fd, #3b82f6 38%, #2563eb 65%, #1e40af);
-  box-shadow:
-    0 4px 10px rgba(37, 99, 235, 0.4),
-    inset 0 -3px 6px rgba(0, 0, 0, 0.28),
-    inset 0 3px 6px rgba(255, 255, 255, 0.22),
-    inset -2px -2px 4px rgba(0, 0, 0, 0.15);
-}
-
-/* Specular highlight */
-.checker-3d .checker-body::after {
-  content: "";
-  position: absolute;
-  top: 16%;
-  left: 20%;
-  width: 26%;
-  height: 20%;
-  background: radial-gradient(ellipse, rgba(255, 255, 255, 0.55), transparent 70%);
-  border-radius: 50%;
-  filter: blur(0.5px);
-}
-
-/* King ring */
-.checker-3d.king .checker-body::before {
-  content: "";
-  position: absolute;
-  inset: -10%;
-  border-radius: 50%;
-  border: 2.5px solid #facc15;
-  box-shadow:
-    0 0 8px rgba(250, 204, 21, 0.5),
-    inset 0 0 8px rgba(250, 204, 21, 0.35);
-}
-
-/* Must-capture pulse */
-.checker-3d.must-capture .checker-body {
-  animation: checker-must-capture 1.2s ease-in-out infinite;
-}
-
-@keyframes checker-must-capture {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.6), 0 4px 10px rgba(0, 0, 0, 0.4); }
-  50% { box-shadow: 0 0 0 5px rgba(250, 204, 21, 0), 0 4px 10px rgba(0, 0, 0, 0.4); }
 }
 
 /* ============================================
