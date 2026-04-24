@@ -4,6 +4,7 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { AIDifficulty, GameMode, MatchmakingType, RuleType } from "@playmate/shared-types";
 import { useExistingSocket } from "@/lib/useSocket";
+import { useZone } from "@/hooks/useZone";
 import { BrutalistButton } from "@/components/ui/neo/BrutalistButton";
 import { cn } from "@/lib/utils";
 import { Sparkles, Zap, Brain, Shield, Play, Loader2 } from "lucide-react";
@@ -145,6 +146,7 @@ function AICard({ difficulty, label, description, icon, color, animation, onSele
 
 export function PracticeZone({ zoneId }: PracticeZoneProps) {
   const { socket, isConnected } = useExistingSocket();
+  const { goToGame } = useZone();
   const [selectedDifficulty, setSelectedDifficulty] = useState<AIDifficulty>(AIDifficulty.MEDIUM);
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -176,6 +178,9 @@ export function PracticeZone({ zoneId }: PracticeZoneProps) {
 
     socket.once("game_created", (createdGame: any) => {
       setIsCreating(false);
+      if (createdGame?.id) {
+        goToGame(createdGame.id);
+      }
     });
 
     socket.once("error", (err: any) => {
