@@ -12,6 +12,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { BrutalistButton } from '@/components/ui/neo/BrutalistButton';
 import { useGameSettlement } from '@/lib/useGameSettlement';
 import { useExistingSocket } from '@/lib/useSocket';
@@ -26,6 +27,14 @@ interface SettlementButtonProps {
     isWinner: boolean;
     onSuccess?: () => void;
 }
+
+const stateVariants = {
+    initial: { opacity: 0, y: 6 },
+    animate: { opacity: 1, y: 0 },
+    exit: { opacity: 0, y: -6 },
+};
+
+const stateTransition = { duration: 0.2, ease: [0.22, 1, 0.36, 1] as number[] };
 
 export function SettlementButton({ backendGameId, contractGameId, winner, isWinner, onSuccess }: SettlementButtonProps) {
     const [hasSettled, setHasSettled] = useState(false);
@@ -94,126 +103,130 @@ export function SettlementButton({ backendGameId, contractGameId, winner, isWinn
         await settleGame({ backendGameId, contractGameId, winner });
     };
 
-    // Auto settlement pending
-    if (autoSettlementStatus.pending) {
-        return (
-            <div className="space-y-2 font-mono text-center">
-                <div className="flex items-center justify-center gap-2 text-neo-black">
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    <span className="text-xs font-bold uppercase tracking-wider">Processing payout...</span>
-                </div>
-                <p className="text-xs text-neo-black/60 normal-case">
-                    {isWinner
-                        ? <span className="font-sans">Your winnings are being sent. This may take a few moments.</span>
-                        : <span className="font-sans">Settling the game on-chain automatically.</span>}
-                </p>
-                <div className="flex items-center justify-center gap-1 text-xs text-neo-black/40">
-                    <Zap className="h-3 w-3" />
-                    <span className="normal-case">Gasless settlement — no fee on your end</span>
-                </div>
-            </div>
-        );
-    }
+    const isLoading = isGettingSignature || isSettling || isConfirming;
+    const loadingText = isGettingSignature
+        ? 'Getting signature...'
+        : isSettling
+            ? 'Confirming...'
+            : isConfirming
+                ? 'Waiting for block...'
+                : isWinner
+                    ? 'Claim Prize Manually'
+                    : 'Settle Match Manually';
 
-    // Auto settlement success
-    if (autoSettlementStatus.success) {
-        return (
-            <div className="space-y-2 font-mono text-center">
-                <div className="flex items-center justify-center gap-2 text-neo-black">
-                    <CheckCircle2 className="h-4 w-4 text-[var(--success)]" />
-                    <span className="text-xs font-bold uppercase tracking-wider">
-                        {isWinner ? 'Payout Complete' : 'Game Settled'}
-                    </span>
-                </div>
-                {autoSettlementStatus.txHash && (
-                    <a
-                        href={`https://sepolia.basescan.org/tx/${autoSettlementStatus.txHash}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-xs text-neo-black underline underline-offset-2 hover:text-neo-black/70 transition-colors normal-case"
-                    >
-                        View on-chain
-                        <ExternalLink className="h-3 w-3" />
-                    </a>
-                )}
-            </div>
-        );
-    }
+    type StateKey = 'pending' | 'success' | 'error' | 'waiting';
+    const stateKey: StateKey =
+        autoSettlementStatus.pending ? 'pending'
+        : autoSettlementStatus.success || manualSuccess || hasSettled ? 'success'
+        : autoSettlementStatus.error || manualError ? 'error'
+        : 'waiting';
 
-    // Manual settlement success
-    if (manualSuccess || hasSettled) {
-        return (
-            <div className="space-y-2 font-mono text-center">
-                <div className="flex items-center justify-center gap-2 text-neo-black">
-                    <CheckCircle2 className="h-4 w-4 text-[var(--success)]" />
-                    <span className="text-xs font-bold uppercase tracking-wider">Game Settled</span>
-                </div>
-                {manualTxHash && (
-                    <a
-                        href={`https://sepolia.basescan.org/tx/${manualTxHash}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-xs text-neo-black underline underline-offset-2 hover:text-neo-black/70 transition-colors normal-case"
-                    >
-                        View on-chain
-                        <ExternalLink className="h-3 w-3" />
-                    </a>
-                )}
-            </div>
-        );
-    }
+    const txHash = autoSettlementStatus.txHash ?? manualTxHash;
 
-    // Manual settlement fallback (auto failed)
-    if (autoSettlementStatus.error || manualError) {
-        const isLoading = isGettingSignature || isSettling || isConfirming;
-        const loadingText = isGettingSignature
-            ? 'Getting signature...'
-            : isSettling
-                ? 'Confirming...'
-                : isConfirming
-                    ? 'Waiting for block...'
-                    : isWinner
-                        ? 'Claim Prize Manually'
-                        : 'Settle Match Manually';
-
-        return (
-            <div className="space-y-3 font-mono">
-                <div className="border-2 border-neo-black bg-[var(--warning)] p-3">
-                    <div className="flex items-center gap-2 text-neo-black mb-1">
-                        <AlertCircle className="h-4 w-4 flex-shrink-0" />
-                        <span className="text-xs font-bold uppercase tracking-wider">Auto payout failed</span>
-                    </div>
-                    <p className="font-sans text-xs text-neo-black/70">
-                        {autoSettlementStatus.error || 'Please settle manually to claim your ' + (isWinner ? 'winnings' : 'refund') + '.'}
-                    </p>
-                </div>
-
-                {manualError && (
-                    <div className="border-2 border-neo-black bg-[var(--error)] p-3">
-                        <div className="flex items-center gap-2 text-white">
-                            <AlertCircle className="h-4 w-4 flex-shrink-0" />
-                            <span className="text-xs font-bold normal-case">{manualError}</span>
+    return (
+        <AnimatePresence mode="wait">
+            <motion.div
+                key={stateKey}
+                variants={stateVariants}
+                initial="initial"
+                animate="animate"
+                exit="exit"
+                transition={stateTransition}
+            >
+                {stateKey === 'pending' && (
+                    <div className="space-y-2 font-mono text-center">
+                        <div className="flex items-center justify-center gap-2 text-neo-black">
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                            <span className="text-xs font-bold uppercase tracking-wider">Processing payout...</span>
+                        </div>
+                        <p className="text-xs text-neo-black/60 normal-case">
+                            {isWinner
+                                ? <span className="font-sans">Your winnings are being sent. This may take a few moments.</span>
+                                : <span className="font-sans">Settling the game on-chain automatically.</span>}
+                        </p>
+                        <div className="flex items-center justify-center gap-1 text-xs text-neo-black/40">
+                            <Zap className="h-3 w-3" />
+                            <span className="normal-case">Gasless settlement — no fee on your end</span>
                         </div>
                     </div>
                 )}
 
-                <BrutalistButton
-                    onClick={handleManualSettle}
-                    disabled={isLoading}
-                    className="w-full h-12 text-sm"
-                >
-                    {isLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                    {loadingText}
-                </BrutalistButton>
+                {stateKey === 'success' && (
+                    <div className="space-y-2 font-mono text-center">
+                        <div className="flex items-center justify-center gap-2 text-neo-black">
+                            <motion.span
+                                initial={{ scale: 0, opacity: 0 }}
+                                animate={{ scale: 1, opacity: 1 }}
+                                transition={{ type: 'spring', stiffness: 500, damping: 28, delay: 0.1 }}
+                            >
+                                <CheckCircle2 className="h-4 w-4 text-[var(--success)]" />
+                            </motion.span>
+                            <motion.span
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                transition={{ delay: 0.18, duration: 0.2 }}
+                                className="text-xs font-bold uppercase tracking-wider"
+                            >
+                                {isWinner ? 'Payout Complete' : 'Game Settled'}
+                            </motion.span>
+                        </div>
+                        {txHash && (
+                            <motion.a
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                transition={{ delay: 0.3, duration: 0.2 }}
+                                href={`https://sepolia.basescan.org/tx/${txHash}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-xs text-neo-black underline underline-offset-2 hover:text-neo-black/70 transition-colors normal-case"
+                            >
+                                View on-chain
+                                <ExternalLink className="h-3 w-3" />
+                            </motion.a>
+                        )}
+                    </div>
+                )}
 
-                <p className="font-sans text-xs text-neo-black/50 text-center">
-                    Note: manual settlement requires a gas fee.
-                </p>
-            </div>
-        );
-    }
+                {stateKey === 'error' && (
+                    <div className="space-y-3 font-mono">
+                        <div className="border-2 border-neo-black bg-[var(--warning)] p-3">
+                            <div className="flex items-center gap-2 text-neo-black mb-1">
+                                <AlertCircle className="h-4 w-4 flex-shrink-0" />
+                                <span className="text-xs font-bold uppercase tracking-wider">Auto payout failed</span>
+                            </div>
+                            <p className="font-sans text-xs text-neo-black/70">
+                                {autoSettlementStatus.error || 'Please settle manually to claim your ' + (isWinner ? 'winnings' : 'refund') + '.'}
+                            </p>
+                        </div>
 
-    return (
-        <p className="text-xs text-neo-black/50 text-center font-mono">Waiting for settlement...</p>
+                        {manualError && (
+                            <div className="border-2 border-neo-black bg-[var(--error)] p-3">
+                                <div className="flex items-center gap-2 text-white">
+                                    <AlertCircle className="h-4 w-4 flex-shrink-0" />
+                                    <span className="text-xs font-bold normal-case">{manualError}</span>
+                                </div>
+                            </div>
+                        )}
+
+                        <BrutalistButton
+                            onClick={handleManualSettle}
+                            disabled={isLoading}
+                            className="w-full h-12 text-sm"
+                        >
+                            {isLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                            {loadingText}
+                        </BrutalistButton>
+
+                        <p className="font-sans text-xs text-neo-black/50 text-center">
+                            Note: manual settlement requires a gas fee.
+                        </p>
+                    </div>
+                )}
+
+                {stateKey === 'waiting' && (
+                    <p className="text-xs text-neo-black/50 text-center font-mono">Waiting for settlement...</p>
+                )}
+            </motion.div>
+        </AnimatePresence>
     );
 }

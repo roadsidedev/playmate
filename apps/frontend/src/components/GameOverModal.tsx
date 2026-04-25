@@ -1,6 +1,8 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useEffect, useState } from "react";
+import { motion, animate } from "framer-motion";
+import confetti from "canvas-confetti";
 import { BrutalistButton } from "@/components/ui/neo/BrutalistButton";
 import { SettlementButton } from "./SettlementButton";
 import { RotateCcw } from "lucide-react";
@@ -53,10 +55,57 @@ export function GameOverModal({
   onLobby,
 }: GameOverModalProps) {
   const isDraw = winner === null;
+  const [displayedPrize, setDisplayedPrize] = useState(0);
 
   const defeatLine = useMemo(() => DEFEAT_LINES[Math.floor(Math.random() * DEFEAT_LINES.length)], []);
   const drawLine = useMemo(() => DRAW_LINES[Math.floor(Math.random() * DRAW_LINES.length)], []);
   const freeWinLine = useMemo(() => FREE_WIN_LINES[Math.floor(Math.random() * FREE_WIN_LINES.length)], []);
+
+  useEffect(() => {
+    if (!didIWin || isDraw || prizeAmount <= 0) return;
+
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (reducedMotion) {
+      setDisplayedPrize(prizeAmount);
+      return;
+    }
+
+    confetti({
+      particleCount: 80,
+      spread: 55,
+      origin: { y: 0.7 },
+      colors: ["#8B4513", "#D2691E", "#DEB887", "#F5DEB3", "#F0C040"],
+      startVelocity: 28,
+      gravity: 1.2,
+      scalar: 0.85,
+      disableForReducedMotion: true,
+    });
+
+    const secondBurst = setTimeout(() => {
+      confetti({
+        particleCount: 35,
+        spread: 85,
+        origin: { y: 0.65, x: 0.4 },
+        colors: ["#D2691E", "#DEB887", "#F5DEB3"],
+        startVelocity: 18,
+        gravity: 1.5,
+        scalar: 0.7,
+        disableForReducedMotion: true,
+      });
+    }, 200);
+
+    const controls = animate(0, prizeAmount, {
+      duration: 0.9,
+      ease: [0.16, 1, 0.3, 1],
+      onUpdate: (v: number) => setDisplayedPrize(v),
+    });
+
+    return () => {
+      clearTimeout(secondBurst);
+      controls.stop();
+    };
+  }, [didIWin, isDraw, prizeAmount]);
 
   const winnerInfo = isDraw
     ? {
@@ -86,18 +135,18 @@ export function GameOverModal({
       };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center p-4 bg-neo-black/60">
-      <style>{`
-        @keyframes modalSlideUp {
-          from { transform: translateY(32px); opacity: 0; }
-          to   { transform: translateY(0);   opacity: 1; }
-        }
-        .game-over-panel {
-          animation: modalSlideUp 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
-        }
-      `}</style>
-
-      <div className={`game-over-panel w-full max-w-sm border-2 border-neo-black shadow-[6px_6px_0px_0px_var(--neo-black)] font-mono overflow-hidden ${winnerInfo.bgClass}`}>
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.2, ease: "easeOut" }}
+      className="fixed inset-0 z-50 flex items-end justify-center sm:items-center p-4 bg-neo-black/60"
+    >
+      <motion.div
+        initial={{ y: 32, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1], delay: 0.06 }}
+        className={`w-full max-w-sm border-2 border-neo-black shadow-[6px_6px_0px_0px_var(--neo-black)] font-mono overflow-hidden ${winnerInfo.bgClass}`}
+      >
 
         {/* Header strip */}
         <div className={`${winnerInfo.headerBg} ${winnerInfo.headerText} px-6 py-4 flex items-center justify-between`}>
@@ -115,7 +164,7 @@ export function GameOverModal({
             <>
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-neo-black/50">Prize</p>
               <p className="text-5xl font-bold text-neo-black tabular-nums leading-none">
-                ${prizeAmount.toFixed(2)}
+                ${displayedPrize.toFixed(2)}
               </p>
               <p className="text-sm font-bold text-neo-black/60 uppercase tracking-wider">USDC</p>
             </>
@@ -174,7 +223,7 @@ export function GameOverModal({
             LOBBY
           </BrutalistButton>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }
