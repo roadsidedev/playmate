@@ -2,7 +2,7 @@
 
 import { Canvas, useThree } from "@react-three/fiber";
 import { Suspense, ReactNode, useEffect } from "react";
-import { Environment, SoftShadows } from "@react-three/drei";
+import { Environment } from "@react-three/drei";
 import * as THREE from "three";
 import { useThemeStore } from "@/stores/themeStore";
 
@@ -37,8 +37,6 @@ export function GameCanvas({ children }: { children: ReactNode }) {
       >
         <CameraController />
 
-        <SoftShadows size={25} samples={16} focus={0.5} />
-
         {/* Very low ambient — just enough to see into pure shadows */}
         <ambientLight intensity={isDark ? 0.12 : 0.18} />
 
@@ -67,10 +65,11 @@ export function GameCanvas({ children }: { children: ReactNode }) {
         {/* Cool rim/back light — separates pieces from board */}
         <pointLight position={[5, 10, -6]} intensity={0.4} color="#8899ff" />
 
-        {/* HDRI-like environment for PBR specular/metalness */}
-        <Environment preset="warehouse" />
-
-        <Suspense fallback={null}>{children}</Suspense>
+        {/* HDRI-like environment — inside Suspense so a CDN timeout never blacks the screen */}
+        <Suspense fallback={null}>
+          <Environment preset="warehouse" />
+          {children}
+        </Suspense>
       </Canvas>
     </div>
   );
