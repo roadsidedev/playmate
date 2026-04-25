@@ -19,8 +19,16 @@ import {
 import { GameEngine, getRuleConfig } from "@playmate/game-engine";
 import { useChessEngine } from "@/hooks/useChessEngine";
 
-import { CheckersBoard } from "./CheckersBoard";
-import { ChessBoard } from "./ChessBoard";
+import dynamic from "next/dynamic";
+
+const ChessGame3D = dynamic(
+  () => import("./game3d/ChessGame3D").then(m => ({ default: m.ChessGame3D })),
+  { ssr: false }
+);
+const CheckersGame3D = dynamic(
+  () => import("./game3d/CheckersGame3D").then(m => ({ default: m.CheckersGame3D })),
+  { ssr: false }
+);
 import { PokerBoard } from "./PokerBoard";
 import { ChatPanel } from "./ChatPanel";
 import { DrawOfferDialog } from "./DrawOfferDialog";
@@ -383,15 +391,29 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
           }}
         >
           {isChessGame ? (
-            <ChessBoard boardState={boardState as ChessBoardState} currentTurn={currentTurn!} playerColor={effectiveColor}
+            <ChessGame3D
+              boardState={boardState as ChessBoardState}
+              currentTurn={currentTurn!}
+              playerColor={effectiveColor}
               disabled={gameStatus !== GameStatus.PLAYING || !isMyTurn || !!pendingMove || !colorConfirmed}
-              pendingMove={pendingMove} lastMove={lastMove} moveSequence={moveSequence}
-              onMoveSelected={handleMoveSelected as (m: import("@playmate/shared-types").ChessMove | null) => void} />
+              pendingMove={pendingMove}
+              lastMove={lastMove}
+              moveSequence={moveSequence}
+              onMoveSelected={handleMoveSelected as (m: ChessMove | null) => void}
+            />
           ) : (
-            <CheckersBoard boardState={boardState as BoardState} ruleType={game?.rule_type!} currentTurn={currentTurn!} playerColor={effectiveColor}
+            <CheckersGame3D
+              boardState={boardState as BoardState}
+              ruleType={game?.rule_type!}
+              currentTurn={currentTurn!}
+              playerColor={effectiveColor}
               disabled={gameStatus !== GameStatus.PLAYING || !isMyTurn || !!pendingMove || !colorConfirmed}
-              pendingMove={pendingMove} lastMove={lastMove} activeCapturePosition={activeCapturePosition}
-              moveSequence={moveSequence} onMoveSelected={handleMoveSelected} />
+              pendingMove={pendingMove}
+              lastMove={lastMove}
+              activeCapturePosition={activeCapturePosition}
+              moveSequence={moveSequence}
+              onMoveSelected={handleMoveSelected}
+            />
           )}
         </div>
 
