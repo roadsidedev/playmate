@@ -23,12 +23,12 @@ function CameraController() {
   useEffect(() => {
     const cam = camera as THREE.PerspectiveCamera;
     const isMobile = size.width < 600;
-    // Flat top-down view. Tiny Z offset avoids gimbal lock from lookAt.
-    // Visible half at these values: desktop 12*tan(22.5°)≈4.97, mobile 10*tan(27.5°)≈5.21
-    // Board footprint is ~9 units → both fit with comfortable padding.
+    // Flat top-down. Board frame = N+0.8 = 8.8 units wide.
+    // FOV sized so visible_half = 4.53 (board half 4.4 + 3% margin):
+    //   desktop: 2*atan(4.53/12) ≈ 41°   mobile: 2*atan(4.53/10) ≈ 49°
     cam.up.set(0, 0, -1);
     cam.position.set(0, isMobile ? 10 : 12, 0);
-    cam.fov = isMobile ? 55 : 45;
+    cam.fov = isMobile ? 49 : 41;
     cam.lookAt(0, 0, 0);
     cam.updateProjectionMatrix();
   }, [camera, size.width]);
@@ -50,7 +50,7 @@ export function GameCanvas({ children }: { children: ReactNode }) {
     <div ref={containerRef} style={{ width: "100%", aspectRatio: "1 / 1", borderRadius: "12px", overflow: "hidden" }}>
       <Canvas
         shadows
-        camera={{ position: [0, 12, 0], fov: 45, near: 0.1, far: 100 }}
+        camera={{ position: [0, 12, 0], fov: 41, near: 0.1, far: 100 }}
         dpr={[1, 2]}
         gl={{ antialias: true, alpha: false }}
         style={{ background: bgColor }}
