@@ -304,7 +304,7 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
   const { isMyTurn, didIWin, prizeAmount, turnIndicatorText, effectiveColor, colorConfirmed } = gameData;
 
   return (
-    <div className="min-h-screen bg-[#0f0d0b] pb-24 font-sans">
+    <div className="min-h-screen bg-surface-base pb-24 font-sans">
       <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-4 px-3 py-5 md:gap-6 md:justify-center md:min-h-[calc(100vh-10rem)]">
         {error && (
           <div className="w-full max-w-2xl bg-danger p-5 rounded-2xl shadow-lg border-none animate-in fade-in slide-in-from-top-4">
@@ -381,15 +381,8 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
           )}
         </div>
 
-        {/* Board — 3D bird's-eye camera: perspective for depth, rotateX for high-angle tilt */}
-        <div
-          className="relative w-full max-w-[min(92vw,520px)] md:max-w-2xl"
-          style={{
-            perspective: "900px",
-            transform: "rotateX(80deg)",
-            transformStyle: "preserve-3d",
-          }}
-        >
+        {/* Board */}
+        <div className="relative w-full max-w-[min(92vw,520px)] md:max-w-2xl">
           {isChessGame ? (
             <ChessGame3D
               boardState={boardState as ChessBoardState}

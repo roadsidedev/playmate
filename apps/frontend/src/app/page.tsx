@@ -47,11 +47,6 @@ const AccountPage = dynamic(() => import("@/components/AccountPage").then(mod =>
   ssr: false
 });
 
-const ChessLobby = dynamic(() => import("@/components/ChessLobby").then(mod => ({ default: mod.ChessLobby })), {
-  loading: () => <ModuleLoader />,
-  ssr: false
-});
-
 import { disconnectSocket } from "@/lib/socket";
 import { useExistingSocket } from "@/lib/useSocket";
 import { usePrivyAuth } from "@/lib/usePrivyAuth";
@@ -100,10 +95,6 @@ export default function Home() {
   const [hasActiveCompetitiveGame, setHasActiveCompetitiveGame] = useState(false);
   const [showNavigationWarning, setShowNavigationWarning] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState<View | null>(null);
-
-  // Game type tabs for Play and Practice sections
-  const [playGameTab, setPlayGameTab] = useState<"checkers" | "chess">("checkers");
-  const [practiceGameTab, setPracticeGameTab] = useState<"checkers" | "chess">("checkers");
 
   useEffect(() => {
     if (!socket) return;
@@ -307,9 +298,6 @@ export default function Home() {
           )}
         </AnimatePresence>
       </main>
-
-      {/* Product Tour */}
-      {/* <ProductTour currentView={currentView} /> */}
 
       {/* Floating Navigation (mobile bottom, desktop top) */}
       <FloatingNavBar

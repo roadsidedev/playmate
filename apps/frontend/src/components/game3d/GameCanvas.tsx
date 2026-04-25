@@ -1,10 +1,21 @@
 "use client";
 
 import { Canvas, useThree } from "@react-three/fiber";
-import { Suspense, ReactNode, useEffect } from "react";
+import { Suspense, ReactNode, useEffect, useRef, useState } from "react";
 import { Environment } from "@react-three/drei";
 import * as THREE from "three";
 import { useThemeStore } from "@/stores/themeStore";
+
+function getThemeBackgroundColor(): string {
+  if (typeof document === "undefined") return "#0f0d0b";
+  const style = getComputedStyle(document.documentElement);
+  // --surface-base tracks the theme: light = warm off-white, dark = near-black
+  const val = style.getPropertyValue("--surface-base").trim();
+  if (val) return val;
+  // Fallback: check data-theme attribute
+  const isDark = document.documentElement.dataset.theme === "dark";
+  return isDark ? "oklch(0.14 0.012 55)" : "oklch(0.98 0.005 55)";
+}
 
 function CameraController() {
   const { camera, size } = useThree();
@@ -12,8 +23,9 @@ function CameraController() {
   useEffect(() => {
     const cam = camera as THREE.PerspectiveCamera;
     const isMobile = size.width < 600;
-    cam.position.set(0, isMobile ? 7.5 : 8.5, isMobile ? 10 : 11);
-    cam.fov = isMobile ? 60 : 55;
+    // 35° angle from board surface: arctan(Y/Z) ≈ 35°
+    cam.position.set(0, isMobile ? 4.5 : 6.65, isMobile ? 6.5 : 9.5);
+    cam.fov = isMobile ? 60 : 50;
     cam.lookAt(0, 0, 0);
     cam.updateProjectionMatrix();
   }, [camera, size.width]);
@@ -23,14 +35,19 @@ function CameraController() {
 
 export function GameCanvas({ children }: { children: ReactNode }) {
   const theme = useThemeStore(s => s.theme);
-  const isDark = theme === "dark";
-  const bgColor = isDark ? "#0d1520" : "#d8e4f0";
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [bgColor, setBgColor] = useState("#0f0d0b");
+
+  // React to theme changes by reading the live CSS variable
+  useEffect(() => {
+    setBgColor(getThemeBackgroundColor());
+  }, [theme]);
 
   return (
-    <div style={{ width: "100%", aspectRatio: "1 / 1", borderRadius: "12px", overflow: "hidden" }}>
+    <div ref={containerRef} style={{ width: "100%", aspectRatio: "1 / 1", borderRadius: "12px", overflow: "hidden" }}>
       <Canvas
         shadows
-        camera={{ position: [0, 8.5, 11], fov: 55, near: 0.1, far: 100 }}
+        camera={{ position: [0, 6.65, 9.5], fov: 50, near: 0.1, far: 100 }}
         dpr={[1, 2]}
         gl={{ antialias: true, alpha: false }}
         style={{ background: bgColor }}
@@ -38,7 +55,7 @@ export function GameCanvas({ children }: { children: ReactNode }) {
         <CameraController />
 
         {/* Very low ambient — just enough to see into pure shadows */}
-        <ambientLight intensity={isDark ? 0.12 : 0.18} />
+        <ambientLight intensity={theme === "dark" ? 0.12 : 0.18} />
 
         {/* Hemisphere fill: warm ground, cool sky — replaces flat ambient fill */}
         <hemisphereLight
@@ -48,7 +65,7 @@ export function GameCanvas({ children }: { children: ReactNode }) {
         {/* Main key light — angled from top-left, casts shadows */}
         <directionalLight
           position={[6, 14, 8]}
-          intensity={isDark ? 2.2 : 2.8}
+          intensity={theme === "dark" ? 2.2 : 2.8}
           castShadow
           shadow-mapSize-width={2048}
           shadow-mapSize-height={2048}
