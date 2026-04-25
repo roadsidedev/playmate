@@ -11,6 +11,7 @@ import {
 } from "@playmate/shared-types";
 import { useHapticFeedback, useSoundEffects } from "@/lib/useSoundEffects";
 import { useChessEngine } from "@/hooks/useChessEngine";
+import { Text } from "@react-three/drei";
 import { GameCanvas } from "./GameCanvas";
 import { Board3D } from "./Board3D";
 import { ChessPiece3D } from "./pieces/ChessPieces3D";
@@ -25,6 +26,46 @@ interface ChessGame3DProps {
   disabled?: boolean;
   isCheck?: boolean;
   moveSequence?: number;
+}
+
+// Rendered outside the board-rotation group so text is always camera-facing and
+// readable for both players. Positions flip based on playerColor to match the
+// rotated board (e.g. 'a' appears on RED's right, matching standard chess from
+// Black's perspective).
+function ChessNotation({ playerColor }: { playerColor: PlayerColor }) {
+  const N = 8;
+  const files = ["a", "b", "c", "d", "e", "f", "g", "h"];
+  const flip = playerColor === PlayerColor.RED ? -1 : 1;
+  const half = (N - 1) / 2; // 3.5
+  const gap = N / 2 + 0.2;  // 4.2 — centre of the frame border gap
+  const y = 0.15;
+  const rot: [number, number, number] = [-Math.PI / 2, 0, 0];
+  const col = "#8899aa";
+  const fs = 0.22;
+
+  return (
+    <>
+      {files.map((file, c) => {
+        const x = flip * (c - half);
+        return (
+          <group key={`f${c}`}>
+            <Text position={[x, y,  gap]} rotation={rot} fontSize={fs} color={col} anchorX="center" anchorY="middle">{file}</Text>
+            <Text position={[x, y, -gap]} rotation={rot} fontSize={fs} color={col} anchorX="center" anchorY="middle">{file}</Text>
+          </group>
+        );
+      })}
+      {Array.from({ length: N }, (_, r) => {
+        const z = flip * (half - r);
+        const rank = String(N - r);
+        return (
+          <group key={`r${r}`}>
+            <Text position={[-gap, y, z]} rotation={rot} fontSize={fs} color={col} anchorX="center" anchorY="middle">{rank}</Text>
+            <Text position={[ gap, y, z]} rotation={rot} fontSize={fs} color={col} anchorX="center" anchorY="middle">{rank}</Text>
+          </group>
+        );
+      })}
+    </>
+  );
 }
 
 function PromotionDialog({
@@ -227,6 +268,7 @@ export const ChessGame3D = memo(function ChessGame3D({
   return (
     <div className="relative w-full" style={{ aspectRatio: "1 / 1" }}>
       <GameCanvas>
+        <ChessNotation playerColor={playerColor} />
         <group rotation={[0, boardRotationY, 0]}>
           <Board3D
             boardSize={8}
