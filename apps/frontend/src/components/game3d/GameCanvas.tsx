@@ -2,6 +2,7 @@
 
 import { Canvas, useThree } from "@react-three/fiber";
 import { Suspense, ReactNode, useEffect } from "react";
+import { Environment, SoftShadows } from "@react-three/drei";
 import * as THREE from "three";
 import { useThemeStore } from "@/stores/themeStore";
 
@@ -11,8 +12,8 @@ function CameraController() {
   useEffect(() => {
     const cam = camera as THREE.PerspectiveCamera;
     const isMobile = size.width < 600;
-    cam.position.set(0, isMobile ? 10 : 12, isMobile ? 8 : 9);
-    cam.fov = isMobile ? 55 : 48;
+    cam.position.set(0, isMobile ? 7.5 : 8.5, isMobile ? 10 : 11);
+    cam.fov = isMobile ? 60 : 55;
     cam.lookAt(0, 0, 0);
     cam.updateProjectionMatrix();
   }, [camera, size.width]);
@@ -22,23 +23,34 @@ function CameraController() {
 
 export function GameCanvas({ children }: { children: ReactNode }) {
   const theme = useThemeStore(s => s.theme);
-  // Subtle tinted background that matches the page theme
-  const bgColor = theme === "dark" ? "#0d1520" : "#d8e4f0";
+  const isDark = theme === "dark";
+  const bgColor = isDark ? "#0d1520" : "#d8e4f0";
 
   return (
     <div style={{ width: "100%", aspectRatio: "1 / 1", borderRadius: "12px", overflow: "hidden" }}>
       <Canvas
         shadows
-        camera={{ position: [0, 12, 9], fov: 48, near: 0.1, far: 100 }}
+        camera={{ position: [0, 8.5, 11], fov: 55, near: 0.1, far: 100 }}
         dpr={[1, 2]}
         gl={{ antialias: true, alpha: false }}
         style={{ background: bgColor }}
       >
         <CameraController />
-        <ambientLight intensity={theme === "dark" ? 0.4 : 0.6} />
+
+        <SoftShadows size={25} samples={16} focus={0.5} />
+
+        {/* Very low ambient — just enough to see into pure shadows */}
+        <ambientLight intensity={isDark ? 0.12 : 0.18} />
+
+        {/* Hemisphere fill: warm ground, cool sky — replaces flat ambient fill */}
+        <hemisphereLight
+          args={["#b0c8e8", "#332211", 0.35]}
+        />
+
+        {/* Main key light — angled from top-left, casts shadows */}
         <directionalLight
-          position={[5, 12, 6]}
-          intensity={theme === "dark" ? 1.3 : 1.6}
+          position={[6, 14, 8]}
+          intensity={isDark ? 2.2 : 2.8}
           castShadow
           shadow-mapSize-width={2048}
           shadow-mapSize-height={2048}
@@ -46,10 +58,18 @@ export function GameCanvas({ children }: { children: ReactNode }) {
           shadow-camera-right={12}
           shadow-camera-top={12}
           shadow-camera-bottom={-12}
-          shadow-bias={-0.001}
+          shadow-bias={-0.0005}
         />
-        <pointLight position={[-4, 3, 6]} intensity={0.5} color="#ffaa44" />
-        <pointLight position={[4, 8, -5]} intensity={0.3} color="#4466ff" />
+
+        {/* Warm front-fill — softens shadow side of pieces */}
+        <pointLight position={[-5, 6, 7]} intensity={0.8} color="#ffcc88" />
+
+        {/* Cool rim/back light — separates pieces from board */}
+        <pointLight position={[5, 10, -6]} intensity={0.4} color="#8899ff" />
+
+        {/* HDRI-like environment for PBR specular/metalness */}
+        <Environment preset="warehouse" />
+
         <Suspense fallback={null}>{children}</Suspense>
       </Canvas>
     </div>

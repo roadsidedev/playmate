@@ -15,19 +15,18 @@ interface Board3DProps {
   onSquareClick: (pos: Position) => void;
 }
 
-// Theme-based board palette
 const PALETTES = {
   light: {
-    tileLight: "#dce5f0",   // cool blue-white (matches --board-light-start)
-    tileDark: "#3d5573",    // medium slate blue
+    tileLight: "#dce5f0",
+    tileDark: "#3d5573",
     frame: "#1e2d40",
     frameTrim: "#2a3f58",
     lastMoveDark: "#5c4010",
     lastMoveLight: "#b8860b",
   },
   dark: {
-    tileLight: "#4a5e75",   // muted slate (matches --board-light-start dark variant)
-    tileDark: "#182436",    // very dark navy
+    tileLight: "#4a5e75",
+    tileDark: "#182436",
     frame: "#080f1a",
     frameTrim: "#152030",
     lastMoveDark: "#3d2a08",
@@ -35,7 +34,6 @@ const PALETTES = {
   },
 } as const;
 
-// Converts game-engine (row, col) to 3D world coords (Y=0 is board surface)
 function tileWorld(row: number, col: number, N: number): [number, number, number] {
   return [col - (N - 1) / 2, 0, (N - 1) / 2 - row];
 }
@@ -82,16 +80,37 @@ export const Board3D = memo(function Board3D({
 
   return (
     <>
-      {/* Board frame base */}
-      <mesh position={[0, -0.14, 0]} receiveShadow>
-        <boxGeometry args={[frameW, 0.18, frameD]} />
-        <meshStandardMaterial color={pal.frame} metalness={0.45} roughness={0.6} />
+      {/* Board frame — thicker for more physical presence */}
+      <mesh position={[0, -0.19, 0]} receiveShadow>
+        <boxGeometry args={[frameW, 0.28, frameD]} />
+        <meshStandardMaterial
+          color={pal.frame}
+          metalness={0.65}
+          roughness={0.45}
+          envMapIntensity={0.8}
+        />
       </mesh>
 
-      {/* Frame metallic trim */}
-      <mesh position={[0, -0.05, 0]}>
+      {/* Chamfer ledge — beveled edge accent */}
+      <mesh position={[0, -0.04, 0]}>
+        <boxGeometry args={[frameW - 0.12, 0.04, frameD - 0.12]} />
+        <meshStandardMaterial
+          color={pal.frameTrim}
+          metalness={0.85}
+          roughness={0.2}
+          envMapIntensity={1.2}
+        />
+      </mesh>
+
+      {/* Frame metallic trim strip */}
+      <mesh position={[0, -0.03, 0]}>
         <boxGeometry args={[frameW - 0.02, 0.025, frameD - 0.02]} />
-        <meshStandardMaterial color={pal.frameTrim} metalness={0.75} roughness={0.25} />
+        <meshStandardMaterial
+          color={pal.frameTrim}
+          metalness={0.85}
+          roughness={0.2}
+          envMapIntensity={1.2}
+        />
       </mesh>
 
       {/* Tiles */}
@@ -135,10 +154,10 @@ export const Board3D = memo(function Board3D({
               color={color}
               emissive={emissive}
               emissiveIntensity={emissiveIntensity}
-              metalness={0.1}
-              roughness={0.7}
+              metalness={0.18}
+              roughness={0.55}
+              envMapIntensity={0.6}
             />
-            {/* Valid move dot indicator */}
             {state === "valid" && (
               <mesh position={[0, 0.075, 0]}>
                 <cylinderGeometry args={[0.13, 0.13, 0.025, 24]} />
