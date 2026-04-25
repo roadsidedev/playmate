@@ -2,6 +2,7 @@
 
 import { memo, useMemo } from "react";
 import { Move, Position } from "@playmate/shared-types";
+import { useThemeStore } from "@/stores/themeStore";
 
 type SquareState = "selected" | "valid" | "pending" | "lastFrom" | "lastTo" | null;
 
@@ -13,6 +14,26 @@ interface Board3DProps {
   pendingMove: Move | null;
   onSquareClick: (pos: Position) => void;
 }
+
+// Theme-based board palette
+const PALETTES = {
+  light: {
+    tileLight: "#dce5f0",   // cool blue-white (matches --board-light-start)
+    tileDark: "#3d5573",    // medium slate blue
+    frame: "#1e2d40",
+    frameTrim: "#2a3f58",
+    lastMoveDark: "#5c4010",
+    lastMoveLight: "#b8860b",
+  },
+  dark: {
+    tileLight: "#4a5e75",   // muted slate (matches --board-light-start dark variant)
+    tileDark: "#182436",    // very dark navy
+    frame: "#080f1a",
+    frameTrim: "#152030",
+    lastMoveDark: "#3d2a08",
+    lastMoveLight: "#8a6208",
+  },
+} as const;
 
 // Converts game-engine (row, col) to 3D world coords (Y=0 is board surface)
 function tileWorld(row: number, col: number, N: number): [number, number, number] {
@@ -30,6 +51,9 @@ export const Board3D = memo(function Board3D({
   const N = boardSize;
   const frameW = N + 0.8;
   const frameD = N + 0.8;
+
+  const theme = useThemeStore(s => s.theme);
+  const pal = PALETTES[theme] ?? PALETTES.dark;
 
   const squareStates = useMemo(() => {
     const map = new Map<string, SquareState>();
@@ -61,13 +85,13 @@ export const Board3D = memo(function Board3D({
       {/* Board frame base */}
       <mesh position={[0, -0.14, 0]} receiveShadow>
         <boxGeometry args={[frameW, 0.18, frameD]} />
-        <meshStandardMaterial color="#0a1628" metalness={0.45} roughness={0.6} />
+        <meshStandardMaterial color={pal.frame} metalness={0.45} roughness={0.6} />
       </mesh>
 
       {/* Frame metallic trim */}
       <mesh position={[0, -0.05, 0]}>
         <boxGeometry args={[frameW - 0.02, 0.025, frameD - 0.02]} />
-        <meshStandardMaterial color="#1a3050" metalness={0.75} roughness={0.25} />
+        <meshStandardMaterial color={pal.frameTrim} metalness={0.75} roughness={0.25} />
       </mesh>
 
       {/* Tiles */}
@@ -89,9 +113,14 @@ export const Board3D = memo(function Board3D({
             color = "#60a5fa"; emissive = "#60a5fa"; emissiveIntensity = 0.35; break;
           case "lastFrom":
           case "lastTo":
-            color = isDark ? "#6b4a10" : "#c89430"; emissive = "#f59e0b"; emissiveIntensity = 0.25; break;
+            color = isDark ? pal.lastMoveDark : pal.lastMoveLight;
+            emissive = "#f59e0b";
+            emissiveIntensity = 0.25;
+            break;
           default:
-            color = isDark ? "#1e3048" : "#c8a97a"; emissive = "#000000"; emissiveIntensity = 0;
+            color = isDark ? pal.tileDark : pal.tileLight;
+            emissive = "#000000";
+            emissiveIntensity = 0;
         }
 
         return (
