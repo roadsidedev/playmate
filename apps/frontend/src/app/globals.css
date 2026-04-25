@@ -158,6 +158,23 @@
   --brown-primary: oklch(0.43 0.10 52);
   --brown-hover: oklch(0.49 0.09 52);
   --brown-shadow: oklch(0.38 0.09 52);
+
+  /* Type Scale — fixed rem values for product UI */
+  --text-micro: 0.625rem;      /* 10px: absolute floor, inline badges */
+  --text-caption: 0.75rem;     /* 12px: captions, timestamps, metadata */
+  --text-small: 0.875rem;      /* 14px: secondary UI, helper text */
+  --text-body: 0.9375rem;      /* 15px: primary body copy */
+  --text-lead: 1rem;           /* 16px: emphasised body, lead paragraphs */
+  --text-subhead: 1.0625rem;   /* 17px: subsection headings */
+  --text-heading: 1.25rem;     /* 20px: section headings, h2 */
+  --text-display: 1.75rem;     /* 28px: page headings, h1 */
+
+  /* Tracking scale */
+  --tracking-tight: -0.03em;
+  --tracking-normal: 0em;
+  --tracking-wide: 0.04em;
+  --tracking-label: 0.08em;    /* All-caps short labels */
+  --tracking-badge: 0.12em;    /* All-caps header strips */
 }
 
 [data-theme="dark"] {
@@ -268,6 +285,7 @@ body {
   color: var(--text-primary);
   transition: background-color 0.3s ease, color 0.3s ease;
   font-feature-settings: "ss01", "ss02", "kern";
+  font-optical-sizing: auto;
   text-rendering: optimizeLegibility;
 }
 
@@ -306,15 +324,16 @@ a:hover {
     letter-spacing: -0.03em;
     line-height: 1.15;
     font-feature-settings: "ss01", "kern";
+    text-wrap: balance;
   }
 
   h1 {
-    font-size: clamp(1.75rem, 4vw, 2.25rem);
+    font-size: 1.75rem;
     letter-spacing: -0.04em;
   }
 
   h2 {
-    font-size: clamp(1.125rem, 2.5vw, 1.375rem);
+    font-size: 1.25rem;
     letter-spacing: -0.03em;
   }
 
@@ -404,6 +423,28 @@ a:hover {
   .stagger-3 { animation-delay: 0.15s; }
   .stagger-4 { animation-delay: 0.2s; }
   .stagger-5 { animation-delay: 0.25s; }
+
+  /* Semantic typography utilities */
+  .text-label {
+    font-size: var(--text-caption);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-label);
+    color: var(--text-secondary);
+  }
+
+  .text-badge {
+    font-family: var(--font-space-mono), monospace;
+    font-size: var(--text-caption);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-badge);
+  }
+
+  .nums {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
+  }
 
   .continuous-surface {
     background: transparent;
@@ -1446,4 +1487,27 @@ select option {
 .game-btn-dark:active {
   transform: translateY(0);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20%       { transform: translateX(-5px); }
+  40%       { transform: translateX(5px); }
+  60%       { transform: translateX(-4px); }
+  80%       { transform: translateX(3px); }
+}
+
+.animate-shake {
+  animation: shake 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

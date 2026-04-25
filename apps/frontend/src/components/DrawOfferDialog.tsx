@@ -31,13 +31,13 @@ export function DrawOfferDialog({
   if (iOffered) {
     return (
       <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center p-4 bg-neo-black/60">
-        <div className="w-full max-w-sm border-2 border-neo-black bg-neo-white shadow-[6px_6px_0px_0px_var(--neo-black)] font-mono overflow-hidden">
-          <div className="bg-neo-black text-neo-white px-6 py-3 flex items-center gap-3">
+        <div className="w-full max-w-sm border-2 border-neo-black bg-neo-white shadow-[6px_6px_0px_0px_var(--neo-black)] overflow-hidden">
+          <div className="bg-neo-black text-neo-white px-6 py-3 flex items-center gap-3 font-mono">
             <Loader2 className="h-4 w-4 animate-spin flex-shrink-0" />
             <span className="text-xs font-bold uppercase tracking-[0.2em]">Draw Offered</span>
           </div>
           <div className="px-6 py-5 space-y-4">
-            <p className="font-sans text-sm text-neo-black/70">
+            <p className="text-sm text-neo-black/70">
               Waiting for your opponent to accept the draw offer...
             </p>
             <BrutalistButton className="w-full h-12 text-sm" onClick={onDecline}>
@@ -51,14 +51,14 @@ export function DrawOfferDialog({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center p-4 bg-neo-black/60">
-      <div className="w-full max-w-sm border-2 border-neo-black bg-neo-white shadow-[6px_6px_0px_0px_var(--neo-black)] font-mono overflow-hidden">
-        <div className="bg-neo-black text-neo-white px-6 py-3 flex items-center gap-3">
+      <div className="w-full max-w-sm border-2 border-neo-black bg-neo-white shadow-[6px_6px_0px_0px_var(--neo-black)] overflow-hidden">
+        <div className="bg-neo-black text-neo-white px-6 py-3 flex items-center gap-3 font-mono">
           <Equal className="h-4 w-4 flex-shrink-0" />
           <span className="text-xs font-bold uppercase tracking-[0.2em]">Draw Offered</span>
         </div>
         <div className="px-6 py-5 space-y-1 border-b-2 border-neo-black">
           <p className="text-base font-bold text-neo-black uppercase">Opponent Offers a Draw</p>
-          <p className="font-sans text-xs text-neo-black/60">
+          <p className="text-xs text-neo-black/60">
             Both players receive their stake back minus a small fee (0.25% each). Accept or decline.
           </p>
         </div>
