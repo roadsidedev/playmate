@@ -23,9 +23,12 @@ function CameraController() {
   useEffect(() => {
     const cam = camera as THREE.PerspectiveCamera;
     const isMobile = size.width < 600;
-    // ~48° elevation: arctan(Y/Z) = arctan(9/8) ≈ 48° — matches reference board angle
-    cam.position.set(0, isMobile ? 5.5 : 9, isMobile ? 5 : 8);
-    cam.fov = isMobile ? 52 : 45;
+    // Flat top-down view. Tiny Z offset avoids gimbal lock from lookAt.
+    // Visible half at these values: desktop 12*tan(22.5°)≈4.97, mobile 10*tan(27.5°)≈5.21
+    // Board footprint is ~9 units → both fit with comfortable padding.
+    cam.up.set(0, 0, -1);
+    cam.position.set(0, isMobile ? 10 : 12, 0);
+    cam.fov = isMobile ? 55 : 45;
     cam.lookAt(0, 0, 0);
     cam.updateProjectionMatrix();
   }, [camera, size.width]);
@@ -47,15 +50,15 @@ export function GameCanvas({ children }: { children: ReactNode }) {
     <div ref={containerRef} style={{ width: "100%", aspectRatio: "1 / 1", borderRadius: "12px", overflow: "hidden" }}>
       <Canvas
         shadows
-        camera={{ position: [0, 9, 8], fov: 45, near: 0.1, far: 100 }}
+        camera={{ position: [0, 12, 0], fov: 45, near: 0.1, far: 100 }}
         dpr={[1, 2]}
         gl={{ antialias: true, alpha: false }}
         style={{ background: bgColor }}
       >
         <CameraController />
 
-        {/* Very low ambient — just enough to see into pure shadows */}
-        <ambientLight intensity={theme === "dark" ? 0.12 : 0.18} />
+        {/* Raised ambient for top-down view — fills tops of pieces evenly */}
+        <ambientLight intensity={theme === "dark" ? 0.35 : 0.45} />
 
         {/* Hemisphere fill: warm ground, cool sky — replaces flat ambient fill */}
         <hemisphereLight
