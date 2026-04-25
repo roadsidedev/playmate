@@ -73,8 +73,8 @@ const HOVER_LIFT = 0.28;
 
 function pieceColors(color: PlayerColor) {
   return color === PlayerColor.RED
-    ? { base: "#dc2626", emissiveSelected: "#ff6060", emissiveCheck: "#ff2200" }
-    : { base: "#2563eb", emissiveSelected: "#6699ff", emissiveCheck: "#ff2200" };
+    ? { base: "#8b1010", emissiveSelected: "#ff4040", emissiveCheck: "#ff2200" }
+    : { base: "#1a3a9a", emissiveSelected: "#4477ff", emissiveCheck: "#ff2200" };
 }
 
 // ── Extra geometry per piece type ──────────────────────────────────────────────
@@ -83,13 +83,13 @@ function PawnExtras({ base, emissive, emissiveIntensity }: { base: string; emiss
   return (
     <mesh position={[0, 0.57, 0]} castShadow>
       <sphereGeometry args={[0.11, 16, 16]} />
-      <meshStandardMaterial color={base} emissive={emissive} emissiveIntensity={emissiveIntensity} metalness={0.45} roughness={0.3} envMapIntensity={0.8} />
+      <meshStandardMaterial color={base} emissive={emissive} emissiveIntensity={emissiveIntensity} metalness={0.65} roughness={0.25} envMapIntensity={1.1} />
     </mesh>
   );
 }
 
 function RookExtras({ base, emissive, emissiveIntensity }: { base: string; emissive: string; emissiveIntensity: number }) {
-  const mat = <meshStandardMaterial color={base} emissive={emissive} emissiveIntensity={emissiveIntensity} metalness={0.45} roughness={0.3} envMapIntensity={0.8} />;
+  const mat = <meshStandardMaterial color={base} emissive={emissive} emissiveIntensity={emissiveIntensity} metalness={0.65} roughness={0.25} envMapIntensity={1.1} />;
   const positions: [number, number, number][] = [
     [ 0.15, 0.69, 0.15],
     [-0.15, 0.69, 0.15],
@@ -109,7 +109,7 @@ function RookExtras({ base, emissive, emissiveIntensity }: { base: string; emiss
 }
 
 function KnightExtras({ base, emissive, emissiveIntensity }: { base: string; emissive: string; emissiveIntensity: number }) {
-  const mat = <meshStandardMaterial color={base} emissive={emissive} emissiveIntensity={emissiveIntensity} metalness={0.45} roughness={0.3} envMapIntensity={0.8} />;
+  const mat = <meshStandardMaterial color={base} emissive={emissive} emissiveIntensity={emissiveIntensity} metalness={0.65} roughness={0.25} envMapIntensity={1.1} />;
   return (
     <>
       {/* Forward-leaning head — elongated sphere tilted to create horse-head silhouette */}
@@ -136,7 +136,7 @@ function KnightExtras({ base, emissive, emissiveIntensity }: { base: string; emi
 }
 
 function BishopExtras({ base, emissive, emissiveIntensity }: { base: string; emissive: string; emissiveIntensity: number }) {
-  const mat = <meshStandardMaterial color={base} emissive={emissive} emissiveIntensity={emissiveIntensity} metalness={0.45} roughness={0.3} envMapIntensity={0.8} />;
+  const mat = <meshStandardMaterial color={base} emissive={emissive} emissiveIntensity={emissiveIntensity} metalness={0.65} roughness={0.25} envMapIntensity={1.1} />;
   return (
     <>
       {/* Orb finial */}
@@ -157,13 +157,13 @@ function QueenExtras({ base, emissive, emissiveIntensity }: { base: string; emis
   return (
     <mesh position={[0, 0.87, 0]} castShadow>
       <sphereGeometry args={[0.065, 14, 14]} />
-      <meshStandardMaterial color={base} emissive={emissive} emissiveIntensity={emissiveIntensity} metalness={0.45} roughness={0.3} envMapIntensity={0.8} />
+      <meshStandardMaterial color={base} emissive={emissive} emissiveIntensity={emissiveIntensity} metalness={0.65} roughness={0.25} envMapIntensity={1.1} />
     </mesh>
   );
 }
 
 function KingExtras({ base, emissive, emissiveIntensity }: { base: string; emissive: string; emissiveIntensity: number }) {
-  const mat = <meshStandardMaterial color={base} emissive={emissive} emissiveIntensity={emissiveIntensity} metalness={0.5} roughness={0.25} envMapIntensity={0.9} />;
+  const mat = <meshStandardMaterial color={base} emissive={emissive} emissiveIntensity={emissiveIntensity} metalness={0.70} roughness={0.22} envMapIntensity={1.2} />;
   return (
     <>
       <mesh position={[0, 0.89, 0]} castShadow>
@@ -230,11 +230,11 @@ export const ChessPiece3D = memo(function ChessPiece3D({
   const emissive = isInCheck ? emissiveCheck : (isSelected || isPending) ? emissiveSelected : "#000000";
   const emissiveIntensity = isInCheck ? 0.65 : (isSelected || isPending || isHovered) ? 0.35 : 0;
 
-  // PBR values differ slightly per player for visual distinction
+  // Deeper metalness/roughness → solid cast-metal look
   const isRed = color === PlayerColor.RED;
-  const metalness = isRed ? 0.45 : 0.55;
-  const roughness = isRed ? 0.30 : 0.25;
-  const envMapIntensity = isRed ? 0.8 : 0.9;
+  const metalness = isRed ? 0.60 : 0.75;
+  const roughness = isRed ? 0.30 : 0.20;
+  const envMapIntensity = isRed ? 1.0 : 1.3;
 
   const profile = PROFILES[type];
 
