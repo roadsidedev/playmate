@@ -23,9 +23,9 @@ function CameraController() {
   useEffect(() => {
     const cam = camera as THREE.PerspectiveCamera;
     const isMobile = size.width < 600;
-    // 35° angle from board surface: arctan(Y/Z) ≈ 35°
-    cam.position.set(0, isMobile ? 4.5 : 6.65, isMobile ? 6.5 : 9.5);
-    cam.fov = isMobile ? 60 : 50;
+    // ~48° elevation: arctan(Y/Z) = arctan(9/8) ≈ 48° — matches reference board angle
+    cam.position.set(0, isMobile ? 5.5 : 9, isMobile ? 5 : 8);
+    cam.fov = isMobile ? 52 : 45;
     cam.lookAt(0, 0, 0);
     cam.updateProjectionMatrix();
   }, [camera, size.width]);
@@ -47,7 +47,7 @@ export function GameCanvas({ children }: { children: ReactNode }) {
     <div ref={containerRef} style={{ width: "100%", aspectRatio: "1 / 1", borderRadius: "12px", overflow: "hidden" }}>
       <Canvas
         shadows
-        camera={{ position: [0, 6.65, 9.5], fov: 50, near: 0.1, far: 100 }}
+        camera={{ position: [0, 9, 8], fov: 45, near: 0.1, far: 100 }}
         dpr={[1, 2]}
         gl={{ antialias: true, alpha: false }}
         style={{ background: bgColor }}
