@@ -34,7 +34,7 @@ const stateVariants = {
     exit: { opacity: 0, y: -6 },
 };
 
-const stateTransition = { duration: 0.2, ease: [0.22, 1, 0.36, 1] as number[] };
+const stateTransition = { duration: 0.2, ease: [0.22, 1, 0.36, 1] as const };
 
 export function SettlementButton({ backendGameId, contractGameId, winner, isWinner, onSuccess }: SettlementButtonProps) {
     const [hasSettled, setHasSettled] = useState(false);
