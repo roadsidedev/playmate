@@ -78,6 +78,14 @@ const config: Config = {
         sans: ["var(--font-space-grotesk)", "-apple-system", "BlinkMacSystemFont", "sans-serif"],
         mono: ["var(--font-space-mono)", "monospace"],
       },
+      fontSize: {
+        micro:   ["0.625rem",   { lineHeight: "1.4" }],   // 10px — inline badges
+        caption: ["0.75rem",    { lineHeight: "1.5" }],   // 12px — same as text-xs
+        small:   ["0.875rem",   { lineHeight: "1.5" }],   // 14px — same as text-sm
+        body:    ["0.9375rem",  { lineHeight: "1.6" }],   // 15px — primary body
+        lead:    ["1rem",       { lineHeight: "1.6" }],   // 16px — lead paragraphs
+        subhead: ["1.0625rem",  { lineHeight: "1.4" }],   // 17px — sub-sections
+      },
       transitionTimingFunction: {
         standard: "cubic-bezier(0.4, 0, 0.2, 1)",
       },

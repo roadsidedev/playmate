@@ -145,11 +145,11 @@ export function GameOverModal({
         initial={{ y: 32, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1], delay: 0.06 }}
-        className={`w-full max-w-sm border-2 border-neo-black shadow-[6px_6px_0px_0px_var(--neo-black)] font-mono overflow-hidden ${winnerInfo.bgClass}`}
+        className={`w-full max-w-sm border-2 border-neo-black shadow-[6px_6px_0px_0px_var(--neo-black)] overflow-hidden ${winnerInfo.bgClass}`}
       >
 
         {/* Header strip */}
-        <div className={`${winnerInfo.headerBg} ${winnerInfo.headerText} px-6 py-4 flex items-center justify-between`}>
+        <div className={`${winnerInfo.headerBg} ${winnerInfo.headerText} px-6 py-4 flex items-center justify-between font-mono`}>
           <span className="text-xs font-bold uppercase tracking-[0.2em] opacity-70">
             {isFreePlay ? "Free Play" : "Competitive"}
           </span>
