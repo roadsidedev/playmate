@@ -93,7 +93,7 @@ interface ConversationMessage {
   id: string;
   type: "system" | "user" | "choices" | "loading";
   content?: string;
-  choices?: { label: string; value: string; variant?: "primary" | "secondary" | "chip" }[];
+  choices?: { label: string; value: string; variant?: "primary" | "secondary" | "chip"; color?: string }[];
   selectedValue?: string;
 }
 
@@ -167,7 +167,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
     addMessage({ id: crypto.randomUUID(), type: "user", content: text });
   }, [addMessage]);
 
-  const addChoices = useCallback((text: string, choices: { label: string; value: string; variant?: "primary" | "secondary" | "chip" }[]) => {
+  const addChoices = useCallback((text: string, choices: { label: string; value: string; variant?: "primary" | "secondary" | "chip"; color?: string }[]) => {
     addMessage({ id: crypto.randomUUID(), type: "choices", content: text, choices });
   }, [addMessage]);
 
@@ -613,9 +613,9 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
             setConvState("practice-rules-choice");
           } else {
             addChoices("Pick your difficulty:", [
-              { label: "🛡️ Easy", value: "easy" },
-              { label: "🧠 Medium", value: "medium" },
-              { label: "⚡ Hard", value: "hard" },
+              { label: "Easy", value: "easy", color: "#3B82F6" },
+              { label: "Medium", value: "medium", color: "#EAB308" },
+              { label: "Hard", value: "hard", color: "#EF4444" },
             ]);
             setConvState("practice-difficulty");
           }
@@ -904,6 +904,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
                           label={choice.label}
                           onClick={() => handleChoice(choice.value)}
                           variant={choice.variant}
+                          color={choice.color}
                           selected={msg.selectedValue === choice.value}
                           disabled={!!msg.selectedValue && msg.selectedValue !== choice.value}
                         />

@@ -87,6 +87,7 @@ interface ChoiceChipProps {
   label: string;
   onClick: () => void;
   variant?: "primary" | "secondary" | "chip";
+  color?: string;
   disabled?: boolean;
   selected?: boolean;
   className?: string;
@@ -96,6 +97,7 @@ export function ChoiceChip({
   label,
   onClick,
   variant = "chip",
+  color,
   disabled = false,
   selected = false,
   className,
@@ -106,17 +108,28 @@ export function ChoiceChip({
     chip: "bg-white/80 backdrop-blur-sm text-[#3d1f0a] border-[#8B4513]/10 hover:border-[#8B4513]/40 hover:bg-white",
   };
 
+  const colorStyle = color
+    ? { backgroundColor: color, borderColor: color }
+    : undefined;
+
+  const selectedColorStyle = color && selected
+    ? { backgroundColor: color, borderColor: color, boxShadow: `0 5px 15px ${color}66` }
+    : undefined;
+
   return (
     <motion.button
       whileHover={{ scale: 1.05, translateY: -2 }}
       whileTap={{ scale: 0.95 }}
       onClick={onClick}
       disabled={disabled}
+      style={selected ? selectedColorStyle : colorStyle}
       className={cn(
         "h-10 md:h-14 px-4 md:px-8 border-[3px] text-sm md:text-lg font-bold transition-all duration-300 rounded-xl md:rounded-2xl shadow-sm",
-        selected
-          ? "bg-[var(--brown-primary)] text-white border-[#8B4513] shadow-[0_5px_15px_rgba(139,69,19,0.4)]"
-          : variantStyles[variant],
+        color
+          ? "text-white"
+          : selected
+            ? "bg-[var(--brown-primary)] text-white border-[#8B4513] shadow-[0_5px_15px_rgba(139,69,19,0.4)]"
+            : variantStyles[variant],
         disabled && !selected && "opacity-30 pointer-events-none",
         className
       )}
