@@ -373,8 +373,15 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
           )}
         </div>
 
-        {/* Board */}
-        <div className="relative w-full max-w-[min(92vw,520px)] md:max-w-2xl">
+        {/* Board — 3D bird's-eye camera: perspective for depth, rotateX for high-angle tilt */}
+        <div
+          className="relative w-full max-w-[min(92vw,520px)] md:max-w-2xl"
+          style={{
+            perspective: "900px",
+            transform: "rotateX(80deg)",
+            transformStyle: "preserve-3d",
+          }}
+        >
           {isChessGame ? (
             <ChessBoard boardState={boardState as ChessBoardState} currentTurn={currentTurn!} playerColor={effectiveColor}
               disabled={gameStatus !== GameStatus.PLAYING || !isMyTurn || !!pendingMove || !colorConfirmed}

@@ -22,7 +22,7 @@ export function Viewport({ children, className }: ViewportProps) {
         className="world absolute inset-0 z-0 w-full h-full pointer-events-none"
         style={{
           transformStyle: "preserve-3d",
-          rotateX: prefersReducedMotion ? 0 : 6,
+          rotateX: prefersReducedMotion ? 0 : 80,
           perspective: 1200,
           perspectiveOrigin: "center center",
         }}
