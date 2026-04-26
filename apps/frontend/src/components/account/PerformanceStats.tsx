@@ -4,10 +4,8 @@ import { useState, useEffect, useCallback } from "react";
 import { useAccount } from "wagmi";
 import { Game } from "@playmate/shared-types";
 import { useExistingSocket } from "@/lib/useSocket";
-import { cn } from "@/lib/utils";
 import {
     TrendingUp,
-    TrendingDown,
     Trophy,
     Target,
     Flame,
@@ -71,18 +69,11 @@ export function PerformanceStats() {
         fetchStats();
     }, [fetchStats]);
 
-    // Refresh stats on game_ended
     useEffect(() => {
         if (!socket || !isConnected) return;
-
-        const handleGameEnded = () => {
-            fetchStats();
-        };
-
+        const handleGameEnded = () => { fetchStats(); };
         socket.on("game_ended", handleGameEnded);
-        return () => {
-            socket.off("game_ended", handleGameEnded);
-        };
+        return () => { socket.off("game_ended", handleGameEnded); };
     }, [socket, isConnected, fetchStats]);
 
     const winRate = stats.totalGames > 0
@@ -98,58 +89,56 @@ export function PerformanceStats() {
     }
 
     return (
-        <div className="flex overflow-x-auto gap-2 pb-1 no-scrollbar snap-x snap-mandatory font-mono">
+        <div className="flex overflow-x-auto gap-3 pb-1 no-scrollbar snap-x snap-mandatory font-mono">
             {/* Wins */}
-            <div className="min-w-[120px] flex-shrink-0 snap-start bg-neo-white/25 rounded-xl p-3 transition-all">
+            <div className="min-w-[112px] flex-shrink-0 snap-start rounded-xl p-3 border border-neo-black/8 bg-neo-black/[0.02] transition-all">
                 <div className="flex flex-col gap-2">
                     <div className="flex items-center justify-between">
-                        <p className="text-[9px] uppercase font-bold tracking-wider text-neo-black/40">
+                        <p className="text-xs uppercase font-bold tracking-wider text-neo-black/40">
                             Wins
                         </p>
                         <div className="flex h-6 w-6 items-center justify-center rounded bg-[var(--success)]/10 text-[var(--success)]">
                             <Trophy className="h-3 w-3" />
                         </div>
                     </div>
-                    <p className="text-xl font-black font-mono tabular-nums text-neo-black">
+                    <p className="text-xl font-black tabular-nums text-neo-black">
                         {stats.totalWins}
                     </p>
                 </div>
             </div>
 
             {/* Losses */}
-            <div className="min-w-[120px] flex-shrink-0 snap-start bg-neo-white/25 rounded-xl p-3 transition-all">
+            <div className="min-w-[112px] flex-shrink-0 snap-start rounded-xl p-3 border border-neo-black/8 bg-neo-black/[0.02] transition-all">
                 <div className="flex flex-col gap-2">
                     <div className="flex items-center justify-between">
-                        <p className="text-[9px] uppercase font-bold tracking-wider text-neo-black/40">
+                        <p className="text-xs uppercase font-bold tracking-wider text-neo-black/40">
                             Losses
                         </p>
                         <div className="flex h-6 w-6 items-center justify-center rounded bg-[var(--error)]/10 text-[var(--error)]">
                             <Target className="h-3 w-3" />
                         </div>
                     </div>
-                    <p className="text-xl font-black font-mono tabular-nums text-neo-black">
+                    <p className="text-xl font-black tabular-nums text-neo-black">
                         {stats.totalLosses}
                     </p>
                 </div>
             </div>
 
-            {/* Win Rate */}
-            <div className="min-w-[140px] flex-shrink-0 snap-start bg-neo-white/25 rounded-xl p-3 transition-all">
+            {/* Win Rate — secondary emphasis */}
+            <div className="min-w-[136px] flex-shrink-0 snap-start rounded-xl p-3 border border-[var(--info)]/25 bg-[var(--info)]/[0.04] transition-all">
                 <div className="flex flex-col gap-2">
                     <div className="flex items-center justify-between">
-                        <p className="text-[9px] uppercase font-bold tracking-wider text-neo-black/40">
+                        <p className="text-xs uppercase font-bold tracking-wider text-[var(--info)]/70">
                             Win Rate
                         </p>
                         <div className="flex h-6 w-6 items-center justify-center rounded bg-[var(--info)]/10 text-[var(--info)]">
                             <TrendingUp className="h-3 w-3" />
                         </div>
                     </div>
-                    <div className="flex items-baseline gap-2">
-                        <p className="text-xl font-black font-mono tabular-nums text-neo-black">
-                            {winRate}%
-                        </p>
-                    </div>
-                    <div className="w-full bg-neo-platinum/50 rounded-full h-1 overflow-hidden">
+                    <p className="text-xl font-black tabular-nums text-neo-black">
+                        {winRate}%
+                    </p>
+                    <div className="w-full bg-[var(--info)]/15 rounded-full h-1.5 overflow-hidden">
                         <div
                             className="h-full bg-[var(--info)] rounded-full transition-all duration-500"
                             style={{ width: `${winRate}%` }}
@@ -159,34 +148,34 @@ export function PerformanceStats() {
             </div>
 
             {/* Current Streak */}
-            <div className="min-w-[120px] flex-shrink-0 snap-start bg-neo-white/25 rounded-xl p-3 transition-all">
+            <div className="min-w-[112px] flex-shrink-0 snap-start rounded-xl p-3 border border-neo-black/8 bg-neo-black/[0.02] transition-all">
                 <div className="flex flex-col gap-2">
                     <div className="flex items-center justify-between">
-                        <p className="text-[9px] uppercase font-bold tracking-wider text-neo-black/40">
+                        <p className="text-xs uppercase font-bold tracking-wider text-neo-black/40">
                             Streak
                         </p>
                         <div className="flex h-6 w-6 items-center justify-center rounded bg-[var(--warning)]/10 text-[var(--warning)]">
                             <Flame className="h-3 w-3" />
                         </div>
                     </div>
-                    <p className="text-xl font-black font-mono tabular-nums text-neo-black">
+                    <p className="text-xl font-black tabular-nums text-neo-black">
                         {stats.currentStreak}
                     </p>
                 </div>
             </div>
 
-            {/* Total Earnings */}
-            <div className="min-w-[140px] flex-shrink-0 snap-start bg-neo-white/25 rounded-xl p-3 transition-all">
+            {/* Total Earnings — hero card */}
+            <div className="min-w-[136px] flex-shrink-0 snap-start rounded-xl p-3 border-2 border-[var(--brown-primary)]/25 bg-[var(--brown-primary)]/[0.05] transition-all">
                 <div className="flex flex-col gap-2">
                     <div className="flex items-center justify-between">
-                        <p className="text-[9px] uppercase font-bold tracking-wider text-neo-black/40">
+                        <p className="text-xs uppercase font-bold tracking-wider text-[var(--brown-primary)]/70">
                             Earnings
                         </p>
                         <div className="flex h-6 w-6 items-center justify-center rounded bg-[var(--brown-primary)]/10 text-[var(--brown-primary)]">
                             <DollarSign className="h-3 w-3" />
                         </div>
                     </div>
-                    <p className="text-xl font-black font-mono tabular-nums text-[var(--brown-primary)]">
+                    <p className="text-2xl font-black tabular-nums text-[var(--brown-primary)]">
                         ${(stats.totalEarned / 1_000_000).toFixed(2)}
                     </p>
                 </div>

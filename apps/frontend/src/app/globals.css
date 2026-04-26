@@ -1511,3 +1511,21 @@ select option {
     scroll-behavior: auto !important;
   }
 }
+
+@media (hover: none) and (pointer: coarse) {
+  .glass,
+  .glass-enhanced,
+  [data-theme="light"] .glass-enhanced,
+  [data-theme="dark"] .glass-enhanced {
+    backdrop-filter: blur(8px) saturate(140%);
+    -webkit-backdrop-filter: blur(8px) saturate(140%);
+  }
+
+  .glass-green,
+  .glass-brown,
+  .glass-red,
+  .glass-neutral {
+    backdrop-filter: blur(8px) saturate(140%);
+    -webkit-backdrop-filter: blur(8px) saturate(140%);
+  }
+}
