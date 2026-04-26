@@ -36,21 +36,47 @@ interface ChatMessage {
 
 export function useGameSocket(gameId: string) {
   const { socket, isConnected } = useExistingSocket();
-  const [game, setGame] = useState<GameWithPlayers | null>(null);
+
+  // Seed from localStorage cache for instant board render on mount.
+  // Socket events and HTTP fallback overwrite this once they arrive —
+  // game_joined with authoritative:true always wins over stale cache.
+  const [game, setGame] = useState<GameWithPlayers | null>(() => {
+    const cached = gameStateCache.getState(gameId);
+    return (cached?.game as GameWithPlayers) ?? null;
+  });
+
   // Batched move state — all 4 fields update together in one render cycle
   const [moveState, setMoveState] = useState<{
     boardState: BoardState | ChessBoardState | PokerBoardState | null;
     currentTurn: PlayerColor | null;
     lastMove: Move | null;
     moveSequence: number;
-  }>({ boardState: null, currentTurn: null, lastMove: null, moveSequence: 0 });
+  }>(() => {
+    const cached = gameStateCache.getState(gameId);
+    if (cached) {
+      return {
+        boardState: cached.boardState,
+        currentTurn: cached.currentTurn,
+        lastMove: null,
+        moveSequence: cached.moveSequence,
+      };
+    }
+    return { boardState: null, currentTurn: null, lastMove: null, moveSequence: 0 };
+  });
 
   // Batched snapshot state — fields that update together on game events
   const [snapshotState, setSnapshotState] = useState<{
     gameStatus: GameStatus;
     winner: string | null;
     activeCapturePosition: Position | null;
-  }>({ gameStatus: GameStatus.WAITING, winner: null, activeCapturePosition: null });
+  }>(() => {
+    const cached = gameStateCache.getState(gameId);
+    return {
+      gameStatus: (cached?.game?.status as GameStatus) ?? GameStatus.WAITING,
+      winner: cached?.game?.winner_id ?? null,
+      activeCapturePosition: null,
+    };
+  });
 
   const [error, setError] = useState<string>("");
   const [drawOfferedBy, setDrawOfferedBy] = useState<string | null>(null);

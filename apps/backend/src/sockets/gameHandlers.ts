@@ -235,7 +235,9 @@ export function registerGameManagementHandlers(
       }
 
       if (!data.game_id) return;
-      const existingGame = await gameService.getGame(data.game_id);
+      // Try the in-memory hot cache first (O(1)) — avoids a DB round-trip for active games.
+      // Falls back to getGame() on a cold cache (server restart, first join, etc.).
+      const existingGame = gameService.getGameFast(data.game_id) ?? await gameService.getGame(data.game_id);
       if (!existingGame) return;
 
       const isPlayer = existingGame.player1_id === userId || existingGame.player2_id === userId;
