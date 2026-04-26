@@ -112,7 +112,7 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
   // delivered a more recent state — that race caused the first move to appear
   // to revert when the HTTP response arrived after game_started had fired.
   const fetchGame = useCallback(async () => {
-    if (!gameId || isFetching || game) return;
+    if (!gameId || isFetching || (game && boardState)) return;
     setIsFetching(true);
     try {
       const baseUrl = process.env.NEXT_PUBLIC_API_URL ?? "";
@@ -126,7 +126,7 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
     } finally {
       setIsFetching(false);
     }
-  }, [gameId, isFetching, game, applyGameSnapshot]);
+  }, [gameId, isFetching, game, boardState, applyGameSnapshot]);
 
   useEffect(() => { fetchGame(); }, [fetchGame]);
 
@@ -145,7 +145,7 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
       } catch {
         // silent — next render cycle will retry via socket
       }
-    }, 2000);
+    }, 500);
     return () => clearTimeout(t);
   }, [game, gameStatus, playerColor, address, gameId, applyGameSnapshot]);
 
