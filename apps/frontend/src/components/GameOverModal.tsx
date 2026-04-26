@@ -2,7 +2,6 @@
 
 import { useMemo, useEffect, useState } from "react";
 import { motion, animate } from "framer-motion";
-import confetti from "canvas-confetti";
 import { BrutalistButton } from "@/components/ui/neo/BrutalistButton";
 import { SettlementButton } from "./SettlementButton";
 import { RotateCcw } from "lucide-react";
@@ -71,27 +70,31 @@ export function GameOverModal({
       return;
     }
 
-    confetti({
-      particleCount: 80,
-      spread: 55,
-      origin: { y: 0.7 },
-      colors: ["#8B4513", "#D2691E", "#DEB887", "#F5DEB3", "#F0C040"],
-      startVelocity: 28,
-      gravity: 1.2,
-      scalar: 0.85,
-      disableForReducedMotion: true,
+    import("canvas-confetti").then(({ default: confetti }) => {
+      confetti({
+        particleCount: 80,
+        spread: 55,
+        origin: { y: 0.7 },
+        colors: ["#8B4513", "#D2691E", "#DEB887", "#F5DEB3", "#F0C040"],
+        startVelocity: 28,
+        gravity: 1.2,
+        scalar: 0.85,
+        disableForReducedMotion: true,
+      });
     });
 
     const secondBurst = setTimeout(() => {
-      confetti({
-        particleCount: 35,
-        spread: 85,
-        origin: { y: 0.65, x: 0.4 },
-        colors: ["#D2691E", "#DEB887", "#F5DEB3"],
-        startVelocity: 18,
-        gravity: 1.5,
-        scalar: 0.7,
-        disableForReducedMotion: true,
+      import("canvas-confetti").then(({ default: confetti }) => {
+        confetti({
+          particleCount: 35,
+          spread: 85,
+          origin: { y: 0.65, x: 0.4 },
+          colors: ["#D2691E", "#DEB887", "#F5DEB3"],
+          startVelocity: 18,
+          gravity: 1.5,
+          scalar: 0.7,
+          disableForReducedMotion: true,
+        });
       });
     }, 200);
 
