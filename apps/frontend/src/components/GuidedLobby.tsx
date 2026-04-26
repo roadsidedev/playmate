@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Undo2 } from "lucide-react";
+import { ChevronLeft, ArrowRight } from "lucide-react";
 import { MatchmakingType, PokerBettingLimit, RuleType, AIDifficulty, GameMode } from "@playmate/shared-types";
 import { cn } from "@/lib/utils";
 import { useAccount } from "wagmi";
@@ -88,6 +88,24 @@ type ConversationState =
   | "searching"
   | "joke"
   | "complete";
+
+const STEP_LABELS: Partial<Record<ConversationState, string>> = {
+  "greeting": "Start",
+  "mode-choice": "Mode",
+  "friend-choice": "Invite",
+  "join-code-entry": "Code",
+  "game-choice": "Game",
+  "rules-choice": "Rules",
+  "stake-choice": "Stake",
+  "matchmaking-choice": "Match",
+  "invite-action": "Invite",
+  "practice-game-choice": "Game",
+  "practice-rules-choice": "Rules",
+  "practice-difficulty": "Difficulty",
+  "poker-variant-choice": "Variant",
+  "poker-table-size-choice": "Table",
+  "poker-limit-choice": "Limit",
+};
 
 interface ConversationMessage {
   id: string;
@@ -845,13 +863,32 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
     });
   }, [inviteCode, isAuthenticated, ensureWalletConnected, joinCompetitiveGame]);
 
+  const handleConfirmCustomStake = useCallback(() => {
+    if (!config.stake || config.stake <= 0) return;
+    const snap = { messages: messages.map(m => ({ ...m })), convState, config: { ...config } };
+    setHistory(prev => [...prev, snap]);
+    setConfig(prev => ({ ...prev, customStake: "" }));
+    if (config.isInviteMode) {
+      handleGenerateInvite(config.stake);
+    } else {
+      const sid = ++sessionIdRef.current;
+      setTimeout(() => {
+        if (sessionIdRef.current !== sid) return;
+        addChoices("Matchmaking or invite?", [
+          { label: "Auto Match", value: "auto", variant: "primary" },
+          { label: "Invite Friend", value: "invite" },
+        ]);
+      }, 300);
+    }
+  }, [config, convState, messages, addChoices, handleGenerateInvite]);
+
   const isCreating = isCreatingOnChain || isApprovingCreate;
 
   // === RENDER ===
   return (
     <div className="w-full max-w-5xl mx-auto flex flex-col" style={{ height: 'calc(100dvh - 10rem)' }}>
       <WallpaperWrapper className="bg-white/[0.02] backdrop-blur-3xl rounded-[3rem] border border-white/5 shadow-[0_30px_100px_rgba(0,0,0,0.5)] overflow-hidden flex flex-col flex-1 transition-all duration-700">
-        {/* Undo / Back button */}
+        {/* Back button + breadcrumb trail */}
         <AnimatePresence>
           {history.length > 0 && convState !== "searching" && convState !== "complete" && (
             <motion.div
@@ -859,15 +896,33 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ type: "spring", stiffness: 300, damping: 25 }}
-              className="flex items-center px-6 pt-4 pb-0 shrink-0"
+              className="flex items-center gap-3 px-6 pt-4 pb-0 shrink-0"
             >
               <button
                 onClick={handleUndo}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 active:scale-95 transition-all text-white/40 hover:text-white/80 border border-white/5 hover:border-white/15"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 transition-all text-white/70 hover:text-white border border-white/10 hover:border-white/25 shrink-0"
               >
-                <Undo2 className="w-3 h-3" />
+                <ChevronLeft className="w-3.5 h-3.5" />
                 <span className="text-[11px] font-mono font-bold tracking-wide">Back</span>
               </button>
+              <div className="flex items-center gap-1 min-w-0 overflow-hidden">
+                {history.slice(-4).map((snap, i, arr) => {
+                  const label = STEP_LABELS[snap.convState];
+                  if (!label) return null;
+                  const isLast = i === arr.length - 1;
+                  return (
+                    <React.Fragment key={i}>
+                      {i > 0 && <span className="text-white/20 text-[10px] shrink-0">›</span>}
+                      <span className={cn(
+                        "text-[10px] font-mono tracking-wide truncate shrink-0",
+                        isLast ? "text-white/50 border border-white/15 px-1.5 py-0.5 rounded-full" : "text-white/25"
+                      )}>
+                        {label}
+                      </span>
+                    </React.Fragment>
+                  );
+                })}
+              </div>
             </motion.div>
           )}
         </AnimatePresence>
@@ -919,15 +974,24 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
           <div ref={messagesEndRef} />
         </div>
 
-        {/* Bottom input area for custom stake / invite code */}
-        {(convState === "stake-choice" && config.customStake === "custom" || convState === "matchmaking-choice") && (
+        {/* Bottom input area for custom stake */}
+        {config.customStake !== "" && (
           <div className="border-t border-neo-black-solid/5 p-4 flex gap-2 bg-neo-black-solid/[0.02]">
             <input
               type="number"
               placeholder="Stake amount..."
+              defaultValue={config.customStake}
               className="flex-1 h-12 px-4 border border-neo-black-solid/10 bg-neo-white/50 text-sm font-sans rounded-xl focus:border-brand-brown focus:ring-2 focus:ring-brand-brown/20 focus:outline-none transition-all"
               onChange={(e) => setConfig((prev) => ({ ...prev, stake: Number(e.target.value) || 0 }))}
+              onKeyDown={(e) => e.key === "Enter" && handleConfirmCustomStake()}
             />
+            <button
+              onClick={handleConfirmCustomStake}
+              disabled={!config.stake || config.stake <= 0}
+              className="h-12 px-4 bg-neo-black-solid text-neo-white rounded-xl disabled:opacity-30 transition-all hover:bg-neo-black-solid/90 hover:shadow-glow active:scale-95"
+            >
+              <ArrowRight className="w-4 h-4" />
+            </button>
           </div>
         )}
 
