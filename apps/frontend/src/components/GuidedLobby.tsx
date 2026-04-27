@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronLeft, ArrowRight } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { MatchmakingType, PokerBettingLimit, RuleType, AIDifficulty, GameMode } from "@playmate/shared-types";
 import { cn } from "@/lib/utils";
 import { useAccount } from "wagmi";
@@ -13,6 +14,14 @@ import { useJoinCompetitiveGame } from "@/lib/useJoinCompetitiveGame";
 import { usePrivyAuth } from "@/lib/usePrivyAuth";
 import { useSocketStore } from "@/stores/socketStore";
 import { useUserProfile } from "@/lib/useUserProfile";
+import {
+  getMateRulesReaction,
+  getMateStakeReaction,
+  formatGameSummary,
+  capitalize,
+  getTimeOfDay,
+  type MateContext,
+} from "@/lib/matePersonality";
 import { WallpaperWrapper } from "./ui/WallpaperWrapper";
 import {
   ConversationBubble,
@@ -49,15 +58,6 @@ const INVITE_QUIPS = [
   "Almost ready.",
 ];
 
-const RULE_EXPLANATIONS: Partial<Record<string, string>> = {
-  international: "More strategic. Games tend to run longer.",
-  american: "Simpler rules, faster games.",
-  french: "Similar to International, slightly different capture rules.",
-  brazilian: "Faster version of International.",
-  turkish: "Pieces move differently. More tactical.",
-  russian: "Flying kings, mandatory captures.",
-};
-
 type ConversationState =
   | "greeting"
   | "mode-choice"
@@ -75,6 +75,7 @@ type ConversationState =
   | "poker-table-size-choice"
   | "poker-limit-choice"
   | "searching"
+  | "confirm-match"
   | "complete";
 
 const STEP_LABELS: Partial<Record<ConversationState, string>> = {
@@ -86,6 +87,7 @@ const STEP_LABELS: Partial<Record<ConversationState, string>> = {
   "rules-choice": "Rules",
   "stake-choice": "Stake",
   "matchmaking-choice": "Match",
+  "confirm-match": "Confirm",
   "invite-action": "Invite",
   "practice-game-choice": "Game",
   "practice-rules-choice": "Rules",
@@ -140,12 +142,61 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
     params: { stakeUSDC: number; isPrivate: boolean; ruleType: RuleType; matchmakingType: MatchmakingType };
   } | null>(null);
 
-  const { recordVisit, isFirstVisitOfDay, getGreeting, getLastActivity, updatePreferences } = useSessionStore();
+  const {
+    recordVisit,
+    getGreeting,
+    getLastActivity,
+    updatePreferences,
+    lastGameType,
+    lastRuleType,
+    lastStake,
+    lastMode,
+    currentStreak,
+    visitCount,
+  } = useSessionStore();
   const { socket, isConnected } = useExistingSocket();
   const { isVerified, requestSignature } = useSocketStore();
   const { address } = useAccount();
   const { isAuthenticated, ensureWalletConnected } = usePrivyAuth();
   const { displayName } = useUserProfile();
+
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
+  const { data: userStats } = useQuery<{
+    totalGames: number;
+    totalWins: number;
+    totalLosses: number;
+    winRate: number;
+    currentStreak: number;
+    longestStreak: number;
+  }>({
+    queryKey: ["userStats", address],
+    queryFn: () =>
+      fetch(`${apiUrl}/api/users/${address}/stats`).then((r) => r.json()),
+    enabled: !!address,
+    staleTime: 60_000,
+  });
+
+  // Keep a ref so handleChoice can read latest context without dep-array churn
+  const mateCtxRef = useRef<MateContext>({
+    winStreak: 0,
+    totalGames: 0,
+    winRate: 0,
+    preferredGame: null,
+    visitCount: 0,
+    timeOfDay: "morning",
+    lastStake: null,
+  });
+  useEffect(() => {
+    mateCtxRef.current = {
+      winStreak: currentStreak,
+      totalGames: userStats?.totalGames ?? 0,
+      winRate: userStats?.winRate ?? 0,
+      preferredGame: lastGameType,
+      visitCount,
+      timeOfDay: getTimeOfDay(),
+      lastStake,
+    };
+  }, [currentStreak, userStats, lastGameType, visitCount, lastStake]);
 
   const {
     createCompetitiveGame,
@@ -320,8 +371,24 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
     const lastActivity = getLastActivity();
     const sid = sessionIdRef.current;
 
+    // Quick-resume: returning user with full pvp preferences saved (not poker — too many options)
+    const hasQuickResume =
+      !isFirstVisit &&
+      lastMode === "pvp" &&
+      lastGameType &&
+      lastGameType !== "poker" &&
+      lastRuleType &&
+      lastStake;
+
+    const resumeLabel = hasQuickResume
+      ? `▶ ${capitalize(lastRuleType!)} ${capitalize(lastGameType!)} · $${lastStake}`
+      : null;
+
     const mainChoices = [
-      { label: "Play PvP", value: "pvp", variant: "primary" as const },
+      hasQuickResume
+        ? { label: resumeLabel!, value: "quick-resume", variant: "primary" as const }
+        : { label: "Play PvP", value: "pvp", variant: "primary" as const },
+      ...(hasQuickResume ? [{ label: "New game", value: "pvp" }] : []),
       { label: "Play with Friend", value: "invite-friend" },
       { label: "Practice", value: "practice" },
       { label: "Create Tournament", value: "tournament" },
@@ -398,6 +465,34 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
 
     switch (convState) {
       case "mode-choice":
+        if (value === "quick-resume") {
+          setConfig((prev) => ({
+            ...prev,
+            mode: "pvp",
+            gameType: (lastGameType ?? "checkers") as "checkers" | "chess" | "poker",
+            ruleType: (lastRuleType ?? RuleType.INTERNATIONAL) as RuleType,
+            stake: Number(lastStake) || 10,
+            matchmakingType: MatchmakingType.AUTO,
+          }));
+          const summary = formatGameSummary(
+            lastGameType ?? "checkers",
+            lastRuleType ?? "",
+            Number(lastStake) || 10
+          );
+          setTimeout(() => {
+            if (sessionIdRef.current !== sid) return;
+            addSystemMessage(`${summary} — auto match. Ready?`);
+            setTimeout(() => {
+              if (sessionIdRef.current !== sid) return;
+              addChoices("", [
+                { label: "Let's go", value: "confirm", variant: "primary" },
+                { label: "Cancel", value: "cancel" },
+              ]);
+              setConvState("confirm-match");
+            }, 500);
+          }, 300);
+          break;
+        }
         if (value === "whats-playmate") {
           setTimeout(() => {
             if (sessionIdRef.current !== sid) return;
@@ -563,10 +658,8 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
         setConfig((prev) => ({ ...prev, ruleType: value as RuleType }));
         setTimeout(() => {
           if (sessionIdRef.current !== sid) return;
-          const explanation = RULE_EXPLANATIONS[value];
-          if (explanation) {
-            addSystemMessage(explanation);
-          }
+          const reaction = getMateRulesReaction(value, mateCtxRef.current);
+          if (reaction) addSystemMessage(reaction);
           setTimeout(() => {
             if (sessionIdRef.current !== sid) return;
             addChoices("How much are you playing for?", [
@@ -574,7 +667,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
               { label: "Custom", value: "custom" },
             ]);
             setConvState("stake-choice");
-          }, explanation ? 500 : 0);
+          }, reaction ? 500 : 0);
         }, 300);
         break;
 
@@ -590,13 +683,18 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
         if (config.isInviteMode) {
           handleGenerateInvite(newStake);
         } else {
+          const reaction = getMateStakeReaction(newStake, mateCtxRef.current);
           setTimeout(() => {
             if (sessionIdRef.current !== sid) return;
-            addChoices("Matchmaking or invite?", [
-              { label: "Auto Match", value: "auto", variant: "primary" },
-              { label: "Invite Friend", value: "invite" },
-            ]);
-            setConvState("matchmaking-choice");
+            if (reaction) addSystemMessage(reaction);
+            setTimeout(() => {
+              if (sessionIdRef.current !== sid) return;
+              addChoices("Matchmaking or invite?", [
+                { label: "Auto Match", value: "auto", variant: "primary" },
+                { label: "Invite Friend", value: "invite" },
+              ]);
+              setConvState("matchmaking-choice");
+            }, reaction ? 500 : 0);
           }, 300);
         }
         break;
@@ -605,10 +703,31 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
       case "matchmaking-choice":
         if (value === "auto") {
           setConfig((prev) => ({ ...prev, matchmakingType: MatchmakingType.AUTO }));
-          handleFindOpponent();
+          // Route through confirmation before firing matchmaking
+          setTimeout(() => {
+            if (sessionIdRef.current !== sid) return;
+            const summary = formatGameSummary(config.gameType, config.ruleType, config.stake);
+            addSystemMessage(`${summary} · Auto Match — confirm?`);
+            setTimeout(() => {
+              if (sessionIdRef.current !== sid) return;
+              addChoices("", [
+                { label: "Let's go", value: "confirm", variant: "primary" },
+                { label: "Cancel", value: "cancel" },
+              ]);
+              setConvState("confirm-match");
+            }, 500);
+          }, 300);
         } else {
           setConfig((prev) => ({ ...prev, matchmakingType: MatchmakingType.INVITE }));
           handleGenerateInvite();
+        }
+        break;
+
+      case "confirm-match":
+        if (value === "confirm") {
+          handleFindOpponent();
+        } else {
+          handleUndo();
         }
         break;
 
@@ -662,7 +781,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
         }
         break;
     }
-  }, [convState, messages, config, createdGame, trackActivity, selectChoice, addSystemMessage, addChoices, updatePreferences, onNavigate]);
+  }, [convState, messages, config, createdGame, trackActivity, selectChoice, addSystemMessage, addChoices, updatePreferences, onNavigate, lastGameType, lastRuleType, lastStake]);
 
   const handleFindOpponent = useCallback(async () => {
     const ruleType = config.gameType === "checkers"
