@@ -56,7 +56,7 @@ export async function verifyPrivyToken(
       // Evict oldest entry when at capacity (Map preserves insertion order)
       if (verifiedCache.size >= MAX_PRIVY_CACHE_SIZE) {
         const oldestKey = verifiedCache.keys().next().value;
-        verifiedCache.delete(oldestKey);
+        if (oldestKey) verifiedCache.delete(oldestKey);
       }
       verifiedCache.set(userId, {
         wallet,
