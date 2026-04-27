@@ -782,6 +782,44 @@ export const POKER_ESCROW_V1_ABI = [
     inputs: [{ name: '_gameId', type: 'uint256' }],
     outputs: [{ name: '', type: 'uint256' }],
   },
+  {
+    type: 'function',
+    name: 'gameNonce',
+    stateMutability: 'view',
+    inputs: [],
+    outputs: [{ name: '', type: 'uint256' }],
+  },
+  {
+    type: 'function',
+    name: 'isPlayerInGame',
+    stateMutability: 'view',
+    inputs: [
+      { name: '_gameId', type: 'uint256' },
+      { name: '_player', type: 'address' },
+    ],
+    outputs: [{ name: '', type: 'bool' }],
+  },
+  {
+    type: 'function',
+    name: 'canTimeout',
+    stateMutability: 'view',
+    inputs: [{ name: '_gameId', type: 'uint256' }],
+    outputs: [{ name: '', type: 'bool' }],
+  },
+  {
+    type: 'function',
+    name: 'timeUntilTimeout',
+    stateMutability: 'view',
+    inputs: [{ name: '_gameId', type: 'uint256' }],
+    outputs: [{ name: '', type: 'uint256' }],
+  },
+  {
+    type: 'function',
+    name: 'claimRefund',
+    stateMutability: 'nonpayable',
+    inputs: [{ name: '_gameId', type: 'uint256' }],
+    outputs: [],
+  },
   // Events
   {
     type: 'event',
@@ -827,5 +865,14 @@ export const POKER_ESCROW_V1_ABI = [
     type: 'event',
     name: 'TableCancelled',
     inputs: [{ name: 'gameId', type: 'uint256', indexed: true }],
+  },
+  {
+    type: 'event',
+    name: 'RefundPending',
+    inputs: [
+      { name: 'gameId', type: 'uint256', indexed: true },
+      { name: 'player', type: 'address', indexed: true },
+      { name: 'amount', type: 'uint256', indexed: false },
+    ],
   },
 ] as const;

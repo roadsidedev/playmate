@@ -422,6 +422,7 @@ export interface ClientToServerEvents {
   chat_message: (data: { game_id: string; message: string }) => void;
   game_created_on_chain: (data: { game_id: string; tx_hash: string; contract_game_id: string }) => void;
   game_joined_on_chain: (data: { game_id: string; tx_hash: string; contract_game_id: string }) => void;
+  poker_table_started_on_chain: (data: { game_id: string; tx_hash: string; contract_game_id: string }) => void;
   // Tournament events
   join_tournament: (data: { tournamentId: string }) => void;
   leave_tournament: (data: { tournamentId: string }) => void;

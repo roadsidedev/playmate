@@ -48,13 +48,13 @@ const config: HardhatUserConfig = {
     },
   },
   etherscan: {
-    apiKey: "C2KHH9KB4R4QAVAWQX56CMA1FGP94XP5ET",
+    apiKey: process.env.ETHERSCAN_API_KEY || "C2KHH9KB4R4QAVAWQX56CMA1FGP94XP5ET",
     customChains: [
       {
         network: "baseSepolia",
         chainId: 84532,
         urls: {
-          apiURL: "https://api-sepolia.basescan.org/api",
+          apiURL: "https://api.etherscan.io/v2/api",
           browserURL: "https://sepolia.basescan.org",
         },
       },
@@ -62,7 +62,7 @@ const config: HardhatUserConfig = {
         network: "base",
         chainId: 8453,
         urls: {
-          apiURL: "https://api.basescan.org/api",
+          apiURL: "https://api.etherscan.io/v2/api",
           browserURL: "https://basescan.org",
         },
       },
