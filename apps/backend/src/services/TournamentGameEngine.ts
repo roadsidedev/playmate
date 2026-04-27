@@ -94,6 +94,11 @@ export class TournamentGameEngine {
         this.games.set(matchId, gameState);
         logger.info(`Initialized tournament match: ${matchId}`);
 
+        // Restart timer broadcast if it was stopped while no games were active
+        if (this.timerBroadcaster && !this.timerBroadcastInterval) {
+            this.startTimerBroadcast();
+        }
+
         return gameState;
     }
 
@@ -160,7 +165,7 @@ export class TournamentGameEngine {
         gameState.boardState = moveResult.newBoardState;
         gameState.currentTurn = playerColor === PlayerColor.RED ? PlayerColor.BLACK : PlayerColor.RED;
 
-        // Log the move
+        // Log the move — cap at 50 entries in memory; full history lives in tournament_evidence DB
         const moveLogEntry: TournamentMoveLog = {
             moveNumber: gameState.moveLog.length + 1,
             playerColor,
@@ -170,6 +175,7 @@ export class TournamentGameEngine {
             boardStateAfter: moveResult.newBoardState,
         };
         gameState.moveLog.push(moveLogEntry);
+        if (gameState.moveLog.length > 50) gameState.moveLog.shift();
         gameState.lastMoveTimestamp = now;
 
         // Check if game ended
@@ -344,6 +350,12 @@ export class TournamentGameEngine {
             setTimeout(() => {
                 this.games.delete(matchId);
                 logger.info(`Cleaned up match ${matchId}`);
+                // Stop timer broadcast when no matches remain to avoid a perpetual interval
+                if (this.games.size === 0 && this.timerBroadcastInterval) {
+                    clearInterval(this.timerBroadcastInterval);
+                    this.timerBroadcastInterval = null;
+                    logger.info("Timer broadcast interval stopped (no active matches)");
+                }
             }, 5000);
         }
     }

@@ -107,10 +107,9 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
     }
   }, [isNewGameCreated, onGameCreated, setIsNewGameCreated]);
 
-  // Fetch initial game state if needed (HTTP fallback for slow sockets).
-  // Guard against applying a stale HTTP response after the socket has already
-  // delivered a more recent state — that race caused the first move to appear
-  // to revert when the HTTP response arrived after game_started had fired.
+  // HTTP fallback: fetch game state only if the socket hasn't delivered it within
+  // 800ms. On fast connections the socket wins and this never fires, eliminating
+  // the HTTP round-trip and the stale-response race it caused.
   const fetchGame = useCallback(async () => {
     if (!gameId || isFetching || game) return;
     setIsFetching(true);
@@ -128,7 +127,14 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
     }
   }, [gameId, isFetching, game, applyGameSnapshot]);
 
-  useEffect(() => { fetchGame(); }, [fetchGame]);
+  useEffect(() => {
+    if (game) return; // socket already delivered state — skip HTTP
+    const timer = setTimeout(() => {
+      if (!boardStateReceivedRef.current) fetchGame();
+    }, 800);
+    return () => clearTimeout(timer);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gameId]); // intentionally minimal — one-shot on mount per gameId
 
   // If playerColor can't be resolved from the initial snapshot (wallet address missing),
   // re-fetch via HTTP after 2 s to pick up the updated game record.

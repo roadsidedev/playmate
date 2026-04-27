@@ -40,6 +40,12 @@ const gameService = new GameService();
 const aiService = new AIService();
 const chessAIService = new ChessAIService();
 
+// Exposed so the SIGTERM handler in index.ts can cleanly stop the interval
+let _matchmakingService: MatchmakingService | null = null;
+export function shutdownMatchmaking(): void {
+  _matchmakingService?.stop();
+}
+
 type TypedSocket = Socket<ClientToServerEvents, ServerToClientEvents>;
 
 // Store active AI move promises to prevent duplicate moves
@@ -326,8 +332,7 @@ export function setupSocketHandlers(io: Server) {
    *
    * PERFORMANCE IMPROVEMENTS:
    * 1. Strips board_state from payload — lobby only needs metadata, not board positions
-   * 2. Only broadcasts to lobby sockets (not players already in a game room)
-   *    — eliminates ~50KB × (active players) data per broadcast
+   * 2. Broadcasts via the dedicated "lobby" room — O(1) instead of iterating all sockets
    */
   const emitActiveGamesSnapshot = async (target?: AuthenticatedSocket) => {
     try {
@@ -339,13 +344,8 @@ export function setupSocketHandlers(io: Server) {
       if (target) {
         target.emit("active_games_snapshot", { games: snapshot });
       } else {
-        // Only send to sockets that are NOT in any active game room (lobby users)
-        for (const [, sock] of io.sockets.sockets) {
-          const inGame = [...sock.rooms].some(r => r.startsWith('game:'));
-          if (!inGame) {
-            (sock as any).emit("active_games_snapshot", { games: snapshot });
-          }
-        }
+        // Broadcast only to sockets in the "lobby" room — O(1) via Socket.IO room map
+        io.to("lobby").emit("active_games_snapshot", { games: snapshot });
       }
     } catch (error: unknown) {
       logger.warn("Failed to emit active games snapshot", { error: getErrorMessage(error) });
@@ -365,6 +365,7 @@ export function setupSocketHandlers(io: Server) {
   };
 
   const matchmakingService = new MatchmakingService(gameService, io, scheduleActiveGamesBroadcast);
+  _matchmakingService = matchmakingService;
 
   io.on("connection", (socketConnection: TypedSocket) => {
     const socket = socketConnection as AuthenticatedSocket;
@@ -374,6 +375,10 @@ export function setupSocketHandlers(io: Server) {
     if (userId) {
       userSocketMap.set(userId, socket.id);
     }
+
+    // Every new connection starts in the lobby room so active-games broadcasts
+    // reach them without iterating all sockets. Joining a game moves them out.
+    socket.join("lobby");
 
     socket.emit("session", { userId, walletAddress: socket.walletAddress, farcasterId: socket.farcasterID });
     emitActiveGamesSnapshot(socket);
@@ -385,8 +390,10 @@ export function setupSocketHandlers(io: Server) {
     registerSocialHandlers(io, socket, gameService, scheduleActiveGamesBroadcast, attemptAutoSettlement);
 
     socket.on("disconnect", async (reason) => {
-      // Remove from O(1) lookup map
-      if (userId) {
+      // Only remove from the lookup map if this socket is still the registered one.
+      // If the user opened a second tab, the newer socket overwrote the entry —
+      // deleting it here would break lookups for the still-connected newer socket.
+      if (userId && userSocketMap.get(userId) === socket.id) {
         userSocketMap.delete(userId);
       }
 

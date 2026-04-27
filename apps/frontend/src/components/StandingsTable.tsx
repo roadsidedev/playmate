@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { memo, useCallback, useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Trophy, Medal } from "lucide-react";
@@ -18,7 +18,7 @@ interface StandingsTableProps {
     tournamentId: string;
 }
 
-export function StandingsTable({ tournamentId }: StandingsTableProps) {
+export const StandingsTable = memo(function StandingsTable({ tournamentId }: StandingsTableProps) {
     const [standings, setStandings] = useState<Standing[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -138,4 +138,4 @@ export function StandingsTable({ tournamentId }: StandingsTableProps) {
             </CardContent>
         </Card>
     );
-}
+});

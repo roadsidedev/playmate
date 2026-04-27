@@ -137,6 +137,7 @@ export function registerGameManagementHandlers(
       const game = await gameService.createGame(userId, data);
 
       await socket.join(`game:${game.id}`);
+      socket.leave("lobby");
       socket.emit("game_created", game);
 
       if (callback) callback({ success: true, data: game });
@@ -202,6 +203,7 @@ export function registerGameManagementHandlers(
         const game = await gameService.joinGame(userId, { invite_code: data.invite_code.trim().toUpperCase() });
         matchmakingService.removeFromQueue(game.id);
         await socket.join(`game:${game.id}`);
+        socket.leave("lobby");
 
         // For competitive games, do NOT start yet — wait for on-chain joinGame tx confirmation.
         // The frontend will emit game_joined_on_chain once the tx is confirmed.
@@ -245,6 +247,7 @@ export function registerGameManagementHandlers(
         const game = await gameService.joinGame(userId, { game_id: data.game_id });
         matchmakingService.removeFromQueue(game.id);
         await socket.join(`game:${game.id}`);
+        socket.leave("lobby");
 
         // Same fork as invite path above: competitive games wait for on-chain confirmation.
         if (game.game_mode === "free_play" || !game.contract_game_id) {
@@ -267,6 +270,7 @@ export function registerGameManagementHandlers(
         }
       } else {
         await socket.join(`game:${existingGame.id}`);
+        socket.leave("lobby");
         socket.emit("game_joined", existingGame);
         if (existingGame.status === "playing" || existingGame.status === "paused") {
           socket.to(`game:${existingGame.id}`).emit("player_reconnected", userId);
@@ -662,6 +666,7 @@ export function registerSocialHandlers(
       io.to(`game:${data.game_id}`).emit("game_ended", updatedGame);
       attemptAutoSettlement(updatedGame, io);
       socket.leave(`game:${data.game_id}`);
+      socket.join("lobby");
     } catch (error: unknown) {
       socket.emit("error", { code: "FORFEIT_ERROR", message: getErrorMessage(error) });
     }
@@ -690,5 +695,6 @@ export function registerSocialHandlers(
 
   socket.on("leave_game", async (data: { game_id: string }) => {
     socket.leave(`game:${data.game_id}`);
+    socket.join("lobby");
   });
 }
