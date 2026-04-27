@@ -35,17 +35,6 @@ const RULE_OPTIONS = [
 
 const QUICK_STAKES = [5, 10, 25, 50];
 
-const JOKES: { setup: string; punchline: string }[] = [
-  { setup: "Why did the checkers player bring a ladder to the tournament?", punchline: "To reach the king row. 👑" },
-  { setup: "What do you call a checkers player who never loses?", punchline: "Suspicious. 🤨" },
-  { setup: "I asked my opponent for a rematch and they said sure.", punchline: "That was my first mistake. 😅" },
-  { setup: "What's a checkers champion's favorite snack?", punchline: "King-size anything. 👑" },
-  { setup: "I've lost 47 games in a row, but statistically I was due for a win.", punchline: "I am not good at statistics. 📉" },
-  { setup: "Why did the chess piece break up with the checker?", punchline: "'We're just moving in different directions.' 💔" },
-  { setup: "My therapist said I need to stop seeing myself as a loser at board games.", punchline: "So now I tell myself the AI is cheating. 🤖" },
-  { setup: "They say the best offense is a good defense.", punchline: "I went all offense. I have no defense. Send help. 🆘" },
-];
-
 const SEARCHING_QUIPS = [
   "Finding you an opponent…",
   "I'll try not to match you with a shark.",
@@ -86,7 +75,6 @@ type ConversationState =
   | "poker-table-size-choice"
   | "poker-limit-choice"
   | "searching"
-  | "joke"
   | "complete";
 
 const STEP_LABELS: Partial<Record<ConversationState, string>> = {
@@ -332,58 +320,62 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
     const lastActivity = getLastActivity();
     const sid = sessionIdRef.current;
 
+    const mainChoices = [
+      { label: "Play PvP", value: "pvp", variant: "primary" as const },
+      { label: "Play with Friend", value: "invite-friend" },
+      { label: "Practice", value: "practice" },
+      { label: "Create Tournament", value: "tournament" },
+      { label: "Join Tournament 🏆", value: "register-tournament" },
+      { label: "What's PlayMate?", value: "whats-playmate", variant: "chip" as const },
+    ];
+
     const showChoices = (delay: number) => {
       setTimeout(() => {
         if (sessionIdRef.current !== sid) return;
-        addChoices("What would you like to do?", [
-          { label: "Play PvP", value: "pvp", variant: "primary" },
-          { label: "Play with Friend", value: "invite-friend" },
-          { label: "Practice", value: "practice" },
-          { label: "Create Tournament", value: "tournament" },
-          { label: "Join Tournament 🏆", value: "register-tournament" },
-          { label: "😄 Tell me a joke", value: "joke", variant: "chip" },
-        ]);
+        addChoices("What would you like to do?", mainChoices);
         setConvState("mode-choice");
       }, delay);
     };
 
     if (isFirstVisit) {
-      // Staggered Mate intro for first-time users
-      addSystemMessage("Hey, welcome to PlayMate.");
+      addSystemMessage("Hey — welcome. Really glad you're here.");
       setTimeout(() => {
         if (sessionIdRef.current !== sid) return;
-        addSystemMessage("Compete in skill-based games and earn while you play.");
+        addSystemMessage("PlayMate is a skill-based P2P competition platform. You stake USDC, compete head-to-head, and get paid automatically based on performance.");
         setTimeout(() => {
           if (sessionIdRef.current !== sid) return;
-          addSystemMessage("I'm Mate. I'll guide you.");
-          showChoices(800);
-        }, 900);
-      }, 800);
+          addSystemMessage("Chess, checkers, poker — and more games on the way.");
+          setTimeout(() => {
+            if (sessionIdRef.current !== sid) return;
+            addSystemMessage("I'm Mate. I'll guide you through everything. Let's get you started.");
+            showChoices(900);
+          }, 1000);
+        }, 1100);
+      }, 900);
       return;
     }
 
-    // Return visitor — memory-lite + streak awareness
+    // Return visitor — streak + activity awareness
     if (streak >= 5) {
-      addSystemMessage(`${streak} straight. At this point, are you even human? 🤖`);
+      addSystemMessage(`${streak} wins straight. You know what you're doing.`);
     } else if (streak >= 3) {
-      addSystemMessage(`${streak} wins straight. Let's keep it going.`);
+      addSystemMessage(`${streak} in a row. Keep that energy going.`);
     } else if (streak === 2) {
-      addSystemMessage("Two in a row. Keep the momentum.");
+      addSystemMessage("Two straight. You're in a groove.");
     } else if (streak <= -3) {
-      addSystemMessage("Every comeback starts somewhere. 💪");
+      addSystemMessage("Rough patch. But you came back — that's the move.");
     } else if (streak === -2) {
-      addSystemMessage("This one's yours.");
+      addSystemMessage("Two tough ones. This one hits different.");
     } else if (lastActivity) {
-      addSystemMessage("Back for another round?");
+      addSystemMessage("Welcome back. Ready to run it?");
     } else {
-      const greetings: Record<string, string[]> = {
-        morning: ["Morning.", "Ready to go?"],
-        afternoon: ["Afternoon.", "Good to see you."],
-        evening: ["Evening.", "Ready when you are."],
-        night: ["Still at it.", "Serious players play at night."],
+      const greetings: Record<string, string> = {
+        morning: "Morning — early start. Let's make it count.",
+        afternoon: "Afternoon. Good time for a match.",
+        evening: "Evening. The best sessions usually happen now.",
+        night: "Late night. I respect the commitment.",
       };
-      const msgs = greetings[time] || greetings.morning;
-      addSystemMessage(msgs[Math.floor(Math.random() * msgs.length)]);
+      addSystemMessage(greetings[time] || greetings.morning);
     }
 
     showChoices(500);
@@ -406,27 +398,28 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
 
     switch (convState) {
       case "mode-choice":
-        if (value === "joke") {
-          setConvState("joke");
-          const joke = JOKES[Math.floor(Math.random() * JOKES.length)];
+        if (value === "whats-playmate") {
           setTimeout(() => {
             if (sessionIdRef.current !== sid) return;
-            addSystemMessage("Let me think of a good one... 🤔");
+            addSystemMessage("PlayMate is a skill-based P2P competition platform where players stake USDC, compete, and get paid automatically based on performance.");
             setTimeout(() => {
               if (sessionIdRef.current !== sid) return;
-              addSystemMessage(joke.setup);
+              addSystemMessage("No middlemen. No waiting. The smart contract handles payouts the moment a match ends.");
               setTimeout(() => {
                 if (sessionIdRef.current !== sid) return;
-                addSystemMessage(joke.punchline);
+                addSystemMessage("Right now: Chess, Checkers, Poker. More games coming.");
                 setTimeout(() => {
                   if (sessionIdRef.current !== sid) return;
-                  addChoices("😄", [
-                    { label: "Haha! Let's play 🎮", value: "play-on", variant: "primary" },
-                    { label: "One more! 🎲", value: "another-joke" },
+                  addChoices("Ready to play?", [
+                    { label: "Play PvP", value: "pvp", variant: "primary" },
+                    { label: "Play with Friend", value: "invite-friend" },
+                    { label: "Practice", value: "practice" },
+                    { label: "Create Tournament", value: "tournament" },
+                    { label: "Join Tournament 🏆", value: "register-tournament" },
                   ]);
                 }, 1000);
-              }, 1200);
-            }, 700);
+              }, 1000);
+            }, 900);
           }, 300);
           break;
         }
@@ -656,39 +649,6 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
       case "practice-difficulty":
         setConfig((prev) => ({ ...prev, difficulty: value as AIDifficulty }));
         handleStartPractice(value as AIDifficulty);
-        break;
-
-      case "joke":
-        if (value === "play-on") {
-          setTimeout(() => {
-            if (sessionIdRef.current !== sid) return;
-            addChoices("What would you like to do?", [
-              { label: "Play PvP", value: "pvp", variant: "primary" },
-              { label: "Play with Friend", value: "invite-friend" },
-              { label: "Practice", value: "practice" },
-              { label: "Create Tournament", value: "tournament" },
-              { label: "😄 Tell me a joke", value: "joke", variant: "chip" },
-            ]);
-            setConvState("mode-choice");
-          }, 300);
-        } else if (value === "another-joke") {
-          const nextJoke = JOKES[Math.floor(Math.random() * JOKES.length)];
-          setTimeout(() => {
-            if (sessionIdRef.current !== sid) return;
-            addSystemMessage(nextJoke.setup);
-            setTimeout(() => {
-              if (sessionIdRef.current !== sid) return;
-              addSystemMessage(nextJoke.punchline);
-              setTimeout(() => {
-                if (sessionIdRef.current !== sid) return;
-                addChoices("😄", [
-                  { label: "Haha! Let's play 🎮", value: "play-on", variant: "primary" },
-                  { label: "One more... 🎲", value: "another-joke" },
-                ]);
-              }, 1000);
-            }, 1200);
-          }, 300);
-        }
         break;
 
       case "invite-action":
