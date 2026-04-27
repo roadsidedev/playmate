@@ -53,12 +53,15 @@ export class MemoryMonitor {
       this.checkMemoryPressure();
     }, this.CHECK_INTERVAL_MS);
 
-    // Ensure cleanup on process exit
-    process.on('beforeExit', () => {
+    // Ensure cleanup on process termination (SIGTERM fires on Heroku/Railway/Docker; beforeExit does not)
+    const stopMonitor = () => {
       if (this.checkInterval) {
         clearInterval(this.checkInterval);
+        this.checkInterval = null;
       }
-    });
+    };
+    process.once('SIGTERM', stopMonitor);
+    process.once('SIGINT', stopMonitor);
 
     logger.info('🔍 Memory monitoring started');
   }

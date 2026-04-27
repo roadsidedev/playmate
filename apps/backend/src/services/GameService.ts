@@ -105,12 +105,15 @@ export class GameService {
       this.cleanupIdleEngines();
     }, ENGINE_CLEANUP_INTERVAL_MS);
 
-    // Ensure cleanup stops on process exit
-    process.on('beforeExit', () => {
+    // Ensure cleanup stops on process termination (SIGTERM fires on Heroku/Railway/Docker; beforeExit does not)
+    const stopCleanup = () => {
       if (this.cleanupInterval) {
         clearInterval(this.cleanupInterval);
+        this.cleanupInterval = null;
       }
-    });
+    };
+    process.once('SIGTERM', stopCleanup);
+    process.once('SIGINT', stopCleanup);
   }
 
   /**

@@ -29,7 +29,8 @@ const FREE_PLAY_WINDOW_MS = 3_000;
 // Global store: socketId → {count, windowStart}
 const moveWindows: Map<string, MoveWindow> = new Map();
 
-// Evict stale entries every 2 minutes to prevent unbounded growth
+// Evict stale entries every 60 seconds — matches the 60s eviction threshold so entries
+// are purged within one cycle rather than lingering for up to 3 minutes.
 setInterval(() => {
   const now = Date.now();
   let evicted = 0;
@@ -40,7 +41,7 @@ setInterval(() => {
     }
   }
   if (evicted > 0) logger.debug(`Evicted ${evicted} stale socket rate-limit entries`);
-}, 120_000);
+}, 60_000);
 
 /**
  * Check whether the given socket is allowed to submit a move.

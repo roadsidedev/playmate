@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { memo, useState, useMemo } from "react";
 import {
   PokerBoardState,
   PokerAction,
@@ -102,7 +102,7 @@ function PlayerSeat({
   );
 }
 
-export function PokerBoard({ boardState, myPlayerId, disabled, onAction }: PokerBoardProps) {
+export const PokerBoard = memo(function PokerBoard({ boardState, myPlayerId, disabled, onAction }: PokerBoardProps) {
   const [raiseAmount, setRaiseAmount] = useState<string>("");
 
   const myIndex = useMemo(
@@ -240,4 +240,4 @@ export function PokerBoard({ boardState, myPlayerId, disabled, onAction }: Poker
       )}
     </div>
   );
-}
+});

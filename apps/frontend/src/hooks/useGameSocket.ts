@@ -275,7 +275,10 @@ export function useGameSocket(gameId: string) {
       draw_declined: () => setDrawOfferedBy(null),
       player_disconnected: () => setOpponentConnected(false),
       player_reconnected: () => setOpponentConnected(true),
-      chat_message: (msg: ChatMessage) => setChatMessages(prev => [...prev, msg]),
+      chat_message: (msg: ChatMessage) => setChatMessages(prev => {
+        const next = [...prev, msg];
+        return next.length > 100 ? next.slice(-100) : next;
+      }),
       rematch_requested: (data: { requested_by: string }) => setRematchRequestedBy(data.requested_by),
       // Fires when the server creates a new game (e.g. free-play replay via
       // create_game). Set isNewGameCreated so GameRoom navigates to the new

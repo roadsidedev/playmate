@@ -13,6 +13,16 @@ const privyClient =
 // Avoids a Privy API round-trip on every socket reconnect.
 const verifiedCache = new Map<string, { wallet: string; expiresAt: number }>();
 const CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes
+const MAX_PRIVY_CACHE_SIZE = 2000;
+
+// Periodically evict expired entries so the map doesn't grow unbounded
+// on long-running servers with many unique users.
+setInterval(() => {
+  const now = Date.now();
+  for (const [k, v] of verifiedCache.entries()) {
+    if (v.expiresAt <= now) verifiedCache.delete(k);
+  }
+}, 5 * 60_000);
 
 /**
  * Verifies a Privy access token and confirms the claimed wallet address is
@@ -43,6 +53,11 @@ export async function verifyPrivyToken(
     );
 
     if (linkedWallet) {
+      // Evict oldest entry when at capacity (Map preserves insertion order)
+      if (verifiedCache.size >= MAX_PRIVY_CACHE_SIZE) {
+        const oldestKey = verifiedCache.keys().next().value;
+        verifiedCache.delete(oldestKey);
+      }
       verifiedCache.set(userId, {
         wallet,
         expiresAt: Date.now() + CACHE_TTL_MS,

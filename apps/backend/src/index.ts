@@ -12,7 +12,7 @@ import path from "path";
 import postgres from "postgres";
 import { drizzle as drizzleMigrate } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
-import { setupSocketHandlers } from "./sockets";
+import { setupSocketHandlers, shutdownMatchmaking } from "./sockets";
 import { apiRouter } from "./routes";
 import { errorHandler } from "./middleware/errorHandler";
 import { logger } from "./utils/logger";
@@ -82,7 +82,7 @@ const io = new Server(httpServer, {
   },
   // Connection management settings - optimized for resilience and 1000+ concurrent connections
   allowEIO3: true,
-  pingTimeout: 60000,        // 60 seconds - more tolerant of slow/mobile networks
+  pingTimeout: 90000,        // 90 seconds - tolerant of GC pauses during AI computation (was 60s)
   pingInterval: 25000,       // 25 seconds - balance between responsiveness and overhead
   connectTimeout: 15000,     // 15 seconds - reasonable timeout for initial connection
   upgradeTimeout: 30000,     // 30 seconds - allow time for transport upgrades
@@ -303,6 +303,9 @@ startServer();
 // Graceful shutdown
 process.on("SIGTERM", async () => {
   logger.info("SIGTERM signal received: closing HTTP server and database connections");
+
+  // Stop matchmaking interval before closing connections
+  shutdownMatchmaking();
 
   httpServer.close(async () => {
     logger.info("HTTP server closed");

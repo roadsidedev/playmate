@@ -244,13 +244,17 @@ export class MatchmakingService {
       });
 
       // Parallelize socket room transitions:
-      // - player1 joins the canonical room (may already be in it, becomes a no-op)
-      // - player2 leaves its old room and joins the canonical room (sequential within player2)
+      // - player1 joins the canonical room and leaves lobby
+      // - player2 leaves its old room, joins the canonical room, and leaves lobby
       await Promise.all([
-        player1Socket.join(`game:${matchedGame.id}`),
+        (async () => {
+          await player1Socket.join(`game:${matchedGame.id}`);
+          player1Socket.leave("lobby");
+        })(),
         (async () => {
           await player2Socket.leave(`game:${game2.id}`);
           await player2Socket.join(`game:${matchedGame.id}`);
+          player2Socket.leave("lobby");
         })(),
       ]);
 

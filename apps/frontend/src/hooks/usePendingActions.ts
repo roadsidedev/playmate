@@ -1,9 +1,8 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useAccount, usePublicClient } from 'wagmi';
 import { TOURNAMENT_FACTORY_ADDRESS, TOURNAMENT_FACTORY_ABI } from '@/lib/contracts/useTournamentFactory';
 import { TOURNAMENT_VAULT_ABI } from '@playmate/shared-types';
 
-const POLL_INTERVAL_MS = 30 * 60 * 1000; // 30 minutes
 const BACKEND_API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
 export type PendingActionType =
@@ -44,7 +43,6 @@ export function usePendingActions() {
     const [actions, setActions] = useState<PendingAction[]>([]);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const pollingTimerRef = useRef<NodeJS.Timeout | null>(null);
 
     const fetchPendingActions = useCallback(async () => {
         if (!address || !publicClient) {
@@ -137,18 +135,12 @@ export function usePendingActions() {
         }
     }, [address, publicClient]);
 
+    // Fetch once on mount / when address changes.
+    // Subsequent refreshes are driven by the game_ended socket event below,
+    // or by callers using the returned `refetch` function.
     useEffect(() => {
         if (!address) return;
-
         fetchPendingActions();
-
-        pollingTimerRef.current = setInterval(fetchPendingActions, POLL_INTERVAL_MS);
-
-        return () => {
-            if (pollingTimerRef.current) {
-                clearInterval(pollingTimerRef.current);
-            }
-        };
     }, [address, fetchPendingActions]);
 
     useEffect(() => {

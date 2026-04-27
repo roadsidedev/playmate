@@ -22,7 +22,7 @@ const HEALTH_CHECK_INTERVAL_MS = 30000; // Check every 30 seconds
 // For 8 vCPU with high-concurrency games: 30 connections (was 20)
 const queryClient = postgres(process.env.DATABASE_URL, {
   max: 30,                           // SCALED: 30 connections for 1000+ players (was 20)
-  idle_timeout: 25,                  // 25s - more aggressive cleanup for high throughput
+  idle_timeout: 60,                  // 60s - keeps connections warm during human think time (was 25s)
   connect_timeout: 5,                // 5s - fail fast in production
   max_lifetime: 60 * 8,              // 8min - shorter lifetime for games (was 10min)
 

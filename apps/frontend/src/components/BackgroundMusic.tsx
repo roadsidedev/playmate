@@ -155,7 +155,7 @@ export function BackgroundMusic({ children }: { children?: ReactNode }) {
   return (
     <MusicContext.Provider value={{ isPlaying, toggleMusic }}>
       {/* Hidden audio element */}
-      <audio ref={audioRef} src="/audio/idea10.mp3" loop preload="auto" />
+      <audio ref={audioRef} src="/audio/idea10.mp3" loop preload="metadata" />
 
       {children}
     </MusicContext.Provider>

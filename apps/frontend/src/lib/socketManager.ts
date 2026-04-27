@@ -12,6 +12,8 @@ interface SocketManagerConfig {
   initialReconnectDelay?: number;
   maxReconnectDelay?: number;
   reconnectJitter?: number;
+  // pingInterval / pongTimeout kept in the interface for backwards compatibility
+  // but are no longer used — Socket.IO's native heartbeat handles keepalive.
   pingInterval?: number;
   pongTimeout?: number;
 }
@@ -40,10 +42,10 @@ class SocketManager {
   private eventListeners: Map<string, Set<Function>> = new Map();
   private disconnectTimeout: NodeJS.Timeout | null = null;
   private reconnectPromise: Promise<TypedSocket | null> | null = null;
-  private pingInterval: NodeJS.Timeout | null = null;
-  private pongTimeout: NodeJS.Timeout | null = null;
-  private lastPongAt: number = Date.now();
-  private pendingPings: number = 0;
+  // Tracks cleanup functions for internal socket listeners so they can be
+  // removed when the socket is replaced or disconnected.
+  private internalCleanups: Array<() => void> = [];
+  private lastHeartbeatAt: number = Date.now();
 
   constructor(config: SocketManagerConfig = {}) {
     this.config = {
@@ -51,8 +53,8 @@ class SocketManager {
       initialReconnectDelay: config.initialReconnectDelay ?? 500,
       maxReconnectDelay: config.maxReconnectDelay ?? 30000,
       reconnectJitter: config.reconnectJitter ?? 0.3,
-      pingInterval: config.pingInterval ?? 10000, // Client-side ping every 10s
-      pongTimeout: config.pongTimeout ?? 5000,   // Expect pong within 5s
+      pingInterval: config.pingInterval ?? 10000,
+      pongTimeout: config.pongTimeout ?? 5000,
     };
   }
 
@@ -89,7 +91,7 @@ class SocketManager {
     try {
       // Disconnect existing socket if any
       if (this.socket) {
-        this.stopKeepalive();
+        this.removeInternalListeners();
         this.socket.disconnect();
         this.cleanup();
       }
@@ -163,63 +165,53 @@ class SocketManager {
   }
 
   /**
-   * Setup all event handlers
+   * Setup all event handlers, storing cleanup callbacks so they can be
+   * removed when the socket is replaced (avoids dangling listeners).
    */
   private setupEventHandlers(): void {
     if (!this.socket) return;
 
+    const socket = this.socket;
+
     // Connection successful
-    this.socket.on("connect", () => {
-      console.log("✅ Socket connected:", this.socket?.id);
-      // Ensure state has the socket instance
-      this.state.socket = this.socket;
+    const onConnect = () => {
+      console.log("✅ Socket connected:", socket.id);
+      this.state.socket = socket;
       this.state.connected = true;
       this.state.reconnectAttempts = 0;
       this.state.isReconnecting = false;
       this.state.lastError = null;
-      
-      // Record connection in monitor
       connectionMonitor.recordConnected();
-      
-      // Start keepalive mechanism
-      this.startKeepalive();
-      
       this.notifyListeners();
-    });
+    };
+    socket.on("connect", onConnect);
+    this.internalCleanups.push(() => socket.off("connect", onConnect));
 
     // Connection lost
-    this.socket.on("disconnect", (reason: string) => {
+    const onDisconnect = (reason: string) => {
       console.log("❌ Socket disconnected:", reason);
       this.state.connected = false;
-      
-      // Stop keepalive on disconnect
-      this.stopKeepalive();
-      
-      // Record disconnection in monitor
       connectionMonitor.recordDisconnected();
-      
       this.notifyListeners();
 
-      // Don't reconnect if disconnect was intentional
-      if (reason === "io client disconnect" || 
-          reason === "io client namespace disconnect" || 
+      if (reason === "io client disconnect" ||
+          reason === "io client namespace disconnect" ||
           reason === "namespace disconnect") {
         console.log("[SocketManager] Intentional disconnect, not reconnecting");
         return;
       }
 
-      // For transport errors, Socket.IO will auto-reconnect
-      // We just need to track the state
       if (reason === "transport close" || reason === "transport error") {
         console.log("[SocketManager] Transport error, Socket.IO will auto-reconnect");
       }
-    });
+    };
+    socket.on("disconnect", onDisconnect);
+    this.internalCleanups.push(() => socket.off("disconnect", onDisconnect));
 
     // Connection error
-    this.socket.on("connect_error", (error) => {
+    const onConnectError = (error: Error) => {
       console.error("🔴 Socket connection error:", error.message);
 
-      // Distinguish error types for better logging
       const errorMessage = error.message.toLowerCase();
       if (errorMessage.includes("cors")) {
         console.error("CORS Error: Check backend CORS configuration");
@@ -231,122 +223,82 @@ class SocketManager {
 
       this.state.lastError = error;
       this.state.reconnectAttempts++;
-      
-      // Track in connection monitor
       connectionMonitor.recordReconnectAttempt(this.state.reconnectAttempts);
-      
       this.notifyListeners();
-    });
+    };
+    socket.on("connect_error", onConnectError);
+    this.internalCleanups.push(() => socket.off("connect_error", onConnectError));
 
     // Socket-level error
-    this.socket.on("error", (error) => {
+    const onError = (error: any) => {
       console.error("🔴 Socket error:", error);
       this.state.lastError = error instanceof Error ? error : new Error(String(error));
       this.notifyListeners();
-    });
+    };
+    socket.on("error", onError);
+    this.internalCleanups.push(() => socket.off("error", onError));
 
-    // Track pong responses for keepalive monitoring
-    (this.socket as any).on("pong", () => {
-      const latency = Date.now() - this.lastPongAt;
-      this.lastPongAt = Date.now();
-      this.pendingPings = Math.max(0, this.pendingPings - 1);
-      
-      // Record latency in connection monitor
-      connectionMonitor.recordLatency(latency);
-      
-      // Clear pong timeout
-      if (this.pongTimeout) {
-        clearTimeout(this.pongTimeout);
-        this.pongTimeout = null;
-      }
-    });
+    // Track Socket.IO protocol heartbeat for latency monitoring.
+    // This is the engine-level ping/pong — no custom ping event needed.
+    const engine = (socket as any).io?.engine;
+    if (engine) {
+      const onHeartbeat = () => {
+        const latency = Date.now() - this.lastHeartbeatAt;
+        this.lastHeartbeatAt = Date.now();
+        connectionMonitor.recordLatency(latency);
+      };
+      engine.on("heartbeat", onHeartbeat);
+      this.internalCleanups.push(() => engine.off("heartbeat", onHeartbeat));
+    }
 
     // Handle reconnection success
-    (this.socket as any).on("reconnect", (attemptNumber: number) => {
+    const onReconnect = (attemptNumber: number) => {
       console.log(`✅ Socket reconnected after ${attemptNumber} attempts`);
       connectionMonitor.recordReconnectSuccess();
       this.state.reconnectAttempts = 0;
       this.state.isReconnecting = false;
-      this.startKeepalive();
       this.notifyListeners();
-    });
+    };
+    (socket as any).on("reconnect", onReconnect);
+    this.internalCleanups.push(() => (socket as any).off("reconnect", onReconnect));
 
     // Handle reconnection attempt
-    (this.socket as any).on("reconnect_attempt", (attemptNumber: number) => {
+    const onReconnectAttempt = (attemptNumber: number) => {
       console.log(`🔄 Reconnection attempt ${attemptNumber}`);
       this.state.isReconnecting = true;
       connectionMonitor.recordReconnectAttempt(attemptNumber);
       this.notifyListeners();
-    });
+    };
+    (socket as any).on("reconnect_attempt", onReconnectAttempt);
+    this.internalCleanups.push(() => (socket as any).off("reconnect_attempt", onReconnectAttempt));
 
     // Handle reconnection error
-    (this.socket as any).on("reconnect_error", (error: Error) => {
+    const onReconnectError = (error: Error) => {
       console.error("🔴 Reconnection error:", error.message);
       this.state.lastError = error;
       this.notifyListeners();
-    });
+    };
+    (socket as any).on("reconnect_error", onReconnectError);
+    this.internalCleanups.push(() => (socket as any).off("reconnect_error", onReconnectError));
 
     // Handle reconnection failed
-    (this.socket as any).on("reconnect_failed", () => {
+    const onReconnectFailed = () => {
       console.error("🚫 Reconnection failed after all attempts");
       this.state.isReconnecting = false;
       this.state.lastError = new Error("Reconnection failed after all attempts");
       this.notifyListeners();
-    });
+    };
+    (socket as any).on("reconnect_failed", onReconnectFailed);
+    this.internalCleanups.push(() => (socket as any).off("reconnect_failed", onReconnectFailed));
   }
 
   /**
-   * Start keepalive mechanism to prevent idle timeouts
+   * Remove all internal listeners registered by setupEventHandlers.
+   * Called before replacing the socket to prevent dangling listeners.
    */
-  private startKeepalive(): void {
-    this.stopKeepalive(); // Clear any existing interval
-    
-    this.lastPongAt = Date.now();
-    this.pendingPings = 0;
-    
-    // Send periodic pings to keep connection alive
-    this.pingInterval = setInterval(() => {
-      if (!this.socket?.connected) {
-        this.stopKeepalive();
-        return;
-      }
-
-      // Check if previous pong was received
-      if (this.pendingPings > 0) {
-        const timeSinceLastPong = Date.now() - this.lastPongAt;
-        if (timeSinceLastPong > this.config.pongTimeout) {
-          console.warn('[SocketManager] Pong timeout, connection may be stale');
-          // Don't disconnect immediately - let Socket.IO handle it
-          // But record it in the monitor
-          connectionMonitor.recordLatency(9999); // High latency indicator
-        }
-      }
-
-      // Send ping
-      this.pendingPings++;
-      this.lastPongAt = Date.now();
-      
-      try {
-        (this.socket as any).emit("ping");
-      } catch (error) {
-        console.error('[SocketManager] Failed to send ping:', error);
-      }
-    }, this.config.pingInterval);
-  }
-
-  /**
-   * Stop keepalive mechanism
-   */
-  private stopKeepalive(): void {
-    if (this.pingInterval) {
-      clearInterval(this.pingInterval);
-      this.pingInterval = null;
-    }
-    if (this.pongTimeout) {
-      clearTimeout(this.pongTimeout);
-      this.pongTimeout = null;
-    }
-    this.pendingPings = 0;
+  private removeInternalListeners(): void {
+    this.internalCleanups.forEach(fn => fn());
+    this.internalCleanups = [];
   }
 
   /**
@@ -371,7 +323,7 @@ class SocketManager {
     // Update connection quality from monitor
     const monitorMetrics = connectionMonitor.getMetrics();
     this.state.connectionQuality = monitorMetrics.quality;
-    
+
     const snapshot = { ...this.state };
     this.listeners.forEach((listener) => {
       try {
@@ -408,6 +360,7 @@ class SocketManager {
    */
   disconnect(): void {
     if (this.socket) {
+      this.removeInternalListeners();
       this.socket.disconnect();
       this.socket = null;
     }
@@ -423,8 +376,6 @@ class SocketManager {
       this.disconnectTimeout = null;
     }
 
-    this.stopKeepalive();
-
     this.state = {
       socket: null,
       connected: false,
@@ -436,7 +387,7 @@ class SocketManager {
 
     // Clear event listeners
     this.eventListeners.clear();
-    
+
     // Stop connection monitor
     connectionMonitor.stop();
   }
