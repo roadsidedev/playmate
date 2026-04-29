@@ -221,6 +221,16 @@ export function useGameSocket(gameId: string) {
           activeCapturePosition: moveData.active_capture_position ?? null,
         }));
       },
+      // Poker-specific: server broadcasts board state after each action
+      poker_action_applied: (data: { game_id: string; board_state: PokerBoardState; last_action: any }) => {
+        preMoveStateRef.current = null;
+        setMoveState(prev => ({
+          boardState: data.board_state as any,
+          currentTurn: prev.currentTurn,
+          lastMove: prev.lastMove,
+          moveSequence: prev.moveSequence + 1,
+        }));
+      },
       invalid_move: (reason: string) => {
         setError(`Invalid move: ${reason}`);
         // Rollback both boardState+currentTurn and activeCapturePosition
