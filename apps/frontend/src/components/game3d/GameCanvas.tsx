@@ -35,6 +35,7 @@ function WebGLCleanup() {
   const { gl } = useThree();
 
   useEffect(() => {
+    gl.shadowMap.type = THREE.PCFShadowMap;
     return () => {
       gl.dispose();
       gl.forceContextLoss();
@@ -70,9 +71,6 @@ export function GameCanvas({ children }: { children: ReactNode }) {
         gl={{
           antialias: true,
           alpha: false,
-          shadowMap: {
-            type: THREE.PCFShadowMap,
-          },
         }}
         style={{ background: bgColor }}
       >
