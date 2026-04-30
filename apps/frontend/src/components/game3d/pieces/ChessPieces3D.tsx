@@ -218,10 +218,18 @@ export const ChessPiece3D = memo(function ChessPiece3D({
     targetY.current = lifted ? BASE_Y + HOVER_LIFT : BASE_Y;
   }, [lifted]);
 
+  useEffect(() => {
+    return () => {
+      document.body.style.cursor = "auto";
+    };
+  }, []);
+
   useFrame(() => {
     if (!groupRef.current) return;
+    const currentY = groupRef.current.position.y;
+    if (Math.abs(currentY - targetY.current) < 0.001) return;
     groupRef.current.position.y = THREE.MathUtils.lerp(
-      groupRef.current.position.y,
+      currentY,
       targetY.current,
       0.12
     );

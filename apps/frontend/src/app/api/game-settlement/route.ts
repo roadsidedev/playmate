@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 const BACKEND_API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 const API_KEY = process.env.API_KEY;
+const BACKEND_TIMEOUT_MS = 10000;
 
 export async function POST(request: NextRequest) {
   try {
@@ -30,14 +31,34 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const backendResponse = await fetch(`${BACKEND_API_URL}/api/games/${backendGameId}/sign-result`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': API_KEY,
-      },
-      body: JSON.stringify({ outcome }),
-    });
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), BACKEND_TIMEOUT_MS);
+
+    let backendResponse: Response;
+    try {
+      backendResponse = await fetch(`${BACKEND_API_URL}/api/games/${backendGameId}/sign-result`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': API_KEY,
+        },
+        body: JSON.stringify({ outcome }),
+        signal: controller.signal,
+      });
+    } catch (fetchError: any) {
+      clearTimeout(timeoutId);
+      const message = fetchError?.code === 'ECONNREFUSED'
+        ? 'Settlement service is currently unavailable — please try again later'
+        : fetchError?.code === 'ETIMEDOUT' || fetchError?.name === 'AbortError'
+          ? 'Settlement service timed out — please try again'
+          : 'Failed to connect to settlement service';
+      return NextResponse.json(
+        { success: false, error: { message } },
+        { status: 503 }
+      );
+    }
+
+    clearTimeout(timeoutId);
 
     if (!backendResponse.ok) {
       const errorData = await backendResponse.json().catch(() => ({}));

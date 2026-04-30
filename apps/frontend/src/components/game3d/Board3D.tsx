@@ -34,6 +34,21 @@ const PALETTES = {
   },
 } as const;
 
+const MoveIndicator = memo(function MoveIndicator() {
+  return (
+    <mesh position={[0, 0.075, 0]}>
+      <cylinderGeometry args={[0.13, 0.13, 0.025, 24]} />
+      <meshStandardMaterial
+        color="#22c55e"
+        emissive="#22c55e"
+        emissiveIntensity={0.55}
+        metalness={0.1}
+        roughness={0.5}
+      />
+    </mesh>
+  );
+});
+
 function tileWorld(row: number, col: number, N: number): [number, number, number] {
   return [col - (N - 1) / 2, 0, (N - 1) / 2 - row];
 }
@@ -158,18 +173,7 @@ export const Board3D = memo(function Board3D({
               roughness={0.55}
               envMapIntensity={0.6}
             />
-            {state === "valid" && (
-              <mesh position={[0, 0.075, 0]}>
-                <cylinderGeometry args={[0.13, 0.13, 0.025, 24]} />
-                <meshStandardMaterial
-                  color="#22c55e"
-                  emissive="#22c55e"
-                  emissiveIntensity={0.55}
-                  metalness={0.1}
-                  roughness={0.5}
-                />
-              </mesh>
-            )}
+            {state === "valid" && <MoveIndicator />}
           </mesh>
         );
       })}

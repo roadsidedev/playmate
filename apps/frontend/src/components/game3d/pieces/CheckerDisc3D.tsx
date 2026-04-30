@@ -55,16 +55,26 @@ export const CheckerDisc3D = memo(function CheckerDisc3D({
     targetY.current = lifted ? BASE_Y + HOVER_LIFT : BASE_Y;
   }, [lifted]);
 
+  useEffect(() => {
+    return () => {
+      document.body.style.cursor = "auto";
+    };
+  }, []);
+
   useFrame((state) => {
     if (!groupRef.current) return;
-    groupRef.current.position.y = THREE.MathUtils.lerp(
-      groupRef.current.position.y,
-      targetY.current,
-      0.12
-    );
+    const currentY = groupRef.current.position.y;
+    const needsLerp = Math.abs(currentY - targetY.current) >= 0.001;
+    if (needsLerp) {
+      groupRef.current.position.y = THREE.MathUtils.lerp(
+        currentY,
+        targetY.current,
+        0.12
+      );
+    }
     if (rimMatRef.current && mustCapture) {
       rimMatRef.current.emissiveIntensity = 0.45 + 0.4 * Math.sin(state.clock.elapsedTime * 5);
-    } else if (rimMatRef.current) {
+    } else if (rimMatRef.current && needsLerp) {
       rimMatRef.current.emissiveIntensity = 0;
     }
   });

@@ -94,14 +94,13 @@ class PerformanceMonitor {
   private startMemoryMonitoring() {
     if (typeof window === 'undefined') return;
 
-    // Only track in development or with explicit opt-in
     if (!this.isProduction || (window as any).__ENABLE_PERF_MONITOR__) {
-      setInterval(() => {
+      this.memoryIntervalId = setInterval(() => {
         if ((performance as any).memory) {
-          const memUsage = (performance as any).memory.usedJSHeapSize / 1048576; // Convert to MB
+          const memUsage = (performance as any).memory.usedJSHeapSize / 1048576;
           this.addGameMetric('memoryUsage', memUsage);
         }
-      }, 10000); // Sample every 10 seconds
+      }, 10000);
     }
   }
 
@@ -134,6 +133,7 @@ class PerformanceMonitor {
 
   private beaconQueue: Array<{ name: string; value: number; rating: string; timestamp: number }> = [];
   private beaconTimeout: NodeJS.Timeout | null = null;
+  private memoryIntervalId: ReturnType<typeof setInterval> | null = null;
 
   /**
    * Queue metrics for batched beacon reporting
@@ -285,6 +285,20 @@ class PerformanceMonitor {
     console.log('Socket Latency:', `${stats.socketLatency.avg.toFixed(2)}ms avg, ${stats.socketLatency.p95.toFixed(2)}ms p95`);
     console.log('Memory Usage:', `${stats.memoryUsage.avg.toFixed(2)}MB avg, ${stats.memoryUsage.max.toFixed(2)}MB max`);
     console.groupEnd();
+  }
+
+  /**
+   * Stop all monitoring and clear resources
+   */
+  public stop() {
+    if (this.memoryIntervalId) {
+      clearInterval(this.memoryIntervalId);
+      this.memoryIntervalId = null;
+    }
+    if (this.beaconTimeout) {
+      clearTimeout(this.beaconTimeout);
+      this.beaconTimeout = null;
+    }
   }
 
   /**

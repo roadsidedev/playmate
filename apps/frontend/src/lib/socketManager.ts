@@ -46,6 +46,9 @@ class SocketManager {
   // removed when the socket is replaced or disconnected.
   private internalCleanups: Array<() => void> = [];
   private lastHeartbeatAt: number = Date.now();
+  private transportCloseCount = 0;
+  private transportCloseWindowStart = 0;
+  private beforeUnloadBound = false;
 
   constructor(config: SocketManagerConfig = {}) {
     this.config = {
@@ -103,7 +106,7 @@ class SocketManager {
         reconnectionAttempts: this.config.maxReconnectAttempts,
         reconnectionDelay: this.config.initialReconnectDelay,
         reconnectionDelayMax: this.config.maxReconnectDelay,
-        timeout: 20000, // Increased timeout for slow connections
+        timeout: 30000, // Increased timeout for slow connections and GC pauses
         randomizationFactor: this.config.reconnectJitter,
         // Prefer WebSocket directly — skips the HTTP polling handshake that adds
         // ~1-3s of initial latency on mobile and slow connections.
@@ -122,8 +125,17 @@ class SocketManager {
       this.setupEventHandlers();
       connectionMonitor.start();
 
+      if (!this.beforeUnloadBound) {
+        this.beforeUnloadBound = true;
+        window.addEventListener("beforeunload", () => {
+          if (this.socket?.connected) {
+            this.socket.disconnect();
+          }
+        });
+      }
+
       // Wait for connection with timeout
-      return await this.waitForConnection(20000);
+      return await this.waitForConnection(30000);
     } catch (error) {
       console.error("Failed to create socket connection:", error);
       this.state.lastError = error instanceof Error ? error : new Error(String(error));
@@ -202,7 +214,27 @@ class SocketManager {
       }
 
       if (reason === "transport close" || reason === "transport error") {
-        console.log("[SocketManager] Transport error, Socket.IO will auto-reconnect");
+        const now = Date.now();
+        if (now - this.transportCloseWindowStart > 30000) {
+          this.transportCloseCount = 0;
+          this.transportCloseWindowStart = now;
+        }
+        this.transportCloseCount++;
+
+        if (this.transportCloseCount >= 3) {
+          console.warn("[SocketManager] Circuit breaker: 3+ transport closes in 30s, switching to polling-only");
+          this.transportCloseCount = 0;
+          this.transportCloseWindowStart = now;
+          if (this.socket) {
+            this.removeInternalListeners();
+            this.socket.disconnect();
+            this.socket.io.opts.transports = ["polling"];
+            this.socket.io.opts.upgrade = false;
+            this.socket.connect();
+          }
+        } else {
+          console.log("[SocketManager] Transport error, Socket.IO will auto-reconnect");
+        }
       }
     };
     socket.on("disconnect", onDisconnect);

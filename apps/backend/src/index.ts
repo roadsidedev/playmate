@@ -101,7 +101,7 @@ const io = new Server(httpServer, {
   },
 
   // PRODUCTION CRITICAL: Limits to prevent resource exhaustion
-  maxHttpBufferSize: 1e6,    // 1MB max payload size
+  maxHttpBufferSize: 2e6,    // 2MB max payload size
 
   // PRODUCTION: Optimized for high throughput
   cookie: false,             // Disable cookies to reduce overhead

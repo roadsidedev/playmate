@@ -7,10 +7,12 @@ import { useState, useCallback } from 'react';
 import { useSettleGame, useTransactionConfirmation } from './contracts/useEscrowV4';
 import { GameOutcome } from './contracts/escrowV4';
 
+const SETTLEMENT_TIMEOUT_MS = 15000;
+const SETTLEMENT_MAX_RETRIES = 3;
+const SETTLEMENT_BACKOFF_MS = [1000, 2000, 4000];
+
 interface SettleGameParams {
-    /** Internal backend UUID — used for the sign-result API call */
     backendGameId: string;
-    /** On-chain numeric game ID — used for the smart-contract call */
     contractGameId: string;
     winner: 'host' | 'opponent' | 'draw';
 }
@@ -25,6 +27,46 @@ interface SettleGameResult {
     txHash: `0x${string}` | undefined;
 }
 
+async function fetchWithRetry(
+    url: string,
+    options: RequestInit,
+    maxRetries: number
+): Promise<Response> {
+    let lastError: Error | null = null;
+
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        if (attempt > 0) {
+            const delay = SETTLEMENT_BACKOFF_MS[Math.min(attempt - 1, SETTLEMENT_BACKOFF_MS.length - 1)];
+            await new Promise(resolve => setTimeout(resolve, delay));
+        }
+
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), SETTLEMENT_TIMEOUT_MS);
+
+        try {
+            const response = await fetch(url, {
+                ...options,
+                signal: controller.signal,
+            });
+            clearTimeout(timeoutId);
+            return response;
+        } catch (err) {
+            clearTimeout(timeoutId);
+            lastError = err instanceof Error ? err : new Error(String(err));
+
+            if (lastError.name === 'AbortError') {
+                lastError = new Error('Settlement request timed out — please try again');
+            }
+
+            if (attempt < maxRetries) {
+                console.warn(`[Settlement] Attempt ${attempt + 1}/${maxRetries + 1} failed: ${lastError.message}`);
+            }
+        }
+    }
+
+    throw lastError ?? new Error('Failed to settle game');
+}
+
 export function useGameSettlement(): SettleGameResult {
     const [isGettingSignature, setIsGettingSignature] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -37,14 +79,17 @@ export function useGameSettlement(): SettleGameResult {
             setError(null);
             setIsGettingSignature(true);
 
-            // Step 1: Get EIP-712 signature from backend proxy (adds API key server-side)
-            const response = await fetch('/api/game-settlement', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
+            const response = await fetchWithRetry(
+                '/api/game-settlement',
+                {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ backendGameId, outcome: winner }),
                 },
-                body: JSON.stringify({ backendGameId, outcome: winner }),
-            });
+                SETTLEMENT_MAX_RETRIES
+            );
 
             if (!response.ok) {
                 const errorData = await response.json().catch(() => ({}));
@@ -61,7 +106,6 @@ export function useGameSettlement(): SettleGameResult {
 
             setIsGettingSignature(false);
 
-            // Step 2: Map outcome to contract enum
             let outcomeEnum: number;
             switch (winner) {
                 case 'host':
@@ -77,7 +121,6 @@ export function useGameSettlement(): SettleGameResult {
                     throw new Error('Invalid game outcome');
             }
 
-            // Step 3: Settle on-chain using the numeric contract game ID
             settleOnChain({
                 gameId: BigInt(contractGameId),
                 outcome: outcomeEnum,

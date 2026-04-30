@@ -103,6 +103,10 @@ export function SettlementButton({ backendGameId, contractGameId, winner, isWinn
         await settleGame({ backendGameId, contractGameId, winner });
     };
 
+    const handleRetrySettle = async () => {
+        await settleGame({ backendGameId, contractGameId, winner });
+    };
+
     const isLoading = isGettingSignature || isSettling || isConfirming;
     const loadingText = isGettingSignature
         ? 'Getting signature...'
@@ -200,11 +204,22 @@ export function SettlementButton({ backendGameId, contractGameId, winner, isWinn
                         </div>
 
                         {manualError && (
-                            <div className="border-2 border-neo-black bg-[var(--error)] p-3">
-                                <div className="flex items-center gap-2 text-white">
-                                    <AlertCircle className="h-4 w-4 flex-shrink-0" />
-                                    <span className="text-xs font-bold normal-case">{manualError}</span>
+                            <div className="space-y-2">
+                                <div className="border-2 border-neo-black bg-[var(--error)] p-3">
+                                    <div className="flex items-center gap-2 text-white">
+                                        <AlertCircle className="h-4 w-4 flex-shrink-0" />
+                                        <span className="text-xs font-bold normal-case">{manualError}</span>
+                                    </div>
                                 </div>
+                                <BrutalistButton
+                                    onClick={handleRetrySettle}
+                                    disabled={isLoading}
+                                    className="w-full h-10 text-xs"
+                                    variant="outline"
+                                >
+                                    {isLoading && <Loader2 className="h-3 w-3 mr-2 animate-spin" />}
+                                    Retry Settlement
+                                </BrutalistButton>
                             </div>
                         )}
 
