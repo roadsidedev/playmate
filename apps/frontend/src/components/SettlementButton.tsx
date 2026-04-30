@@ -215,7 +215,6 @@ export function SettlementButton({ backendGameId, contractGameId, winner, isWinn
                                     onClick={handleRetrySettle}
                                     disabled={isLoading}
                                     className="w-full h-10 text-xs"
-                                    variant="outline"
                                 >
                                     {isLoading && <Loader2 className="h-3 w-3 mr-2 animate-spin" />}
                                     Retry Settlement
