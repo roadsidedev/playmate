@@ -299,9 +299,10 @@ export function registerGameManagementHandlers(
       }
 
       if (!data.game_id) return;
-      // Try the in-memory hot cache first (O(1)) — avoids a DB round-trip for active games.
-      // Falls back to getGame() on a cold cache (server restart, first join, etc.).
-      const existingGame = gameService.getGameFast(data.game_id) ?? await gameService.getGame(data.game_id);
+      // Always use getGame() here — it returns a properly serialized Game object
+      // (BigInt → string via toGame()).  getGameFast() returns raw DB rows with
+      // native BigInt fields that crash Socket.IO's internal JSON.stringify().
+      const existingGame = await gameService.getGame(data.game_id);
       if (!existingGame) return;
 
       const isPlayer = existingGame.player1_id === userId || existingGame.player2_id === userId;
@@ -569,6 +570,8 @@ export function registerGameplayHandlers(
       const userId = socket.userId;
       if (!userId) return;
 
+      // SAFETY: cachedGame is a raw DB row (BigInt stake). Use only for internal
+      // lookups (rate-limit, game-type routing) — never pass to socket.emit().
       const cachedGame = gameService.getGameFast(data.game_id);
       const isCompetitive = !cachedGame || cachedGame.game_mode !== "free_play";
       if (!checkMoveRateLimit(socket.id, isCompetitive)) {
