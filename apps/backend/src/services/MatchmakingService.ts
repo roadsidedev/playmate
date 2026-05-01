@@ -260,34 +260,74 @@ export class MatchmakingService {
 
       this.removeFromQueue(matchedGame.id);
 
-      const [startedGame, wallets] = await Promise.all([
-        this.gameService.startGame(matchedGame.id),
-        this.gameService.getPlayerWalletAddresses(matchedGame.player1_id, matchedGame.player2_id),
-      ]);
+      // For competitive games with a contract_game_id, we MUST wait for player 2
+      // to join on-chain before starting the game. If we start immediately,
+      // settlement will fail because the on-chain state remains PENDING.
+      // We emit game_matched first (with wallets), then join_game_on_chain_required,
+      // then wait for game_joined_on_chain event before calling startGame().
+      const wallets = await this.gameService.getPlayerWalletAddresses(
+        matchedGame.player1_id,
+        matchedGame.player2_id
+      );
 
       player1Socket.emit("game_matched", { ...matchedGame, ...wallets });
       player2Socket.emit("game_matched", { ...matchedGame, ...wallets });
-      this.io.to(`game:${matchedGame.id}`).emit("game_started", { ...startedGame, ...wallets });
 
       // For competitive games with a contract_game_id, player 2 must also
       // join on-chain for settlement to work. Emit a directive so the
       // frontend can send the joinGame tx (USDC approval + contract call).
+      // Also start a 60s timeout — if player 2 doesn't join on-chain,
+      // we cancel the match and re-queue both players.
       if (matchedGame.game_mode === "competitive" && matchedGame.contract_game_id) {
         const stakeUSDC = Number(matchedGame.stake) / 1_000_000;
-        logger.info("Emitting join_game_on_chain_required to player 2", {
+        logger.info("Emitting join_game_on_chain_required to player 2 (60s timeout started)", {
           gameId: matchedGame.id,
           contractGameId: matchedGame.contract_game_id,
           stakeUSDC,
         });
+
         player2Socket.emit("join_game_on_chain_required", {
           game_id: matchedGame.id,
           contract_game_id: matchedGame.contract_game_id,
           stake_usdc: stakeUSDC,
         });
-      }
 
-      // Notify lobby immediately — game2 cleanup is non-critical and runs in background
-      this.notifyActiveGamesChange();
+        // 60s timeout: if player 2 doesn't join on-chain, cancel the match
+        const timeoutHandle = setTimeout(async () => {
+          logger.warn(`Player 2 did not join on-chain within 60s — cancelling match ${matchedGame.id}`);
+
+          try {
+            await this.gameService.cancelGame(matchedGame.id);
+            await this.gameService.cancelGame(game2.id);
+
+            player1Socket.emit("match_cancelled", {
+              reason: "opponent_did_not_join_on_chain",
+              message: "Opponent did not join the game on-chain within 60 seconds. Your stake has been refunded.",
+            });
+            player2Socket.emit("match_cancelled", {
+              reason: "opponent_did_not_join_on_chain",
+              message: "You did not join the game on-chain within 60 seconds. Your stake has been refunded.",
+            });
+
+            // Re-queue both players so they can find new matches
+            this.requeueEntry({ ...game1Entry, timestamp: Date.now() });
+            this.requeueEntry({ ...game2Entry, timestamp: Date.now() });
+
+            this.notifyActiveGamesChange();
+          } catch (err) {
+            logger.error(`Failed to cancel match ${matchedGame.id} after timeout:`, err);
+          }
+        }, 60_000);
+
+        // Store timeout handle on the socket so it can be cleared when player 2 joins
+        (player2Socket as any).__joinTimeout = timeoutHandle;
+        (player1Socket as any).__joinTimeout = timeoutHandle;
+      } else {
+        // Non-competitive or no contract — start immediately (existing behavior)
+        const startedGame = await this.gameService.startGame(matchedGame.id);
+        this.io.to(`game:${matchedGame.id}`).emit("game_started", { ...startedGame, ...wallets });
+        this.notifyActiveGamesChange();
+      }
 
       // Fire-and-forget: cancel the now-redundant game2 record without blocking the match path
       this.gameService.cancelGame(game2.id)

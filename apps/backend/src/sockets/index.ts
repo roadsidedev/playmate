@@ -24,7 +24,7 @@ import type {
   RuleType,
   GameMode,
 } from "@playmate/shared-types";
-import { getGameTypeFromRule, GameType } from "@playmate/shared-types";
+import { getGameTypeFromRule, GameType, GameState as OnChainGameState, CHECKERS_ESCROW_V4_ABI } from "@playmate/shared-types";
 import {
   registerGameManagementHandlers,
   registerGameplayHandlers,
@@ -227,6 +227,65 @@ async function attemptAutoSettlement(game: Game, io: Server) {
       });
       return;
     }
+  }
+
+  // Pre-check: verify on-chain state is PLAYING before attempting settlement.
+  // If the opponent never joined on-chain (state = PENDING), settlement would
+  // revert with GameNotPlaying. Catching this early avoids the 25s timeout and
+  // gives the user a meaningful error immediately.
+  try {
+    const contractAddress = process.env.CONTRACT_ADDRESS;
+    const rpcUrl = process.env.RPC_URL;
+    if (contractAddress && rpcUrl) {
+      const { createPublicClient, http } = await import("viem");
+      const { baseSepolia } = await import("viem/chains");
+
+      const client = createPublicClient({
+        chain: baseSepolia,
+        transport: http(rpcUrl),
+      });
+
+      const onChainGame = (await client.readContract({
+        address: contractAddress as `0x${string}`,
+        abi: CHECKERS_ESCROW_V4_ABI,
+        functionName: "getGame",
+        args: [BigInt(game.contract_game_id)],
+      })) as any;
+
+      const onChainState = Number(onChainGame.state);
+
+      if (onChainState !== OnChainGameState.PLAYING) {
+        logger.warn('Auto-settlement skipped: on-chain game not in PLAYING state', {
+          gameId: game.id,
+          contractGameId: game.contract_game_id,
+          onChainState,
+          stateName: OnChainGameState[onChainState] ?? 'UNKNOWN',
+        });
+
+        const userMessage = onChainState === OnChainGameState.PENDING
+          ? 'Opponent did not join on-chain. Game cannot be settled automatically. Contact support for a refund.'
+          : `Game is not in a settleable state (state: ${onChainState} = ${OnChainGameState[onChainState] ?? 'UNKNOWN'}). Contact support.`;
+
+        io.to(`game:${game.id}`).emit('game_settled_automatically', {
+          success: false,
+          error: userMessage,
+        });
+        return;
+      }
+
+      logger.info('On-chain state pre-check passed: PLAYING', {
+        gameId: game.id,
+        contractGameId: game.contract_game_id,
+      });
+    }
+  } catch (preCheckError) {
+    // Non-blocking: if the pre-check RPC call fails, proceed with the actual
+    // settlement attempt (which will do its own simulation). Log for diagnostics.
+    logger.warn('On-chain state pre-check failed (proceeding with settlement attempt)', {
+      gameId: game.id,
+      contractGameId: game.contract_game_id,
+      error: preCheckError instanceof Error ? preCheckError.message : 'Unknown error',
+    });
   }
 
   try {

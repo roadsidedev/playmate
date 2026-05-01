@@ -436,6 +436,23 @@ export function registerGameManagementHandlers(
         io.to(`game:${data.game_id}`).emit("game_started", { ...startedGame, ...wallets });
         emitActiveGamesSnapshot().catch(() => {});
 
+        // Clear the 60s join timeout that MatchmakingService started
+        // This prevents the match cancellation after player 2 successfully joins on-chain
+        const gameRoom = io.sockets.adapter.rooms.get(`game:${data.game_id}`);
+        if (gameRoom) {
+          for (const socketId of gameRoom) {
+            const socket = io.sockets.sockets.get(socketId);
+            if (socket && (socket as any).__joinTimeout) {
+              clearTimeout((socket as any).__joinTimeout);
+              delete (socket as any).__joinTimeout;
+              logger.info("Cleared join_on_chain timeout after successful on-chain join", {
+                gameId: data.game_id,
+                socketId: socket.id,
+              });
+            }
+          }
+        }
+
         if (startedGame.game_mode === "free_play" && startedGame.current_turn === "black") {
           makeAIMove(io, startedGame.id);
         }

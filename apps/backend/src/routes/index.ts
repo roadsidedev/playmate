@@ -691,7 +691,7 @@ apiRouter.post("/games/:gameId/sign-result", requireApiKey, strictRateLimitMiddl
       }
 
       // The contract only allows settlement from PLAYING state.
-      // PENDING means the opponent never joined — settlement would revert.
+      // PENDING means the opponent never joined on-chain — settlement would revert.
       if (onChainState !== GameState.PLAYING) {
         logger.error('On-chain game not in settleable state', {
           gameId: game.id,
@@ -700,6 +700,15 @@ apiRouter.post("/games/:gameId/sign-result", requireApiKey, strictRateLimitMiddl
           stateName: GameState[onChainState] ?? 'UNKNOWN',
           outcome,
         });
+
+        // More specific error message for PENDING state (opponent never joined)
+        if (onChainState === GameState.PENDING) {
+          throw new AppError(400,
+            "Opponent did not join the game on-chain. The game cannot be settled. " +
+            "Please contact support for a refund of your stake."
+          );
+        }
+
         throw new AppError(400, `Game is not in a settleable state on-chain (state: ${onChainState} = ${GameState[onChainState] ?? 'UNKNOWN'}). Please contact support.`);
       }
 
