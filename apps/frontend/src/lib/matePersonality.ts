@@ -68,7 +68,7 @@ export function getPersonalizedGreeting(
   isFirstVisit: boolean,
   streak: number,
   name: string | null | undefined,
-  lastActivity: Date | null
+  lastActivity: any
 ): string[] {
   const n = firstName(name);
 
