@@ -15,6 +15,74 @@ import { BrutalistButton } from "./ui/neo/BrutalistButton";
 import { Trophy, Wand2, Settings } from "lucide-react";
 import { WallpaperWrapper } from "./ui/WallpaperWrapper";
 import { getTournamentFormatExplainer } from "@/lib/matePersonality";
+import { useWriteContract, useWaitForTransactionReceipt, useAccount, usePublicClient } from "wagmi";
+import { parseUnits, keccak256, toBytes, decodeEventLog } from "viem";
+import { toast } from "sonner";
+import { useFactoryUSDCApproval } from "@/lib/useFactoryUSDCApproval";
+import { parseTransactionError } from "@/lib/parseTransactionError";
+import confetti from "canvas-confetti";
+import { usePrivyAuth } from "@/lib/usePrivyAuth";
+import { tournamentSchema } from "@/schemas/tournamentSchema";
+
+const FACTORY_ABI = [
+    {
+        inputs: [
+            {
+                components: [
+                    { name: "tournamentType", type: "uint8" },
+                    { name: "name", type: "string" },
+                    { name: "description", type: "string" },
+                    { name: "maxPlayers", type: "uint256" },
+                    { name: "registrationMode", type: "uint8" },
+                    { name: "entryFee", type: "uint256" },
+                    { name: "startTime", type: "uint256" },
+                    { name: "endTime", type: "uint256" },
+                    { name: "host", type: "address" },
+                    { name: "gameAddress", type: "address" },
+                    { name: "seedingMode", type: "uint8" },
+                    { name: "whitelist", type: "address[]" },
+                    { name: "passcodeHash", type: "bytes32" },
+                    {
+                        components: [
+                            { name: "firstPlaceBps", type: "uint256" },
+                            { name: "secondPlaceBps", type: "uint256" },
+                            { name: "thirdPlaceBps", type: "uint256" },
+                            { name: "fourthPlaceBps", type: "uint256" },
+                            { name: "platformFeeBps", type: "uint256" }
+                        ],
+                        name: "prizes",
+                        type: "tuple"
+                    },
+                    { name: "autoStart", type: "bool" },
+                    { name: "minPlayers", type: "uint256" },
+                    { name: "seedList", type: "address[]" },
+                    { name: "bracketSize", type: "uint256" }
+                ],
+                name: "params",
+                type: "tuple"
+            },
+            { name: "initialPrizePool", type: "uint256" }
+        ],
+        name: "createTournament",
+        outputs: [{ name: "", type: "uint256" }],
+        stateMutability: "payable",
+        type: "function"
+    }
+] as const;
+
+const FACTORY_ADDRESS = process.env.NEXT_PUBLIC_TOURNAMENT_FACTORY_ADDRESS as `0x${string}`;
+
+const TOURNAMENT_CREATED_EVENT = {
+    type: 'event' as const,
+    name: 'TournamentCreated',
+    inputs: [
+        { name: 'tournamentId', type: 'uint256', indexed: true },
+        { name: 'tournamentAddress', type: 'address', indexed: true },
+        { name: 'vaultAddress', type: 'address', indexed: true },
+        { name: 'tournamentType', type: 'uint8', indexed: false },
+        { name: 'creator', type: 'address', indexed: false },
+    ],
+};
 
 type TournamentConvState =
   | "welcome"
@@ -39,6 +107,12 @@ interface TournamentPageProps {
 }
 
 export function TournamentPage({ onTournamentCreated }: TournamentPageProps) {
+  const { address } = useAccount();
+  const { ensureWalletConnected } = usePrivyAuth();
+  const publicClient = usePublicClient();
+  const { writeContract, data: hash, isPending, error: writeError, isError: isWriteError } = useWriteContract();
+  const { isLoading: isConfirming, isSuccess, isError: isTxError, error: txReceiptError } = useWaitForTransactionReceipt({ hash });
+
   const [showWizard, setShowWizard] = useState(false);
   const [selectedTournamentId, setSelectedTournamentId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Array<{
@@ -62,6 +136,9 @@ export function TournamentPage({ onTournamentCreated }: TournamentPageProps) {
     endDate: "",
     endTime24h: "",
   });
+  const prizePoolAmount = parseFloat(formData.prizePool) || 0;
+  const { needsApproval, approveAsync, isApproving: isApprovingFactory, isConfirming: isConfirmingApproval, refetchAllowance } = useFactoryUSDCApproval({ amountUSDC: prizePoolAmount });
+
   const [customInput, setCustomInput] = useState("");
   const [customDate, setCustomDate] = useState("");
   const [customTime, setCustomTime] = useState("");
@@ -71,6 +148,95 @@ export function TournamentPage({ onTournamentCreated }: TournamentPageProps) {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
+
+  useEffect(() => {
+      if (isWriteError && writeError) {
+          const parsedError = parseTransactionError(writeError);
+          toast.error(parsedError.title, {
+              description: parsedError.message + (parsedError.suggestion ? `\n${parsedError.suggestion}` : "")
+          });
+          setConvState("review");
+          setMessages((prev) => prev.filter(m => m.type !== "loading"));
+      }
+  }, [isWriteError, writeError]);
+
+  useEffect(() => {
+      if (isTxError && txReceiptError) {
+          const parsedError = parseTransactionError(txReceiptError);
+          toast.error(parsedError.title, {
+              description: parsedError.message + (parsedError.suggestion ? `\n${parsedError.suggestion}` : "")
+          });
+          setConvState("review");
+          setMessages((prev) => prev.filter(m => m.type !== "loading"));
+      }
+  }, [isTxError, txReceiptError]);
+
+  useEffect(() => {
+      if (isSuccess) {
+          confetti({
+              particleCount: 100,
+              spread: 70,
+              origin: { y: 0.6 }
+          });
+      }
+  }, [isSuccess]);
+
+  useEffect(() => {
+      if (!isSuccess || !hash || !publicClient) return;
+
+      const syncTournament = async () => {
+          try {
+              const receipt = await publicClient.getTransactionReceipt({ hash });
+              for (const log of receipt.logs) {
+                  try {
+                      const decoded = decodeEventLog({
+                          abi: [TOURNAMENT_CREATED_EVENT],
+                          data: log.data,
+                          topics: log.topics,
+                      });
+
+                      if (decoded.eventName === 'TournamentCreated') {
+                          const args = decoded.args as {
+                              tournamentId: bigint;
+                              tournamentAddress: `0x${string}`;
+                              vaultAddress: `0x${string}`;
+                              tournamentType: number;
+                              creator: `0x${string}`;
+                          };
+
+                          const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+                          await fetch(`${apiUrl}/api/tournaments/sync`, {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({
+                                  contractTournamentId: args.tournamentId.toString(),
+                                  contractAddress: args.tournamentAddress,
+                                  creatorAddress: args.creator,
+                                  tournamentType: args.tournamentType,
+                                  gameType: formData.gameType,
+                              }),
+                          });
+
+                          setMessages((prev) => prev.filter(m => m.type !== "loading"));
+                          addSystemMessage("Tournament created! 🎉");
+                          setConvState("complete");
+                          onTournamentCreated();
+                          toast.success("Tournament created and synced successfully!");
+                          break;
+                      }
+                  } catch {
+                      // continue
+                  }
+              }
+          } catch (err) {
+              console.error('❌ Error syncing tournament:', err);
+              toast.error("Error syncing tournament details.");
+          }
+      };
+
+      syncTournament();
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isSuccess, hash, publicClient, formData.gameType]);
 
   const addMessage = useCallback((msg: typeof messages[number]) => {
     setMessages((prev) => [...prev, msg]);
@@ -93,6 +259,131 @@ export function TournamentPage({ onTournamentCreated }: TournamentPageProps) {
   }, [addMessage]);
 
   const handleChoice = useCallback((value: string) => {
+    const handleDeploy = async () => {
+      if (!address) {
+          ensureWalletConnected();
+          return;
+      }
+  
+      if (!FACTORY_ADDRESS) {
+          toast.error("System error: Factory address not configured");
+          return;
+      }
+  
+      const validationResult = tournamentSchema.safeParse({
+          name: formData.name,
+          description: "",
+          tournamentType: formData.format === "single_elimination" ? "1" : "0",
+          gameType: formData.gameType,
+          maxPlayers: formData.maxPlayers,
+          minPlayers: "2",
+          registrationMode: parseInt(formData.entryFee) > 0 ? "1" : "0",
+          entryFee: formData.entryFee,
+          prizePool: formData.prizePool,
+          startDate: formData.startDate,
+          startTime24h: formData.startTime24h,
+          endDate: formData.endDate,
+          endTime24h: formData.endTime24h,
+          autoStart: false,
+          isPrivate: formData.access === "private",
+          passcode: "",
+      });
+  
+      if (!validationResult.success) {
+          toast.error(validationResult.error.issues[0].message);
+          setConvState("review");
+          return;
+      }
+  
+      const data = validationResult.data;
+  
+      try {
+          const entryFeeWei = parseUnits(data.entryFee, 6);
+          const prizePoolWei = parseUnits(data.prizePool, 6);
+  
+          if (prizePoolWei > 0n && needsApproval) {
+              addLoading("Approving USDC...");
+              try {
+                  await approveAsync();
+                  await refetchAllowance();
+                  await new Promise(resolve => setTimeout(resolve, 1000));
+              } catch (approvalError) {
+                  toast.error("USDC approval failed.");
+                  setConvState("review");
+                  setMessages((prev) => prev.filter(m => m.type !== "loading"));
+                  return;
+              }
+          }
+  
+          addLoading("Creating tournament on-chain...");
+  
+          let startTimeUnix = 0n;
+          const startDateValue = data.startDate?.trim();
+          const startTimeValue = data.startTime24h?.trim();
+  
+          if (startDateValue && startTimeValue) {
+              const startDateTime = new Date(`${startDateValue}T${startTimeValue}:00`);
+              if (!isNaN(startDateTime.getTime())) {
+                  startTimeUnix = BigInt(Math.floor(startDateTime.getTime() / 1000));
+              }
+          }
+  
+          let endTimeUnix = 0n;
+          const endDateValue = data.endDate?.trim();
+          const endTimeValue = data.endTime24h?.trim();
+  
+          if (endDateValue && endTimeValue) {
+              const endDateTime = new Date(`${endDateValue}T${endTimeValue}:00`);
+              if (!isNaN(endDateTime.getTime())) {
+                  endTimeUnix = BigInt(Math.floor(endDateTime.getTime() / 1000));
+              }
+          }
+  
+          const config = {
+              tournamentType: parseInt(data.tournamentType),
+              name: data.name,
+              description: data.description || "",
+              maxPlayers: BigInt(data.maxPlayers),
+              registrationMode: parseInt(data.registrationMode),
+              entryFee: entryFeeWei,
+              startTime: startTimeUnix,
+              endTime: endTimeUnix,
+              host: address,
+              gameAddress: (data.gameType === "checkers"
+                  ? process.env.NEXT_PUBLIC_CHECKERS_GAME_ADDRESS
+                  : process.env.NEXT_PUBLIC_CHESS_GAME_ADDRESS) as `0x${string}` || "0x0000000000000000000000000000000000000000",
+              seedingMode: 0,
+              whitelist: [],
+              passcodeHash: data.isPrivate && data.passcode
+                  ? keccak256(toBytes(data.passcode))
+                  : "0x0000000000000000000000000000000000000000000000000000000000000000" as `0x${string}`,
+              prizes: {
+                  firstPlaceBps: 5000n,
+                  secondPlaceBps: 2500n,
+                  thirdPlaceBps: 1500n,
+                  fourthPlaceBps: 0n,
+                  platformFeeBps: 1000n
+              },
+              autoStart: data.autoStart,
+              minPlayers: BigInt(data.minPlayers),
+              seedList: [],
+              bracketSize: BigInt(data.maxPlayers)
+          };
+  
+          writeContract({
+              address: FACTORY_ADDRESS,
+              abi: FACTORY_ABI,
+              functionName: "createTournament",
+              args: [config, prizePoolWei],
+          });
+      } catch (error) {
+          console.error("Error preparing transaction:", error);
+          toast.error("Failed to prepare transaction.");
+          setConvState("review");
+          setMessages((prev) => prev.filter(m => m.type !== "loading"));
+      }
+    };
+
     const lastChoicesMsg = [...messages].reverse().find((m) => m.type === "choices");
     const choiceLabel = lastChoicesMsg?.choices?.find((c) => c.value === value)?.label || value;
     addUserMessage(choiceLabel);
@@ -323,14 +614,8 @@ export function TournamentPage({ onTournamentCreated }: TournamentPageProps) {
 
       case "review":
         if (value === "create") {
-          addLoading("Creating tournament on-chain...");
           setConvState("creating");
-          // TODO: wire up actual tournament creation
-          setTimeout(() => {
-            addSystemMessage("Tournament created! 🎉");
-            setConvState("complete");
-            onTournamentCreated();
-          }, 3000);
+          handleDeploy();
         } else {
           // Go back to name
           setConvState("name");
@@ -338,7 +623,7 @@ export function TournamentPage({ onTournamentCreated }: TournamentPageProps) {
         }
         break;
     }
-  }, [convState, messages, formData, addUserMessage, addSystemMessage, addChoices, addMessage, onTournamentCreated, addLoading]);
+  }, [convState, messages, formData, addUserMessage, addSystemMessage, addChoices, addMessage, onTournamentCreated, addLoading, address, ensureWalletConnected, needsApproval, approveAsync, refetchAllowance, writeContract]);
 
   const handleUndo = useCallback(() => {
     setMessages(prev => {
