@@ -14,6 +14,7 @@ import { TournamentDetails } from "./TournamentDetails";
 import { BrutalistButton } from "./ui/neo/BrutalistButton";
 import { Trophy, Wand2, Settings } from "lucide-react";
 import { WallpaperWrapper } from "./ui/WallpaperWrapper";
+import { getTournamentFormatExplainer } from "@/lib/matePersonality";
 
 type TournamentConvState =
   | "welcome"
@@ -201,13 +202,18 @@ export function TournamentPage({ onTournamentCreated }: TournamentPageProps) {
       case "format":
         setFormData((prev) => ({ ...prev, format: value }));
         setTimeout(() => {
-          addChoices("Max players?", [
-            { label: "4", value: "4" },
-            { label: "8", value: "8" },
-            { label: "16", value: "16" },
-            { label: "32", value: "32" },
-          ]);
-          setConvState("players");
+          const explainer = getTournamentFormatExplainer(value);
+          if (explainer) addSystemMessage(explainer);
+          
+          setTimeout(() => {
+            addChoices("Max players?", [
+              { label: "4", value: "4" },
+              { label: "8", value: "8" },
+              { label: "16", value: "16" },
+              { label: "32", value: "32" },
+            ]);
+            setConvState("players");
+          }, explainer ? 600 : 0);
         }, 300);
         break;
 

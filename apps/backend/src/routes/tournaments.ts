@@ -98,6 +98,47 @@ tournamentRouter.get("/", async (req: Request, res: Response, next: NextFunction
 });
 
 /**
+ * GET /api/tournaments/my
+ * Get all tournaments the user has participated in
+ * Used by frontend to detect pending prize claims and emergency refunds
+ * NOTE: Must be registered BEFORE /:id to prevent Express matching "my" as an ID.
+ */
+tournamentRouter.get("/my", async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const { walletAddress } = req.query;
+
+        if (!walletAddress || typeof walletAddress !== "string") {
+            throw new AppError(400, "walletAddress query parameter required");
+        }
+
+        const normalizedWallet = walletAddress.toLowerCase();
+        if (!/^0x[a-f0-9]{40}$/i.test(normalizedWallet)) {
+            throw new AppError(400, "Invalid wallet address format");
+        }
+
+        const results = await db
+            .select({
+                tournament: tournaments,
+                player: tournament_players,
+            })
+            .from(tournament_players)
+            .innerJoin(
+                tournaments,
+                eq(tournaments.id, tournament_players.tournament_id)
+            )
+            .where(eq(tournament_players.wallet_address, normalizedWallet))
+            .orderBy(desc(tournaments.created_at));
+
+        res.json({
+            success: true,
+            data: serializeBigInts(results),
+        });
+    } catch (error) {
+        next(error);
+    }
+});
+
+/**
  * GET /api/tournaments/:id
  * Get tournament details
  */
@@ -229,45 +270,8 @@ tournamentRouter.get("/:id/standings", async (req: Request, res: Response, next:
     }
 });
 
-/**
- * GET /api/tournaments/my
- * Get all tournaments the user has participated in
- * Used by frontend to detect pending prize claims and emergency refunds
- */
-tournamentRouter.get("/my", async (req: Request, res: Response, next: NextFunction) => {
-    try {
-        const { walletAddress } = req.query;
-
-        if (!walletAddress || typeof walletAddress !== "string") {
-            throw new AppError(400, "walletAddress query parameter required");
-        }
-
-        const normalizedWallet = walletAddress.toLowerCase();
-        if (!/^0x[a-f0-9]{40}$/i.test(normalizedWallet)) {
-            throw new AppError(400, "Invalid wallet address format");
-        }
-
-        const results = await db
-            .select({
-                tournament: tournaments,
-                player: tournament_players,
-            })
-            .from(tournament_players)
-            .innerJoin(
-                tournaments,
-                eq(tournaments.id, tournament_players.tournament_id)
-            )
-            .where(eq(tournament_players.wallet_address, normalizedWallet))
-            .orderBy(desc(tournaments.created_at));
-
-        res.json({
-            success: true,
-            data: serializeBigInts(results),
-        });
-    } catch (error) {
-        next(error);
-    }
-});
+// NOTE: GET /api/tournaments/my has been moved above GET /api/tournaments/:id
+// to prevent Express from matching "my" as a dynamic :id parameter.
 
 /**
  * POST /api/tournaments/:id/register

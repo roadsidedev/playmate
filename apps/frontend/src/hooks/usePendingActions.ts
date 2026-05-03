@@ -82,7 +82,7 @@ export function usePendingActions() {
                         args: [address],
                     });
 
-                    if (claimableRes > 0n && tp.player.claimed_prize === 0) {
+                    if (claimableRes > 0n) {
                         const amount = (Number(claimableRes) / 1_000_000).toFixed(2);
                         newActions.push({
                             type: 'claim_tournament_prize',
