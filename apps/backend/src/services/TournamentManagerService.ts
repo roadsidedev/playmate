@@ -230,6 +230,7 @@ export class TournamentManagerService {
             let prizePool = BigInt(0); // PRIZE POOL FIX: Add prize pool tracking
             let maxPlayers = 16;
             let startTime: Date | null = null;
+            let endTime: Date | null = null;
             let registrationMode = 0;
             let passcodeHash = "0x0000000000000000000000000000000000000000000000000000000000000000";
             let gameAddress = ""; // Will be extracted from contract config
@@ -270,6 +271,10 @@ export class TournamentManagerService {
                     const startTimestamp = Number(configData[6]);
                     if (startTimestamp > 0) {
                         startTime = new Date(startTimestamp * 1000);
+                    }
+                    const endTimestamp = Number(configData[7]);
+                    if (endTimestamp > 0) {
+                        endTime = new Date(endTimestamp * 1000);
                     }
                     if (configData[1]) {
                         tournamentName = configData[1] as string; // Use name from config if available
@@ -339,6 +344,7 @@ export class TournamentManagerService {
                         entry_fee: entryFee,
                         prize_pool: prizePool, // PRIZE POOL FIX: Store prize pool from vault
                         start_time: startTime,
+                        end_time: endTime,
                         passcode_hash: passcodeHash,
                         game_type: gameType, // Update game type from contract
                     })
@@ -363,6 +369,7 @@ export class TournamentManagerService {
                         entry_fee: entryFee,
                         prize_pool: prizePool, // PRIZE POOL FIX: Store prize pool from vault
                         start_time: startTime,
+                        end_time: endTime,
                         registration_period: 0,
                         status: "registration",
                         creator_id: creator?.id || null,

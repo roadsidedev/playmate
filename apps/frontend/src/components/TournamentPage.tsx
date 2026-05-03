@@ -27,6 +27,7 @@ type TournamentConvState =
   | "prize"
   | "access"
   | "start-time"
+  | "end-time"
   | "review"
   | "creating"
   | "complete"
@@ -56,8 +57,14 @@ export function TournamentPage({ onTournamentCreated }: TournamentPageProps) {
     prizePool: "80",
     access: "public",
     startTime: "",
+    startDate: "",
+    startTime24h: "",
+    endDate: "",
+    endTime24h: "",
   });
   const [customInput, setCustomInput] = useState("");
+  const [customDate, setCustomDate] = useState("");
+  const [customTime, setCustomTime] = useState("");
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -278,25 +285,40 @@ export function TournamentPage({ onTournamentCreated }: TournamentPageProps) {
       case "access":
         setFormData((prev) => ({ ...prev, access: value }));
         setTimeout(() => {
-          addChoices("When should it start?", [
-            { label: "Immediately", value: "now", variant: "primary" },
-            { label: "In 1 hour", value: "1h" },
-            { label: "In 24 hours", value: "24h" },
-          ]);
+          addSystemMessage("When should it start? Provide date and time (or leave blank for immediate).");
           setConvState("start-time");
         }, 300);
         break;
 
       case "start-time":
-        setFormData((prev) => ({ ...prev, startTime: value }));
+        let parsedStart = { date: "", time: "" };
+        if (value !== "now") {
+            try { parsedStart = JSON.parse(value); } catch(e) {}
+        }
+        setFormData((prev) => ({ ...prev, startDate: parsedStart.date, startTime24h: parsedStart.time }));
         setTimeout(() => {
-          addSystemMessage(`Here's your tournament:\n\n📋 ${formData.name}\n🎮 ${formData.gameType}\n📊 ${formData.format}\n👥 ${formData.maxPlayers} players\n💰 $${formData.entryFee} entry / $${formData.prizePool} prize\n🔓 ${formData.access}\n⏰ ${value === "now" ? "Start immediately" : value}`);
-          addChoices("Ready to create?", [
-            { label: "Create Tournament", value: "create", variant: "primary" },
-            { label: "Edit Details", value: "edit" },
-          ]);
-          setConvState("review");
+          addSystemMessage("When should it end? Provide date and time (or leave blank for no specific end time).");
+          setConvState("end-time");
         }, 300);
+        break;
+
+      case "end-time":
+        let parsedEnd = { date: "", time: "" };
+        if (value !== "none") {
+            try { parsedEnd = JSON.parse(value); } catch(e) {}
+        }
+        setFormData((prev) => {
+            const nextData = { ...prev, endDate: parsedEnd.date, endTime24h: parsedEnd.time };
+            setTimeout(() => {
+                addSystemMessage(`Here's your tournament:\n\n📋 ${nextData.name}\n🎮 ${nextData.gameType}\n📊 ${nextData.format}\n👥 ${nextData.maxPlayers} players\n💰 $${nextData.entryFee} entry / $${nextData.prizePool} prize\n🔓 ${nextData.access}\n⏰ Start: ${nextData.startDate ? nextData.startDate + ' ' + nextData.startTime24h : "Immediately"}\n⏳ End: ${nextData.endDate ? nextData.endDate + ' ' + nextData.endTime24h : "Not set"}`);
+                addChoices("Ready to create?", [
+                  { label: "Create Tournament", value: "create", variant: "primary" },
+                  { label: "Edit Details", value: "edit" },
+                ]);
+                setConvState("review");
+            }, 300);
+            return nextData;
+        });
         break;
 
       case "review":
@@ -316,7 +338,95 @@ export function TournamentPage({ onTournamentCreated }: TournamentPageProps) {
         }
         break;
     }
-  }, [convState, messages, formData, addUserMessage, addSystemMessage, addChoices, addMessage, onTournamentCreated]);
+  }, [convState, messages, formData, addUserMessage, addSystemMessage, addChoices, addMessage, onTournamentCreated, addLoading]);
+
+  const handleUndo = useCallback(() => {
+    setMessages(prev => {
+      const lastUserIdx = prev.map(m => m.type).lastIndexOf("user");
+      if (lastUserIdx === -1) return prev;
+      return prev.slice(0, lastUserIdx);
+    });
+
+    switch (convState) {
+      case "game-type":
+        setConvState("name");
+        setTimeout(() => addSystemMessage("Let's create your tournament step by step. What should we call it?"), 100);
+        break;
+      case "format":
+        setConvState("game-type");
+        setTimeout(() => addChoices("Which game?", [
+          { label: "⚫ Checkers", value: "checkers" },
+          { label: "♟️ Chess", value: "chess" },
+        ]), 100);
+        break;
+      case "players":
+        setConvState("format");
+        setTimeout(() => addChoices("Tournament format?", [
+          { label: "Single Elimination", value: "single_elimination", variant: "primary" },
+          { label: "Round Robin", value: "round_robin" },
+          { label: "Swiss", value: "swiss" },
+        ]), 100);
+        break;
+      case "entry-fee":
+        setConvState("players");
+        setTimeout(() => addChoices("Max players?", [
+          { label: "4", value: "4" }, { label: "8", value: "8" },
+          { label: "16", value: "16" }, { label: "32", value: "32" },
+        ]), 100);
+        break;
+      case "prize":
+        setConvState("entry-fee");
+        setTimeout(() => addChoices("Entry fee (USDC)?", [
+          { label: "Free", value: "0" }, { label: "$5", value: "5" },
+          { label: "$10", value: "10" }, { label: "$25", value: "25" },
+          { label: "Custom", value: "custom" },
+        ]), 100);
+        break;
+      case "access":
+        setConvState("prize");
+        const prizeFromFee = (parseInt(formData.entryFee || "0") * 8 * 0.9).toFixed(0);
+        setTimeout(() => addChoices("Prize pool (USDC)?", [
+          { label: `$${prizeFromFee}`, value: prizeFromFee, variant: "primary" },
+          { label: "$100", value: "100" }, { label: "$250", value: "250" },
+          { label: "Custom", value: "custom" },
+        ]), 100);
+        break;
+      case "start-time":
+        setConvState("access");
+        setTimeout(() => addChoices("Who can join?", [
+          { label: "🌍 Public", value: "public", variant: "primary" },
+          { label: "🔒 Private (invite only)", value: "private" },
+        ]), 100);
+        break;
+      case "end-time":
+        setConvState("start-time");
+        setTimeout(() => addSystemMessage("When should it start? Provide date and time (or leave blank for immediate)."), 100);
+        setCustomDate(""); setCustomTime("");
+        break;
+      case "review":
+        setConvState("end-time");
+        setTimeout(() => addSystemMessage("When should it end? Provide date and time (or leave blank for no specific end time)."), 100);
+        setCustomDate(""); setCustomTime("");
+        break;
+      case "name":
+      case "register-game":
+        setConvState("mode-choice");
+        setTimeout(() => addChoices("What would you like to do?", [
+          { label: "Guided Setup", value: "guided", variant: "primary" },
+          { label: "Advanced Wizard", value: "wizard" },
+          { label: "Join a Tournament", value: "register" },
+        ]), 100);
+        break;
+      case "register-browse":
+        setConvState("register-game");
+        setTimeout(() => addChoices("Which game are you looking for?", [
+          { label: "⚫ Checkers", value: "checkers" },
+          { label: "♟️ Chess", value: "chess" },
+          { label: "🎲 Any", value: "any" },
+        ]), 100);
+        break;
+    }
+  }, [convState, formData]);
 
   // Welcome message
   useEffect(() => {
@@ -372,6 +482,16 @@ export function TournamentPage({ onTournamentCreated }: TournamentPageProps) {
 
   return (
     <div className="w-full max-w-5xl mx-auto flex flex-col" style={{ height: 'calc(100dvh - 10.5rem)' }}>
+      {convState !== "welcome" && convState !== "mode-choice" && convState !== "creating" && convState !== "complete" && (
+        <div className="flex justify-start mb-2 px-4">
+          <button
+            onClick={handleUndo}
+            className="flex items-center gap-1.5 text-xs font-mono font-bold uppercase tracking-wider text-neo-black/50 hover:text-neo-black transition-colors bg-white/50 px-3 py-1.5 rounded-full shadow-sm backdrop-blur-sm border border-neo-black/5"
+          >
+            ← Undo
+          </button>
+        </div>
+      )}
       <WallpaperWrapper className="bg-transparent backdrop-blur-sm rounded-[3rem] border-none shadow-[0_10px_30px_rgba(0,0,0,0.03)] overflow-hidden flex flex-col flex-1">
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
           <AnimatePresence>
@@ -446,6 +566,40 @@ export function TournamentPage({ onTournamentCreated }: TournamentPageProps) {
               className="h-10 px-4 border-2 border-neo-black bg-neo-black text-neo-white text-xs font-mono font-bold uppercase disabled:opacity-40"
             >
               Send
+            </button>
+          </div>
+        )}
+
+        {(convState === "start-time" || convState === "end-time") && (
+          <div className="border-t-2 border-neo-black/10 p-3 flex gap-2 items-center flex-wrap bg-white/30 backdrop-blur-md">
+            <input 
+              type="date" 
+              value={customDate} 
+              onChange={(e) => setCustomDate(e.target.value)} 
+              className="flex-1 h-10 px-3 border-2 border-neo-black/30 bg-neo-white text-sm font-mono focus:border-neo-black focus:outline-none min-w-[120px]" 
+            />
+            <input 
+              type="time" 
+              value={customTime} 
+              onChange={(e) => setCustomTime(e.target.value)} 
+              className="flex-1 h-10 px-3 border-2 border-neo-black/30 bg-neo-white text-sm font-mono focus:border-neo-black focus:outline-none min-w-[100px]" 
+            />
+            <button 
+              onClick={() => {
+                const isStart = convState === "start-time";
+                if (!customDate && !customTime) {
+                    handleChoice(isStart ? "now" : "none");
+                    setCustomDate(""); setCustomTime("");
+                } else if (customDate && customTime) {
+                    handleChoice(JSON.stringify({ date: customDate, time: customTime }));
+                    setCustomDate(""); setCustomTime("");
+                } else {
+                    addSystemMessage("Please provide both date and time, or leave both empty.");
+                }
+              }} 
+              className="h-10 px-4 border-2 border-neo-black bg-neo-black text-neo-white text-xs font-mono font-bold uppercase transition-all hover:bg-neo-white hover:text-neo-black min-w-[120px]"
+            >
+              {(!customDate && !customTime) ? "Skip (Leave blank)" : "Confirm"}
             </button>
           </div>
         )}

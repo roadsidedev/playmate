@@ -83,6 +83,8 @@ export function CreateTournamentWizard() {
         prizePool: "",
         startDate: "", 
         startTime24h: "", 
+        endDate: "",
+        endTime24h: "", 
         autoStart: false,
         isPrivate: false,
         passcode: "",
@@ -295,6 +297,17 @@ export function CreateTournamentWizard() {
                 }
             }
 
+            let endTimeUnix = 0n;
+            const endDateValue = data.endDate?.trim();
+            const endTimeValue = data.endTime24h?.trim();
+
+            if (endDateValue && endTimeValue) {
+                const endDateTime = new Date(`${endDateValue}T${endTimeValue}:00`);
+                if (!isNaN(endDateTime.getTime())) {
+                    endTimeUnix = BigInt(Math.floor(endDateTime.getTime() / 1000));
+                }
+            }
+
             const config = {
                 tournamentType: parseInt(data.tournamentType),
                 name: data.name,
@@ -303,7 +316,7 @@ export function CreateTournamentWizard() {
                 registrationMode: parseInt(data.registrationMode),
                 entryFee: entryFeeWei,
                 startTime: startTimeUnix,
-                endTime: 0n,
+                endTime: endTimeUnix,
                 host: address || "0x0000000000000000000000000000000000000000",
                 gameAddress: (data.gameType === "checkers"
                     ? process.env.NEXT_PUBLIC_CHECKERS_GAME_ADDRESS
@@ -494,6 +507,32 @@ export function CreateTournamentWizard() {
                                     </div>
                                     <p className="font-mono text-[10px] text-neo-black/50">Leave both empty for immediate start</p>
                                 </div>
+                                <div className="space-y-2">
+                                    <Label className="font-mono text-xs font-bold uppercase tracking-wider text-neo-black">End Date & Time (Optional)</Label>
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <div className="space-y-1">
+                                            <Label className="font-mono text-[10px] text-gray-500 dark:text-gray-400 uppercase">Date</Label>
+                                            <input
+                                                className="w-full h-12 bg-white/50 border border-neo-black/10 rounded-xl px-4 text-sm font-bold shadow-sm backdrop-blur-sm focus:ring-2 focus:ring-neo-black/20 focus:outline-none transition-all placeholder:text-neo-black/30 font-mono text-neo-black uppercase"
+                                                type="date"
+                                                value={formData.endDate}
+                                                onChange={(e) => setFormData({ ...formData, endDate: e.target.value })}
+                                            />
+                                        </div>
+                                        <div className="space-y-1">
+                                            <Label className="font-mono text-[10px] text-gray-500 dark:text-gray-400 uppercase">Time (24h)</Label>
+                                            <input
+                                                className="w-full h-12 bg-white/50 border border-neo-black/10 rounded-xl px-4 text-sm font-bold shadow-sm backdrop-blur-sm focus:ring-2 focus:ring-neo-black/20 focus:outline-none transition-all placeholder:text-neo-black/30 font-mono text-neo-black uppercase"
+                                                type="time"
+                                                lang="en-GB"
+                                                step={60}
+                                                value={formData.endTime24h}
+                                                onChange={(e) => setFormData({ ...formData, endTime24h: e.target.value })}
+                                            />
+                                        </div>
+                                    </div>
+                                    <p className="font-mono text-[10px] text-neo-black/50">Leave empty if no specific end time</p>
+                                </div>
                             </div>
                         )}
 
@@ -675,6 +714,19 @@ export function CreateTournamentWizard() {
                                                 const startDateTime = new Date(`${startDateValue}T${startTimeValue}:00`);
                                                 if (Number.isNaN(startDateTime.getTime())) return "IMMEDIATE";
                                                 return formatDateTime24h(startDateTime.toISOString());
+                                            })()}
+                                        </span>
+                                    </div>
+                                    <div className="flex justify-between border-b border-neo-black/5 pb-2">
+                                        <span className="text-neo-black/50 uppercase">End</span>
+                                        <span className="font-bold text-right">
+                                            {(() => {
+                                                const endDateValue = formData.endDate?.trim();
+                                                const endTimeValue = formData.endTime24h?.trim();
+                                                if (!endDateValue || !endTimeValue) return "NOT SET";
+                                                const endDateTime = new Date(`${endDateValue}T${endTimeValue}:00`);
+                                                if (Number.isNaN(endDateTime.getTime())) return "NOT SET";
+                                                return formatDateTime24h(endDateTime.toISOString());
                                             })()}
                                         </span>
                                     </div>

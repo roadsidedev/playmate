@@ -277,6 +277,12 @@ async function startServer() {
     const tournamentListener = new TournamentEventListener();
     await tournamentListener.start();
     logger.info("🏆 Tournament Event Listener started");
+
+    // Start Tournament Cron Service for Archiving
+    const { TournamentCronService } = await import("./services/TournamentCronService");
+    const tournamentCron = new TournamentCronService();
+    tournamentCron.start();
+    logger.info("🕒 Tournament Cron Service started");
   } catch (error: unknown) {
     const props = getErrorProperties(error);
     logger.error("❌ Contract/Tournament initialization failed (non-fatal):", {

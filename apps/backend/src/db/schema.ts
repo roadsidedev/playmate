@@ -279,6 +279,7 @@ export const tournaments = pgTable("tournaments", {
   max_players: integer("max_players").notNull(),
   entry_fee: bigint("entry_fee", { mode: "bigint" }).notNull(),
   start_time: timestamp("start_time"),
+  end_time: timestamp("end_time"),
   registration_period: integer("registration_period").notNull(), // in seconds
   current_round: integer("current_round").default(0).notNull(),
   total_rounds: integer("total_rounds"),
