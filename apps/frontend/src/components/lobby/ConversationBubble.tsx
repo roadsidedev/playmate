@@ -4,28 +4,26 @@ import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 
-// Chess knight SVG path for Mate avatar
+import Image from "next/image";
+
+// Mate avatar using the app logo
 function MateAvatar({ isTyping = false }: { isTyping?: boolean }) {
   return (
     <motion.div
-      className="shrink-0 w-7 h-7 rounded-full flex items-center justify-center"
-      style={{ background: "var(--brown-primary, #8B4513)" }}
+      className="shrink-0 w-7 h-7 rounded-full overflow-hidden flex items-center justify-center border border-white/20 shadow-sm"
       animate={
         isTyping
           ? { scale: [1, 1.08, 1], transition: { duration: 0.6, repeat: Infinity } }
           : { y: [0, -2, 0], transition: { duration: 4, repeat: Infinity, ease: "easeInOut" } }
       }
     >
-      <svg
-        width="14"
-        height="14"
-        viewBox="0 0 24 24"
-        fill="white"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        {/* Chess knight silhouette */}
-        <path d="M19 22H5v-2h14v2M13 2V2C11 2 9.5 2.5 8 4c-1 1-1.5 2.5-1.5 4 0 1 .2 2 .6 2.8L5 14h9l-1-2h2l1-3c.5-1 .5-2.5 0-4-.5-1.5-1.5-2.5-3-3z" />
-      </svg>
+      <Image 
+        src="/logo.png" 
+        alt="Mate" 
+        width={28} 
+        height={28} 
+        className="object-cover"
+      />
     </motion.div>
   );
 }
