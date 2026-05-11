@@ -583,6 +583,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
             addChoices("Practice mode. No pressure. Mostly.", [
               { label: "⚫ Checkers", value: "checkers" },
               { label: "♟️ Chess", value: "chess" },
+              { label: "🃏 Poker", value: "poker" },
             ]);
             setConvState("practice-game-choice");
           } else {
@@ -776,7 +777,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
         break;
 
       case "practice-game-choice":
-        setConfig((prev) => ({ ...prev, gameType: value as "checkers" | "chess" }));
+        setConfig((prev) => ({ ...prev, gameType: value as "checkers" | "chess" | "poker" }));
         setTimeout(() => {
           if (sessionIdRef.current !== sid) return;
           if (value === "checkers") {
@@ -785,6 +786,13 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
               value: r.value,
             })));
             setConvState("practice-rules-choice");
+          } else if (value === "poker") {
+            addChoices("Which variant?", [
+              { label: "Texas Hold'em", value: RuleType.TEXAS_HOLDEM },
+              { label: "Omaha", value: RuleType.OMAHA },
+              { label: "Seven-Card Stud", value: RuleType.SEVEN_CARD_STUD },
+            ]);
+            setConvState("poker-variant-choice");
           } else {
             addChoices("Pick your difficulty:", [
               { label: "Easy", value: "easy", color: "#3B82F6" },
@@ -801,9 +809,9 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
         setTimeout(() => {
           if (sessionIdRef.current !== sid) return;
           addChoices("Pick your difficulty:", [
-            { label: "🛡️ Easy", value: "easy" },
-            { label: "🧠 Medium", value: "medium" },
-            { label: "⚡ Hard", value: "hard" },
+            { label: "Easy", value: "easy", color: "#3B82F6" },
+            { label: "Medium", value: "medium", color: "#EAB308" },
+            { label: "Hard", value: "hard", color: "#EF4444" },
           ]);
           setConvState("practice-difficulty");
         }, 300);
