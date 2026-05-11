@@ -96,6 +96,7 @@ export const metadata: Metadata = {
     "og:image:width": "1200",
     "og:image:height": "630",
     "og:image:type": "image/png",
+    "talentapp:project_verification": "5a87b95bb36f233bb0897a74fc83f6689608162eacb32b37d63be670189fcf8113c276022908bb8ca20b5b6c1308cb7a5772be67f2af1242c34fd86ad9673515",
   },
 };
 
