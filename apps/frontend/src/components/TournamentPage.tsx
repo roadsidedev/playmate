@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { AnimatePresence } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   ConversationBubble,
   UserResponseBubble,
@@ -23,6 +23,7 @@ import { parseTransactionError } from "@/lib/parseTransactionError";
 import confetti from "canvas-confetti";
 import { usePrivyAuth } from "@/lib/usePrivyAuth";
 import { tournamentSchema } from "@/schemas/tournamentSchema";
+import { ChevronLeft } from "lucide-react";
 
 const FACTORY_ABI = [
     {
@@ -625,6 +626,40 @@ export function TournamentPage({ onTournamentCreated }: TournamentPageProps) {
     }
   }, [convState, messages, formData, addUserMessage, addSystemMessage, addChoices, addMessage, onTournamentCreated, addLoading, address, ensureWalletConnected, needsApproval, approveAsync, refetchAllowance, writeContract]);
 
+  // Get contextual back label based on current state
+  const getBackLabel = useCallback((): string => {
+    switch (convState) {
+      case "mode-choice":
+        return "← Start Over";
+      case "name":
+        return "← Back to Mode";
+      case "game-type":
+        return "← Back to Name";
+      case "format":
+        return "← Back to Game";
+      case "players":
+        return "← Back to Format";
+      case "entry-fee":
+        return "← Back to Players";
+      case "prize":
+        return "← Back to Entry Fee";
+      case "access":
+        return "← Back to Prize";
+      case "start-time":
+        return "← Back to Access";
+      case "end-time":
+        return "← Back to Start Time";
+      case "review":
+        return "← Back to End Time";
+      case "register-game":
+        return "← Back to Mode";
+      case "register-browse":
+        return "← Back to Game";
+      default:
+        return "← Back";
+    }
+  }, [convState]);
+
   const handleUndo = useCallback(() => {
     setMessages(prev => {
       const lastUserIdx = prev.map(m => m.type).lastIndexOf("user");
@@ -767,16 +802,7 @@ export function TournamentPage({ onTournamentCreated }: TournamentPageProps) {
 
   return (
     <div className="w-full max-w-5xl mx-auto flex flex-col" style={{ height: 'calc(100dvh - 10.5rem)' }}>
-      {convState !== "welcome" && convState !== "mode-choice" && convState !== "creating" && convState !== "complete" && (
-        <div className="flex justify-start mb-2 px-4">
-          <button
-            onClick={handleUndo}
-            className="flex items-center gap-1.5 text-xs font-mono font-bold uppercase tracking-wider text-neo-black/50 hover:text-neo-black transition-colors bg-white/50 px-3 py-1.5 rounded-full shadow-sm backdrop-blur-sm border border-neo-black/5"
-          >
-            ← Undo
-          </button>
-        </div>
-      )}
+      {/* Back button moved inline with choices - no longer shown here */}
       <WallpaperWrapper className="bg-transparent backdrop-blur-sm rounded-[3rem] border-none shadow-[0_10px_30px_rgba(0,0,0,0.03)] overflow-hidden flex flex-col flex-1">
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
           <AnimatePresence>
@@ -798,7 +824,7 @@ export function TournamentPage({ onTournamentCreated }: TournamentPageProps) {
               }
               if (msg.type === "choices" && msg.choices) {
                 return (
-                  <div key={msg.id} className="space-y-2">
+                  <div key={msg.id} className="space-y-3">
                     {msg.content && (
                       <SystemMessageBubble text={msg.content} />
                     )}
@@ -812,6 +838,22 @@ export function TournamentPage({ onTournamentCreated }: TournamentPageProps) {
                         />
                       ))}
                     </div>
+                    {/* Contextual inline back chip */}
+                    {convState !== "welcome" && convState !== "mode-choice" && convState !== "creating" && convState !== "complete" && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ type: "spring", stiffness: 300, damping: 25, delay: 0.1 }}
+                        className="flex justify-end pt-1"
+                      >
+                        <ChoiceChip
+                          label={getBackLabel()}
+                          onClick={handleUndo}
+                          variant="chip"
+                          className="text-xs opacity-75 hover:opacity-100"
+                        />
+                      </motion.div>
+                    )}
                   </div>
                 );
               }

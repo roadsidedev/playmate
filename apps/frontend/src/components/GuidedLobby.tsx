@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronLeft, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { MatchmakingType, PokerBettingLimit, RuleType, AIDifficulty, GameMode } from "@playmate/shared-types";
 import { cn } from "@/lib/utils";
@@ -278,6 +278,44 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
       return prev.slice(0, -1);
     });
   }, []);
+
+  // Get contextual back label based on current state
+  const getBackLabel = useCallback((): string => {
+    switch (convState) {
+      case "mode-choice":
+        return "← Start Over";
+      case "friend-choice":
+        return "← Back to Mode";
+      case "join-code-entry":
+        return "← Back to Mode";
+      case "game-choice":
+        return config.isInviteMode ? "← Back to Invite" : config.mode === "practice" ? "← Back to Mode" : "← Back to Mode";
+      case "practice-game-choice":
+        return "← Back to Mode";
+      case "rules-choice":
+        return "← Back to Game";
+      case "practice-rules-choice":
+        return "← Back to Game";
+      case "practice-difficulty":
+        return "← Back to Rules";
+      case "stake-choice":
+        return "← Back to Rules";
+      case "matchmaking-choice":
+        return "← Back to Stake";
+      case "invite-action":
+        return "← Back to Stake";
+      case "confirm-match":
+        return "← Cancel";
+      case "poker-variant-choice":
+        return "← Back to Game";
+      case "poker-table-size-choice":
+        return "← Back to Variant";
+      case "poker-limit-choice":
+        return "← Back to Table Size";
+      default:
+        return "← Back";
+    }
+  }, [convState, config.isInviteMode, config.mode]);
 
   // Session timeout: reset after 2hrs inactivity
   useEffect(() => {
@@ -974,44 +1012,8 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
   return (
     <div className="w-full max-w-5xl mx-auto flex flex-col" style={{ height: 'calc(100dvh - 10rem)' }}>
       <WallpaperWrapper className="bg-white/[0.02] backdrop-blur-3xl rounded-[3rem] border border-white/5 shadow-[0_30px_100px_rgba(0,0,0,0.5)] overflow-hidden flex flex-col flex-1 transition-all duration-700">
-        {/* Back button + breadcrumb trail */}
-        <AnimatePresence>
-          {history.length > 0 && convState !== "searching" && convState !== "complete" && (
-            <motion.div
-              initial={{ opacity: 0, y: -6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ type: "spring", stiffness: 300, damping: 25 }}
-              className="flex items-center gap-3 px-6 pt-4 pb-0 shrink-0"
-            >
-              <button
-                onClick={handleUndo}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 transition-all text-white/70 hover:text-white border border-white/10 hover:border-white/25 shrink-0"
-              >
-                <ChevronLeft className="w-3.5 h-3.5" />
-                <span className="text-[11px] font-mono font-bold tracking-wide">Back</span>
-              </button>
-              <div className="flex items-center gap-1 min-w-0 overflow-hidden">
-                {history.slice(-4).map((snap, i, arr) => {
-                  const label = STEP_LABELS[snap.convState];
-                  if (!label) return null;
-                  const isLast = i === arr.length - 1;
-                  return (
-                    <React.Fragment key={i}>
-                      {i > 0 && <span className="text-white/20 text-[10px] shrink-0">›</span>}
-                      <span className={cn(
-                        "text-[10px] font-mono tracking-wide truncate shrink-0",
-                        isLast ? "text-white/50 border border-white/15 px-1.5 py-0.5 rounded-full" : "text-white/25"
-                      )}>
-                        {label}
-                      </span>
-                    </React.Fragment>
-                  );
-                })}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {/* Back button + breadcrumb trail - HIDDEN, now inline with choices */}
+        {/* Kept for reference but no longer rendered */}
 
         {/* Messages area */}
         <div className="flex-1 overflow-y-auto px-5 py-6 space-y-5">
@@ -1051,6 +1053,22 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
                         />
                       ))}
                     </div>
+                    {/* Contextual inline back chip */}
+                    {history.length > 0 && convState !== "searching" && convState !== "complete" && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ type: "spring", stiffness: 300, damping: 25, delay: 0.1 }}
+                        className="flex justify-end pt-2"
+                      >
+                        <ChoiceChip
+                          label={getBackLabel()}
+                          onClick={handleUndo}
+                          variant="chip"
+                          className="text-xs md:text-sm opacity-75 hover:opacity-100"
+                        />
+                      </motion.div>
+                    )}
                   </div>
                 );
               }
