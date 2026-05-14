@@ -23,6 +23,17 @@ export class MatchmakingService {
   private readonly CLEANUP_INTERVAL = 60_000; // 1 minute
   private readonly MATCHING_INTERVAL = 1_000; // 1 second — halves worst-case wait for periodic batch
 
+  // Per-queue mutex to prevent duplicate matches when tryMatchInQueue is called
+  // concurrently from addToQueue and the periodic matching loop.
+  private queueLocks: Map<string, Promise<void>> = new Map();
+
+  private async withQueueLock<T>(queueKey: string, fn: () => Promise<T>): Promise<T> {
+    const prev = this.queueLocks.get(queueKey) ?? Promise.resolve();
+    const next = prev.then(fn, fn);
+    this.queueLocks.set(queueKey, next.then(() => {}, () => {}));
+    return next;
+  }
+
   constructor(
     private readonly gameService: GameService,
     private readonly io: Server,
@@ -66,10 +77,10 @@ export class MatchmakingService {
     queue.push(entry);
 
     logger.info(
-      `Game ${gameId} added to queue. Rule: ${ruleType}, Stake: ${stake}, Queue size: ${queue.length}`
+      `Game ${gameId} added to queue. Rule: ${queueKey}, Stake: ${stake}, Queue size: ${queue.length}`
     );
 
-    await this.tryMatchInQueue(queueKey);
+    await this.withQueueLock(queueKey, () => this.tryMatchInQueue(queueKey));
   }
 
   /**
@@ -403,7 +414,7 @@ export class MatchmakingService {
     const matchPromises: Promise<void>[] = [];
     for (const [queueKey, queue] of this.queue.entries()) {
       if (queue.length >= 2) {
-        matchPromises.push(this.tryMatchInQueue(queueKey));
+        matchPromises.push(this.withQueueLock(queueKey, () => this.tryMatchInQueue(queueKey)));
       }
     }
     if (matchPromises.length > 0) {

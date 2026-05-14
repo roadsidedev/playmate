@@ -2,7 +2,7 @@ export { PokerEngine } from './engine';
 export type { PokerActionResponse, PokerGameResult } from './engine';
 export type { PlayerPayout, PotDefinition } from './pots';
 export type { HandResult } from './evaluator';
-export { evaluatePlayerHand, bestHandFromCards, bestOmahaHand, compareHands, handScore } from './evaluator';
+export { evaluatePlayerHand, bestHandFromCards, bestOmahaHand, compareHands, handScore, rankToNumber } from './evaluator';
 export { buildPots, computePayouts, serialisePots } from './pots';
 export { createDeck, shuffleDeck, dealHoleCards, dealCommunityCards, holeCardCount } from './deck';
 

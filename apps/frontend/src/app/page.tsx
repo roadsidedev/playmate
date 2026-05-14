@@ -13,9 +13,6 @@ import { MacWindow } from "@/components/ui/neo/MacWindow";
 import { BrutalistButton } from "@/components/ui/neo/BrutalistButton";
 import { FloatingNavBar } from "@/components/ui/FloatingNavBar";
 
-import { TournamentPage } from "@/components/TournamentPage";
-import { GuidedLobby } from "@/components/GuidedLobby";
-
 function ModuleLoader() {
   return (
     <div className="flex flex-col items-center justify-center gap-4 py-20">
@@ -43,6 +40,16 @@ const LiveGamePage = dynamic(() => import("@/components/LiveGamePage").then(mod 
 });
 
 const AccountPage = dynamic(() => import("@/components/AccountPage").then(mod => ({ default: mod.AccountPage })), {
+  loading: () => <ModuleLoader />,
+  ssr: false
+});
+
+const GuidedLobby = dynamic(() => import("@/components/GuidedLobby").then(mod => ({ default: mod.GuidedLobby })), {
+  loading: () => <ModuleLoader />,
+  ssr: false
+});
+
+const TournamentPage = dynamic(() => import("@/components/TournamentPage").then(mod => ({ default: mod.TournamentPage })), {
   loading: () => <ModuleLoader />,
   ssr: false
 });

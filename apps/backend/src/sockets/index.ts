@@ -11,6 +11,9 @@ import { ChessEngine } from "@playmate/chess-engine";
 import { aiMoveQueue } from "../utils/AIMoveQueue";
 import { memoryMonitor } from "../utils/memoryMonitor";
 import { getErrorMessage } from "../utils/errors";
+import { serializeBigInts } from "../utils/serialization";
+import { getAiWorkerPool } from "../utils/AiWorkerPool";
+import { PokerEngine, evaluatePlayerHand, handScore, rankToNumber } from "@playmate/poker-engine";
 import type {
   Move,
   ChessMove,
@@ -23,8 +26,9 @@ import type {
   ChessBoardState,
   RuleType,
   GameMode,
+  PokerBoardState,
 } from "@playmate/shared-types";
-import { getGameTypeFromRule, GameType, GameState as OnChainGameState, CHECKERS_ESCROW_V4_ABI } from "@playmate/shared-types";
+import { getGameTypeFromRule, GameType, PokerAction, PokerBettingLimit, GameState as OnChainGameState, CHECKERS_ESCROW_V4_ABI } from "@playmate/shared-types";
 import {
   registerGameManagementHandlers,
   registerGameplayHandlers,
@@ -57,6 +61,169 @@ const activeAIMoves = new Map<string, Promise<void>>();
 function countPieces(game: any): number {
   if (!game.board_state || !game.board_state.pieces) return 0;
   return game.board_state.pieces.length;
+}
+
+/**
+ * Estimate pre-flop hand strength for poker AI (0–1 scale).
+ * Uses hole card ranks, suitedness, pairing, and connectedness.
+ */
+function estimatePreflopStrength(board: PokerBoardState, aiSeat: number): number {
+  const player = board.players[aiSeat];
+  if (!player || !player.hole_cards || player.hole_cards.length < 2) return 0.1;
+
+  const [c1, c2] = player.hole_cards;
+  const r1 = rankToNumber(c1.rank);
+  const r2 = rankToNumber(c2.rank);
+  const high = Math.max(r1, r2);
+  const low = Math.min(r1, r2);
+  const isPair = r1 === r2;
+  const isSuited = c1.suit === c2.suit;
+  const gap = high - low;
+
+  // Pocket pairs: ace pair ~ 0.95, deuces ~ 0.5
+  if (isPair) return 0.5 + (high / 14) * 0.45;
+
+  // High cards with bonuses
+  let strength = (high / 14) * 0.5 + (low / 14) * 0.15;
+  if (isSuited) strength += 0.05;
+  if (gap <= 2) strength += 0.04;
+  if (gap <= 1) strength += 0.03;
+
+  return Math.min(strength, 0.95);
+}
+
+/**
+ * Compute poker AI action based on hand strength and difficulty.
+ */
+function computePokerAIAction(
+  board: PokerBoardState,
+  difficulty: AIDifficulty,
+  legalActions: PokerAction[],
+): { action: string; amount?: string } {
+  const aiSeat = board.active_seat;
+  const player = board.players[aiSeat];
+  if (!player || !player.hole_cards) return { action: "fold" };
+
+  const canCheck = legalActions.includes(PokerAction.CHECK);
+  const canCall = legalActions.includes(PokerAction.CALL);
+  const canRaise = legalActions.includes(PokerAction.RAISE);
+
+  // Evaluate hand strength
+  const hasCommunity = board.community_cards.length > 0;
+  let strength: number;
+  if (hasCommunity) {
+    const result = evaluatePlayerHand(player.hole_cards, board.community_cards, board.rule_type);
+    const rank = result.rank as unknown as number;
+    // Normalize hand rank (1-10) to 0-1 scale with kicker nuance
+    strength = rank / 10 + (result.tiebreakers[0] || 0) / 1000;
+    strength = Math.min(strength, 0.99);
+  } else {
+    strength = estimatePreflopStrength(board, aiSeat);
+  }
+
+  // Difficulty-based thresholds + randomness for unpredictability
+  const rand = Math.random();
+  const thresholds: Record<string, { foldBelow: number; raiseAbove: number; aggMultiplier: number }> = {
+    easy:   { foldBelow: 0.15 + rand * 0.05, raiseAbove: 0.6 - rand * 0.05, aggMultiplier: 0.5 },
+    medium: { foldBelow: 0.25 + rand * 0.05, raiseAbove: 0.5 - rand * 0.05, aggMultiplier: 1.0 },
+    hard:   { foldBelow: 0.35 + rand * 0.05, raiseAbove: 0.4 - rand * 0.05, aggMultiplier: 1.5 },
+  };
+
+  const t = thresholds[difficulty] ?? thresholds.medium;
+
+  // Decide action
+  if (strength >= t.raiseAbove && canRaise) {
+    // Calculate raise amount: 50-100% of pot (adjusted by difficulty)
+    const potTotal = BigInt(board.pot) +
+      board.players.reduce((sum, p) => sum + BigInt(p.bet), BigInt(0));
+    const potNum = Number(potTotal);
+    const raisePct = 0.5 + Math.random() * 0.5 * t.aggMultiplier;
+    const raiseAmount = Math.max(
+      Number(board.big_blind),
+      Math.floor(potNum * Math.min(raisePct, 1.0)),
+    );
+    const minBet = BigInt(board.current_bet) + BigInt(board.big_blind);
+    const totalBet = minBet + BigInt(raiseAmount);
+    const playerStack = BigInt(player.stack) + BigInt(player.bet);
+    const finalBet = totalBet > playerStack ? playerStack.toString() : totalBet.toString();
+    return { action: "raise", amount: finalBet };
+  }
+
+  if (canCheck) return { action: "check" };
+
+  if (canCall) {
+    // Call strong/medium hands, sometimes call weak ones
+    if (strength >= t.foldBelow) return { action: "call" };
+    if (Math.random() < 0.15) return { action: "call" }; // random call (bluff-catch)
+    return { action: "fold" };
+  }
+
+  return { action: "fold" };
+}
+
+/**
+ * Handle poker AI move: evaluate, decide, apply, broadcast.
+ * Recursively continues if still AI's turn after the action.
+ */
+async function handlePokerAIMove(io: Server, gameId: string, game: Game, difficulty: AIDifficulty): Promise<void> {
+  const pokerEngine = new PokerEngine();
+  let currentBoard = game.board_state as PokerBoardState;
+
+  if (currentBoard.active_seat < 0) return;
+  const activePlayer = currentBoard.players[currentBoard.active_seat];
+  if (!activePlayer || activePlayer.player_id !== "ai") return;
+
+  let aiMoveCount = 0;
+  const MAX_AI_MOVES = 10;
+
+  while (aiMoveCount < MAX_AI_MOVES) {
+    if (currentBoard.active_seat < 0) break;
+    const player = currentBoard.players[currentBoard.active_seat];
+    if (!player || player.player_id !== "ai") break;
+
+    const legalActions = pokerEngine.getLegalActions(currentBoard, currentBoard.active_seat);
+    if (legalActions.length === 0) break;
+
+    const action = computePokerAIAction(currentBoard, difficulty, legalActions);
+    const result = await gameService.makePokerAction(gameId, "ai", action);
+    if (!result.isValid) break;
+
+    if (result.phaseChanged) {
+      io.to(`game:${gameId}`).emit("poker_phase_changed", {
+        game_id: gameId,
+        phase: result.newBoardState!.phase,
+        community_cards: result.newBoardState!.community_cards,
+      });
+    }
+
+    if (result.gameEnded && result.gameResult) {
+      io.to(`game:${gameId}`).emit("poker_showdown", {
+        game_id: gameId,
+        board_state: serializeBigInts(result.newBoardState!),
+        winners: result.gameResult.winners,
+      });
+      const primaryWinnerId = result.gameResult.winners[0]?.player_id ?? "";
+      const endedGame = await gameService.endGame(gameId, primaryWinnerId);
+      io.to(`game:${gameId}`).emit("game_ended", endedGame);
+      break;
+    }
+
+    const publicBoard = { ...result.newBoardState!, deck: undefined };
+    const lastAction = { game_id: gameId, player_id: "ai", action: action.action as any, amount: action.amount };
+    io.to(`game:${gameId}`).emit("poker_action_applied", {
+      game_id: gameId,
+      board_state: publicBoard as any,
+      last_action: lastAction,
+    });
+
+    currentBoard = result.newBoardState!;
+    aiMoveCount++;
+  }
+
+  // If the loop ended due to the safety limit, log a warning
+  if (aiMoveCount >= MAX_AI_MOVES) {
+    logger.warn(`Poker AI hit move limit for game ${gameId}`);
+  }
 }
 
 /**
@@ -102,7 +269,7 @@ async function makeAIMove(io: Server, gameId: string) {
       // Use the hot cache when available (post-move it's always fresh) — falls back
       // to getGame() only on a cold start or after a server restart.
       const game = gameHint ?? await gameService.getGame(gameId);
-      if (!game || !game.board_state || game.status !== "playing" || game.current_turn !== "black") return;
+      if (!game || !game.board_state || game.status !== "playing") return;
 
       const aiDifficulty = (game.ai_difficulty || "medium") as AIDifficulty;
 
@@ -117,7 +284,14 @@ async function makeAIMove(io: Server, gameId: string) {
       const finalDelay = Math.floor(baseDelay + (Math.random() * 20 - 10)); // ±10ms jitter
       if (finalDelay > 0) await new Promise(resolve => setTimeout(resolve, finalDelay));
 
-      const engine = gameService.getGameEngine(gameId, game.rule_type as RuleType, game.game_mode as GameMode);
+      const isPoker = getGameTypeFromRule(game.rule_type as RuleType) === GameType.POKER;
+      if (isPoker) {
+        await handlePokerAIMove(io, gameId, game, aiDifficulty);
+        return;
+      }
+
+      if (game.current_turn !== "black") return;
+
       const isChess = getGameTypeFromRule(game.rule_type as RuleType) === GameType.CHESS;
       let aiMove: Move | ChessMove | null = null;
 
@@ -127,12 +301,31 @@ async function makeAIMove(io: Server, gameId: string) {
       // and long practice games eventually trip the client ping timeout.
       await new Promise<void>(resolve => setImmediate(resolve));
 
-      if (isChess) {
-        // Pass isFreePlay so chess AI uses the shorter time budget (200 ms vs 800 ms)
-        aiMove = chessAIService.getAIMove(engine as ChessEngine, game.board_state as ChessBoardState, "black" as PlayerColor, aiDifficulty, isFreePlay);
-      } else {
-        // Pass isFreePlay so minimax cuts search short for snappier practice-mode play
-        aiMove = aiService.getAIMove(engine as GameEngine, game.board_state as BoardState, "black" as PlayerColor, aiDifficulty, isFreePlay);
+      // Delegate AI computation to the worker pool when available —
+      // keeps the main event loop responsive for socket I/O and DB queries.
+      // Falls back to main-thread synchronous execution if workers are unavailable.
+      try {
+        const poolResult = await getAiWorkerPool().execute({
+          engineType: isChess ? "chess" : "checkers",
+          ruleType: game.rule_type,
+          boardState: game.board_state,
+          aiColor: "black" as "red" | "black",
+          aiDifficulty,
+          isFreePlay,
+        });
+        if (poolResult.error) {
+          logger.warn(`AI worker error for ${gameId}, falling back to main thread: ${poolResult.error}`);
+          throw new Error(poolResult.error);
+        }
+        aiMove = poolResult.move as Move | ChessMove | null;
+      } catch {
+        // Fallback: run synchronously on the main thread
+        const engine = gameService.getGameEngine(gameId, game.rule_type as RuleType, game.game_mode as GameMode);
+        if (isChess) {
+          aiMove = chessAIService.getAIMove(engine as ChessEngine, game.board_state as ChessBoardState, "black" as PlayerColor, aiDifficulty, isFreePlay);
+        } else {
+          aiMove = aiService.getAIMove(engine as GameEngine, game.board_state as BoardState, "black" as PlayerColor, aiDifficulty, isFreePlay);
+        }
       }
 
       if (!aiMove) {
@@ -464,7 +657,7 @@ export function setupSocketHandlers(io: Server) {
       logger.info(`Client disconnected: ${socket.id} | Reason: ${reason}`);
 
       const gameRooms = Array.from(socket.rooms).filter(room => room.startsWith("game:"));
-      for (const room of gameRooms) {
+      await Promise.allSettled(gameRooms.map(async (room) => {
         const gameId = room.replace("game:", "");
         try {
           const game = await gameService.getGame(gameId);
@@ -474,7 +667,7 @@ export function setupSocketHandlers(io: Server) {
         } catch (e) {
           logger.warn('Error handling disconnect for game room', { gameId, error: e });
         }
-      }
+      }));
       socket.removeAllListeners();
     });
   });

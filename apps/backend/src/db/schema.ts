@@ -163,6 +163,8 @@ export const games = pgTable("games", {
   gameModeStatusCreatedAtIdx: index("games_mode_status_created_idx").on(table.game_mode, table.status, table.created_at),
   // Index for private game filtering
   isPrivateIdx: index("games_is_private_idx").on(table.is_private),
+  // Index for on-chain game lookups — every settlement and join handler queries by contract_game_id
+  contractGameIdIdx: index("games_contract_game_id_idx").on(table.contract_game_id),
 }));
 
 export const moves = pgTable("moves", {

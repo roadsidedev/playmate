@@ -149,13 +149,11 @@ function SocketInitializer({ children }: { children: React.ReactNode }) {
   const { user, isAuthenticated, isFarcasterUser } = usePrivyAuth();
   const { getAccessToken } = usePrivy();
   const { signMessageAsync } = useSignMessage();
-  const {
-    socket: socketInstance,
-    isConnected: isSocketConnected,
-    setVerified,
-    setRequestSignature,
-  } = useSocketStore();
-  const [isMounted, setIsMounted] = useState(false);
+  const socketInstance = useSocketStore(s => s.socket);
+  const isSocketConnected = useSocketStore(s => s.isConnected);
+  const setVerified = useSocketStore(s => s.setVerified);
+  const setRequestSignature = useSocketStore(s => s.setRequestSignature);
+  const [isReady, setIsReady] = useState(false);
   const [walletSignature, setWalletSignature] = useState<string | undefined>(undefined);
   const [walletSignatureMessage, setWalletSignatureMessage] = useState<string | undefined>(undefined);
   const [isSigning, setIsSigning] = useState(false);
@@ -309,9 +307,9 @@ function SocketInitializer({ children }: { children: React.ReactNode }) {
   // it fired before the socket reconnected, causing the WALLET_VERIFICATION_REQUIRED
   // race condition in GuidedLobby.
 
-  // Ensure client-side only rendering to avoid hydration errors
+  // Signal mount for client-only logic, always render same component tree
   useEffect(() => {
-    setIsMounted(true);
+    setIsReady(true);
 
     // Handle unhandled promise rejections globally
     const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
@@ -320,7 +318,6 @@ function SocketInitializer({ children }: { children: React.ReactNode }) {
         promise: event.promise,
       });
 
-      // Log detailed error information for debugging
       if (event.reason instanceof Error) {
         console.error("Error details:", {
           name: event.reason.name,
@@ -340,17 +337,15 @@ function SocketInitializer({ children }: { children: React.ReactNode }) {
   // Handle wallet verification signature for competitive games
   useEffect(() => {
     const signAuthMessage = async () => {
-      if (!isMounted || !isWalletConnected || !address || walletSignature || isSigning) return;
+      if (!isReady || !isWalletConnected || !address || walletSignature || isSigning) return;
 
       try {
-        // Try to recover signature from localStorage first to avoid double sign-in
         const cacheKey = `wallet_sig_${address.toLowerCase()}`;
         const cached = localStorage.getItem(cacheKey);
         if (cached) {
           const { signature, message, timestamp } = JSON.parse(cached);
           const msgAge = Date.now() - new Date(timestamp).getTime();
           
-          // If cached signature is less than 23 hours old (leaving buffer), use it
           if (msgAge < 23 * 60 * 60 * 1000) {
             console.log("[SocketInitializer] Using cached wallet verification signature");
             setWalletSignature(signature);
@@ -359,11 +354,6 @@ function SocketInitializer({ children }: { children: React.ReactNode }) {
           }
         }
 
-        // Only auto-sign if we are in a Farcaster environment (where it's often silent)
-        // or if we have no signature and the user is on a page that might need it.
-        // For now, let's keep it manual-only or triggered by specific actions
-        // to avoid friction on the home page.
-        // We'll just return here and let components like Lobby trigger it.
         console.log("[SocketInitializer] Skipping automatic signature request to avoid friction");
       } catch (err) {
         console.warn("[SocketInitializer] Failed to check cached signature:", err);
@@ -371,18 +361,16 @@ function SocketInitializer({ children }: { children: React.ReactNode }) {
     };
 
     signAuthMessage();
-  }, [isMounted, isWalletConnected, address, walletSignature]);
+  }, [isReady, isWalletConnected, address, walletSignature]);
 
   // Memoize auth data - allow anonymous connections for explore mode
   const auth = useMemo(() => {
-    if (!isMounted || !turnstileReady) return undefined;
+    if (!isReady || !turnstileReady) return undefined;
 
     let baseAuth: any;
 
-    // For connected users (via Privy/Wallet)
     if (isWalletConnected && address && user) {
       baseAuth = {
-        // Use Farcaster FID if available, otherwise wallet address
         farcaster_id: isFarcasterUser && user.farcasterFid ? user.farcasterFid.toString() : address,
         wallet_address: address,
         username: user.name,
@@ -390,7 +378,6 @@ function SocketInitializer({ children }: { children: React.ReactNode }) {
         pfp_url: user.avatar,
       };
     } else if (isWalletConnected && address) {
-      // Fallback if Privy user object isn't fully ready but Wagmi is connected
       baseAuth = {
         farcaster_id: address,
         wallet_address: address,
@@ -399,7 +386,6 @@ function SocketInitializer({ children }: { children: React.ReactNode }) {
         pfp_url: undefined,
       };
     } else if (typeof window !== 'undefined') {
-      // For anonymous users (explore mode), generate a session-based ID
       let sessionId = sessionStorage.getItem('anonymous_session_id');
       if (!sessionId) {
         sessionId = `anon_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
@@ -407,7 +393,7 @@ function SocketInitializer({ children }: { children: React.ReactNode }) {
       }
       baseAuth = {
         farcaster_id: sessionId,
-        wallet_address: sessionId, // Use session ID as placeholder
+        wallet_address: sessionId,
         username: 'Guest',
         display_name: 'Guest Player',
         pfp_url: undefined,
@@ -425,28 +411,24 @@ function SocketInitializer({ children }: { children: React.ReactNode }) {
     }
 
     return undefined;
-  }, [isMounted, turnstileReady, isWalletConnected, address, user, isFarcasterUser, turnstile_token, privyAccessToken, walletSignature, walletSignatureMessage]);
+  }, [isReady, turnstileReady, isWalletConnected, address, user, isFarcasterUser, turnstile_token, privyAccessToken, walletSignature, walletSignatureMessage]);
 
   // Initialize socket for all users (connected or anonymous)
   useSocket(auth);
 
   useEffect(() => {
-    if (isMounted && isWalletConnected && address) {
+    if (isReady && isWalletConnected && address) {
       console.log("🔌 Socket connection initiated for wallet:", address);
       if (isFarcasterUser && user) {
         console.log("📱 Farcaster user:", user.name || user.farcasterFid);
       }
-    } else if (isMounted && auth) {
+    } else if (isReady && auth) {
       console.log("🔌 Socket connection initiated for anonymous user");
     }
-  }, [isMounted, isWalletConnected, address, isFarcasterUser, user, auth]);
+  }, [isReady, isWalletConnected, address, isFarcasterUser, user, auth]);
 
-  // Don't initialize socket until mounted client-side
-  if (!isMounted) {
-    return <>{children}</>;
-  }
-
-  // Always enable BackgroundMusic for explore-first UX
+  // Always render the same component tree — never conditionally return
+  // different children based on mount state. This prevents hydration mismatches.
   return <BackgroundMusic>{children}</BackgroundMusic>;
 }
 
@@ -469,12 +451,6 @@ export function Providers({ children }: { children: React.ReactNode }) {
       },
     },
   }));
-  const [isMounted, setIsMounted] = useState(false);
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
-
   const privyAppId = process.env.NEXT_PUBLIC_PRIVY_APP_ID;
 
   const fallbackWagmiConfig = useMemo(() => {
@@ -493,20 +469,19 @@ export function Providers({ children }: { children: React.ReactNode }) {
   const SelectedWagmiProvider = privyAppId ? (PrivyWagmiProvider as any) : (WagmiProviderCore as any);
   const selectedWagmiConfig = privyAppId ? privyWagmiConfig : fallbackWagmiConfig;
 
+  // Always render the same component tree to prevent hydration mismatch.
+  // MiniAppInitializer and SocketInitializer handle their own mount state internally
+  // without changing the tree structure.
   const appProviders = (
     <QueryClientProvider client={queryClient}>
       <SelectedWagmiProvider config={selectedWagmiConfig}>
         <ThemeProvider>
-          {isMounted ? (
-            <MiniAppInitializer>
-              <SocketInitializer>
-                {children}
-                <Toaster position="top-center" richColors />
-              </SocketInitializer>
-            </MiniAppInitializer>
-          ) : (
-            children
-          )}
+          <MiniAppInitializer>
+            <SocketInitializer>
+              {children}
+              <Toaster position="top-center" richColors />
+            </SocketInitializer>
+          </MiniAppInitializer>
         </ThemeProvider>
       </SelectedWagmiProvider>
     </QueryClientProvider>

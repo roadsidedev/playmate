@@ -4,7 +4,7 @@ import {
   ENGINE_IDLE_TIMEOUT_MS,
   MAX_ENGINES_IN_MEMORY,
 } from "../config/constants";
-import { desc, eq, inArray, max, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, max, or, sql } from "drizzle-orm";
 import { GameEngine, getRuleConfig } from "@playmate/game-engine";
 import { ChessEngine } from "@playmate/chess-engine";
 import { PokerEngine } from "@playmate/poker-engine";
@@ -33,6 +33,7 @@ import { redisService } from "./RedisService";
 import { ethers } from "ethers";
 import { CheckersEscrowV4Helper, GameState } from "../utils/contractHelpers";
 import { getErrorMessage, getErrorProperties } from "../utils/errors";
+import { serializeBigInts } from "../utils/serialization";
 
 const logger = createLogger("GameService");
 
@@ -77,6 +78,25 @@ export class GameService {
   private hasEnsuredFreePlayColumns = false;
   private ensuringFreePlaySchema: Promise<void> | null = null;
   private cleanupInterval: NodeJS.Timeout | null = null;
+
+  // Per-game mutex to serialize move processing — prevents the race condition where
+  // concurrent validateAndComputeMove calls read optimistic hot cache state that may
+  // be reverted by a failing persistMove.
+  private moveLocks: Map<string, Promise<void>> = new Map();
+  private readonly MOVE_LOCK_TIMEOUT_MS = 15_000;
+
+  async withMoveLock<T>(gameId: string, fn: () => Promise<T>): Promise<T> {
+    const prev = this.moveLocks.get(gameId) ?? Promise.resolve();
+    const timeout = new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error(`Move lock timeout for game ${gameId}`)), this.MOVE_LOCK_TIMEOUT_MS)
+    );
+    const next = prev.then(() => Promise.race([fn(), timeout]));
+    this.moveLocks.set(
+      gameId,
+      next.then(() => {}, () => {})
+    );
+    return next;
+  }
 
   // In-process hot cache: game state for active competitive games
   private hotGameCache: Map<string, HotGameEntry> = new Map();
@@ -293,7 +313,7 @@ export class GameService {
       player2_id: dbGame.player2_id,
       winner_id: dbGame.winner_id,
       current_turn: dbGame.current_turn as Game['current_turn'],
-      board_state: dbGame.board_state as Game['board_state'],
+      board_state: serializeBigInts(dbGame.board_state) as Game['board_state'],
       active_capture_position: (dbGame.active_capture_position as Position) || null,
       must_continue_capture: dbGame.must_continue_capture === 1,
       contract_game_id: dbGame.contract_game_id,
@@ -343,8 +363,8 @@ export class GameService {
       game_id: dbMove.game_id,
       move_sequence: dbMove.move_sequence,
       player_color: dbMove.player_color as PlayerColor,
-      move: dbMove.move_data as Move,
-      board_state_after: dbMove.board_state_after as BoardState,
+      move: serializeBigInts(dbMove.move_data) as Move,
+      board_state_after: serializeBigInts(dbMove.board_state_after) as BoardState,
       timestamp: dbMove.timestamp,
       current_turn: nextTurn,
       active_capture_position: capturePosition,
@@ -799,6 +819,10 @@ export class GameService {
 
       logger.info(`Creating game for user ${userId}`, { data });
 
+      // Determine game mode before engine initialization (needed by poker)
+      const gameMode = data.game_mode || "competitive";
+      const isFreePlay = gameMode === "free_play";
+
       // Determine game type and create appropriate engine
       const gameType = getGameTypeFromRule(data.rule_type);
       let engine: GameEngine | ChessEngine | PokerEngine;
@@ -808,42 +832,56 @@ export class GameService {
         engine = new ChessEngine();
         initialBoard = engine.initializeGame();
       } else if (gameType === GameType.POKER) {
-        engine = new PokerEngine();
-        // Poker game starts in 'waiting' phase — the engine is initialized
-        // when the second player joins and the game actually starts.
+        const pokerEngine = new PokerEngine();
         const bettingLimit = (data.betting_limit as PokerBettingLimit | undefined) ?? ('no_limit' as PokerBettingLimit);
-        initialBoard = {
-          phase: PokerPhase.WAITING,
-          rule_type: data.rule_type,
-          community_cards: [],
-          pot: '0',
-          side_pots: [],
-          current_bet: '0',
-          players: [{
-            player_id: userId,
-            seat_index: 0,
-            stack: data.stake ?? '0',
-            bet: '0',
-            has_folded: false,
-            is_all_in: false,
-            has_acted: false,
-          }],
-          dealer_seat: 0,
-          small_blind_seat: 0,
-          big_blind_seat: 1,
-          small_blind: '0',
-          big_blind: '0',
-          active_seat: -1,
-          betting_limit: bettingLimit,
-        } satisfies PokerBoardState;
+
+        if (isFreePlay) {
+          // Practice mode: use PokerEngine to initialize a full table
+          // with human + AI player, proper cards, blinds, and seating.
+          const defaultStack = "1000000000"; // $1000 play money (6 decimal places)
+          const seed = Date.now() + Math.floor(Math.random() * 10000);
+          initialBoard = pokerEngine.initializeGame(
+            [userId, "ai"],
+            defaultStack,
+            bettingLimit,
+            data.rule_type,
+            seed,
+          ) satisfies PokerBoardState;
+          engine = pokerEngine;
+        } else {
+          // Competitive mode: game starts in 'waiting' phase — the engine
+          // is initialized when the second player joins on-chain.
+          engine = pokerEngine;
+          initialBoard = {
+            phase: PokerPhase.WAITING,
+            rule_type: data.rule_type,
+            community_cards: [],
+            pot: '0',
+            side_pots: [],
+            current_bet: '0',
+            players: [{
+              player_id: userId,
+              seat_index: 0,
+              stack: data.stake ?? '0',
+              bet: '0',
+              has_folded: false,
+              is_all_in: false,
+              has_acted: false,
+            }],
+            dealer_seat: 0,
+            small_blind_seat: 0,
+            big_blind_seat: 1,
+            small_blind: '0',
+            big_blind: '0',
+            active_seat: -1,
+            betting_limit: bettingLimit,
+          } satisfies PokerBoardState;
+        }
       } else {
         const ruleConfig = getRuleConfig(data.rule_type);
         engine = new GameEngine(ruleConfig);
         initialBoard = engine.initializeGame();
       }
-
-      const gameMode = data.game_mode || "competitive";
-      const isFreePlay = gameMode === "free_play";
 
       const inviteCode =
         !isFreePlay && data.matchmaking_type === "invite"
@@ -1496,8 +1534,6 @@ export class GameService {
     if (cached) {
       return cached;
     }
-
-    const { and } = await import('drizzle-orm');
 
     const activeGames = await withTimeoutAndRetry(
       async () =>

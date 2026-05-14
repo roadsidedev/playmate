@@ -13,8 +13,12 @@ import {
 import { useSocketStore } from "@/stores/socketStore";
 
 export function useSocket(auth?: SocketAuthData) {
-  const { socket, isConnected, error, setSocket, setConnected, setError } =
-    useSocketStore();
+  const socket = useSocketStore(s => s.socket);
+  const isConnected = useSocketStore(s => s.isConnected);
+  const error = useSocketStore(s => s.error);
+  const setSocket = useSocketStore(s => s.setSocket);
+  const setConnected = useSocketStore(s => s.setConnected);
+  const setError = useSocketStore(s => s.setError);
   const unsubscribeRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
@@ -140,8 +144,12 @@ export function useSocket(auth?: SocketAuthData) {
  * Hook to get socket without initializing (for components that need access but not ownership)
  */
 export function useExistingSocket() {
-  const { socket, isConnected, error, setSocket, setConnected, setError } =
-    useSocketStore();
+  const socket = useSocketStore(s => s.socket);
+  const isConnected = useSocketStore(s => s.isConnected);
+  const error = useSocketStore(s => s.error);
+  const setSocket = useSocketStore(s => s.setSocket);
+  const setConnected = useSocketStore(s => s.setConnected);
+  const setError = useSocketStore(s => s.setError);
   const unsubscribeRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {

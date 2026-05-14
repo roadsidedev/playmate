@@ -46,8 +46,16 @@ function WebGLCleanup() {
 }
 
 function AnimationDriver() {
+  const frameRef = useRef(0);
   useFrame(() => {
-    invalidate();
+    frameRef.current++;
+    // Only invalidate every 30 frames (~2x per second) to avoid burning GPU cycles.
+    // The board is mostly static between moves — continuous invalidation wastes
+    // battery and GPU memory bandwidth on both desktop and mobile.
+    if (frameRef.current % 30 === 0) {
+      frameRef.current = 0;
+      invalidate();
+    }
   });
   return null;
 }

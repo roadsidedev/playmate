@@ -21,10 +21,10 @@ const HEALTH_CHECK_INTERVAL_MS = 30000; // Check every 30 seconds
 // Rule of thumb: (2 * vCPU cores) + effective_spindle_count + buffer
 // For 8 vCPU with high-concurrency games: 30 connections (was 20)
 const queryClient = postgres(process.env.DATABASE_URL, {
-  max: 30,                           // SCALED: 30 connections for 1000+ players (was 20)
-  idle_timeout: 60,                  // 60s - keeps connections warm during human think time (was 25s)
-  connect_timeout: 5,                // 5s - fail fast in production
-  max_lifetime: 60 * 8,              // 8min - shorter lifetime for games (was 10min)
+  max: 20,                           // 20 conns for 8GB RAM (reduced from 30 to avoid OOM under AI load)
+  idle_timeout: 30,                  // 30s - free idle connections faster during low-traffic periods
+  connect_timeout: 10,               // 10s - allow queueing during reconnection storms
+  max_lifetime: 60 * 5,              // 5min - rotate connections more frequently for Neon's scale-to-zero
 
   // Connection health and monitoring
   fetch_types: false,                // Disable automatic type fetching for performance

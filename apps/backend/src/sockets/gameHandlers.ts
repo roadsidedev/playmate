@@ -21,6 +21,7 @@ import { pokerAutoSettlementService } from "../services/PokerAutoSettlementServi
 import { checkMoveRateLimit } from "../middleware/socketRateLimiter";
 import { db, users, game_players } from "../db";
 import { eq, and } from "drizzle-orm";
+import { serializeBigInts } from "../utils/serialization";
 
 // Minimum game duration (ms) before a competitive forfeit can be auto-settled.
 // Games that end faster than this are flagged as suspected collusion / match-fixing.
@@ -620,7 +621,7 @@ export function registerGameplayHandlers(
         if (result.gameEnded && result.gameResult) {
           io.to(`game:${data.game_id}`).emit("poker_showdown", {
             game_id: data.game_id,
-            board_state: result.newBoardState!,
+            board_state: serializeBigInts(result.newBoardState!),
             winners: result.gameResult.winners,
           });
 
@@ -656,42 +657,59 @@ export function registerGameplayHandlers(
         }
 
         // Broadcast updated board state (deck stripped server-side by PokerEngine)
-        const publicBoard = { ...result.newBoardState!, deck: undefined };
+        const publicBoard = serializeBigInts({ ...result.newBoardState!, deck: undefined });
         io.to(`game:${data.game_id}`).emit("poker_action_applied", {
           game_id: data.game_id,
           board_state: publicBoard as any,
           last_action: actionData,
         });
+
+        // Trigger AI response in free-play mode
+        if (cachedGame?.game_mode === "free_play") {
+          makeAIMove(io, data.game_id).catch((err: unknown) => {
+            logger.error("Poker AI move error:", err);
+          });
+        }
         return;
       }
 
       // ── Non-poker (checkers / chess) path ────────────────────────────────────
+      // Per-game mutex: serializes validate → emit → persist for each game,
+      // preventing the race where concurrent moves read stale optimistic cache.
+      const processResult = await gameService.withMoveLock(data.game_id, async () => {
+        const result = await gameService.validateAndComputeMove(data.game_id, userId, data.move as Move);
+        if (!result.isValid) return { result };
 
-      const result = await gameService.validateAndComputeMove(data.game_id, userId, data.move as Move);
-      if (!result.isValid) {
-        socket.emit("invalid_move", result.reason || "Invalid move");
-        return;
-      }
+        io.to(`game:${data.game_id}`).emit("move_made", result.moveData!);
 
-      io.to(`game:${data.game_id}`).emit("move_made", result.moveData!);
+        if (result.gameEnded) {
+          await gameService.persistMove(data.game_id, data.move as Move, result);
+          const endedGame = await gameService.endGame(data.game_id, result.winner!);
+          io.to(`game:${data.game_id}`).emit("game_ended", endedGame);
+          attemptAutoSettlement(endedGame, io);
+          return { result, endedGame };
+        }
 
-      if (result.gameEnded) {
-        await gameService.persistMove(data.game_id, data.move as Move, result);
-        const endedGame = await gameService.endGame(data.game_id, result.winner!);
-        io.to(`game:${data.game_id}`).emit("game_ended", endedGame);
-        attemptAutoSettlement(endedGame, io);
-        return;
-      }
-
-      gameService.persistMove(data.game_id, data.move as Move, result).catch((err) => {
-        logger.error("Move persist failed after broadcast — rolling back clients:", err);
-        io.to(`game:${data.game_id}`).emit("move_failed", {
-          game_id: data.game_id,
-          reason: "Server error: move could not be saved. Please retry.",
+        await gameService.persistMove(data.game_id, data.move as Move, result).catch((err) => {
+          logger.error("Move persist failed after broadcast — rolling back clients:", err);
+          io.to(`game:${data.game_id}`).emit("move_failed", {
+            game_id: data.game_id,
+            reason: "Server error: move could not be saved. Please retry.",
+          });
         });
+
+        return { result };
       });
 
-      if (result.gameMode === "free_play") {
+      if (!processResult || !processResult.result?.isValid) {
+        const reason = !processResult?.result?.isValid
+          ? (processResult?.result as any)?.reason || "Invalid move"
+          : "Invalid move";
+        socket.emit("invalid_move", reason);
+        return;
+      }
+
+      if (processResult.result.gameMode === "free_play" && !processResult.endedGame) {
         makeAIMove(io, data.game_id);
       }
     } catch (error: unknown) {
