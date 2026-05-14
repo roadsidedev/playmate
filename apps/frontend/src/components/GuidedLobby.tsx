@@ -482,7 +482,175 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
     addSystemMessage(returnMsgs[0]);
 
     showChoices(500);
-  }, [convState]);
+  }, [convState, getGreeting, getLastActivity, lastMode, lastGameType, lastRuleType, lastStake, displayName, addChoices, addSystemMessage]);
+
+  const handleFindOpponent = useCallback(async () => {
+    const ruleType = config.gameType === "checkers"
+      ? (config.ruleType || RuleType.INTERNATIONAL)
+      : config.gameType === "poker"
+      ? (config.ruleType || RuleType.TEXAS_HOLDEM)
+      : RuleType.CHESS_STANDARD;
+    const params = {
+      stakeUSDC: config.stake,
+      isPrivate: false,
+      ruleType,
+      matchmakingType: MatchmakingType.AUTO,
+      ...(config.gameType === "poker" ? { bettingLimit: config.bettingLimit, maxPlayers: config.maxPlayers } : {}),
+    };
+
+    // Guard: Privy auth + wagmi address must both be present.
+    // wagmi syncs its address from Privy asynchronously, so checking both prevents
+    // the hook's internal `if (!address) return` guard from silently aborting.
+    if (!isAuthenticated || !address) {
+      pendingMatchActionRef.current = { type: "auto", params };
+      ensureWalletConnected();
+      addSystemMessage("Opening sign-in…");
+      return;
+    }
+
+    if (!socket || !isConnected) {
+      addSystemMessage("Connecting…");
+      return;
+    }
+
+    // Wallet verification check.
+    // If the socket hasn't been verified yet, park the action and let the resume effect
+    // handle it once the background verification (via Privy JWT) completes.
+    // We no longer force an explicit signature request here to reduce friction.
+    if (!isVerified) {
+      pendingMatchActionRef.current = { type: "auto", params };
+      addSystemMessage("Verifying wallet…");
+      return;
+    }
+
+    const quips = config.gameType === "poker" ? POKER_SEARCHING_QUIPS : SEARCHING_QUIPS;
+    addLoading(quips[Math.floor(Math.random() * quips.length)]);
+    setConvState("searching");
+
+    await createCompetitiveGame(params);
+  }, [isAuthenticated, address, isVerified, requestSignature, ensureWalletConnected, socket, isConnected, createCompetitiveGame, config, addSystemMessage, addLoading]);
+
+  const handleGenerateInvite = useCallback(async (stakeOverride?: number) => {
+    const ruleType = config.gameType === "chess"
+      ? RuleType.CHESS_STANDARD
+      : config.gameType === "poker"
+      ? (config.ruleType || RuleType.TEXAS_HOLDEM)
+      : (config.ruleType || RuleType.INTERNATIONAL);
+    const params = {
+      stakeUSDC: stakeOverride ?? config.stake,
+      isPrivate: true,
+      ruleType,
+      matchmakingType: MatchmakingType.INVITE,
+      ...(config.gameType === "poker" ? { bettingLimit: config.bettingLimit, maxPlayers: config.maxPlayers } : {}),
+    };
+
+    if (!isAuthenticated || !address) {
+      pendingMatchActionRef.current = { type: "invite", params };
+      ensureWalletConnected();
+      addSystemMessage("Opening sign-in…");
+      return;
+    }
+
+    if (!socket || !isConnected) {
+      addSystemMessage("Connecting…");
+      return;
+    }
+
+    if (!isVerified) {
+      pendingMatchActionRef.current = { type: "invite", params };
+      addSystemMessage("Verifying wallet…");
+      return;
+    }
+
+    addLoading(INVITE_QUIPS[Math.floor(Math.random() * INVITE_QUIPS.length)]);
+    setConvState("searching");
+
+    await createCompetitiveGame(params);
+  }, [isAuthenticated, address, isVerified, requestSignature, ensureWalletConnected, socket, isConnected, createCompetitiveGame, config, addSystemMessage, addLoading]);
+
+  const handleStartPractice = useCallback(
+    (difficulty: AIDifficulty) => {
+      if (!socket || !isConnected) {
+        addSystemMessage("Connecting…");
+        return;
+      }
+
+      const ruleType = config.gameType === "chess"
+        ? RuleType.CHESS_STANDARD
+        : config.gameType === "poker"
+        ? (config.ruleType || RuleType.TEXAS_HOLDEM)
+        : (config.ruleType || RuleType.AMERICAN);
+
+      addLoading("Setting up your practice match…");
+
+      socket.emit("create_game", {
+        rule_type: ruleType,
+        stake: "0",
+        matchmaking_type: MatchmakingType.AUTO,
+        game_mode: GameMode.FREE_PLAY,
+        ai_difficulty: difficulty,
+        ...(config.gameType === "poker" ? {
+          betting_limit: config.bettingLimit || PokerBettingLimit.NO_LIMIT,
+          max_players: config.maxPlayers || 2,
+        } : {}),
+      });
+
+      socket.once("game_created", (game: any) => {
+        onGameCreated(game.id);
+      });
+    },
+    [socket, isConnected, config, onGameCreated, addSystemMessage, addLoading]
+  );
+
+  const handleJoinWithCode = useCallback(async () => {
+    if (inviteCode.length !== 8) return;
+
+    if (!isAuthenticated || !address) {
+      ensureWalletConnected();
+      return;
+    }
+
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
+    const response = await fetch(`${apiUrl}/api/games/by-invite/${inviteCode}`);
+
+    if (!response.ok) return;
+
+    const data = await response.json();
+    const gameDetails = data.data;
+
+    if (!gameDetails?.contract_game_id) return;
+
+    const stakeUSDC =
+      typeof gameDetails.stakeUSDC === "number"
+        ? gameDetails.stakeUSDC
+        : Number(gameDetails.stakeUSDC ?? Number(gameDetails.stake) / 1_000_000);
+
+    await joinCompetitiveGame({
+      backendGameId: gameDetails.id,
+      contractGameId: gameDetails.contract_game_id,
+      stakeUSDC,
+      inviteCode,
+    });
+  }, [inviteCode, isAuthenticated, address, ensureWalletConnected, joinCompetitiveGame]);
+
+  const handleConfirmCustomStake = useCallback(() => {
+    if (!config.stake || config.stake <= 0) return;
+    const snap = { messages: messages.map(m => ({ ...m })), convState, config: { ...config } };
+    setHistory(prev => [...prev, snap]);
+    setConfig(prev => ({ ...prev, customStake: "" }));
+    if (config.isInviteMode) {
+      handleGenerateInvite(config.stake);
+    } else {
+      const sid = ++sessionIdRef.current;
+      setTimeout(() => {
+        if (sessionIdRef.current !== sid) return;
+        addChoices("Matchmaking or invite?", [
+          { label: "Auto Match", value: "auto", variant: "primary" },
+          { label: "Invite Code", value: "invite" },
+        ]);
+      }, 300);
+    }
+  }, [config, convState, messages, addChoices, handleGenerateInvite]);
 
   // === HANDLE CHOICES ===
   const handleChoice = useCallback((value: string) => {
@@ -742,7 +910,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
               if (sessionIdRef.current !== sid) return;
               addChoices("Matchmaking or invite?", [
                 { label: "Auto Match", value: "auto", variant: "primary" },
-                { label: "Invite Friend", value: "invite" },
+                { label: "Invite Code", value: "invite" },
               ]);
               setConvState("matchmaking-choice");
             }, reaction ? 500 : 0);
@@ -893,173 +1061,26 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
         }
         break;
     }
-  }, [convState, messages, config, createdGame, trackActivity, selectChoice, addSystemMessage, addChoices, updatePreferences, onNavigate, lastGameType, lastRuleType, lastStake]);
-
-  const handleFindOpponent = useCallback(async () => {
-    const ruleType = config.gameType === "checkers"
-      ? (config.ruleType || RuleType.INTERNATIONAL)
-      : config.gameType === "poker"
-      ? (config.ruleType || RuleType.TEXAS_HOLDEM)
-      : RuleType.CHESS_STANDARD;
-    const params = {
-      stakeUSDC: config.stake,
-      isPrivate: false,
-      ruleType,
-      matchmakingType: MatchmakingType.AUTO,
-      ...(config.gameType === "poker" ? { bettingLimit: config.bettingLimit, maxPlayers: config.maxPlayers } : {}),
-    };
-
-    // Guard: Privy auth + wagmi address must both be present.
-    // wagmi syncs its address from Privy asynchronously, so checking both prevents
-    // the hook's internal `if (!address) return` guard from silently aborting.
-    if (!isAuthenticated || !address) {
-      pendingMatchActionRef.current = { type: "auto", params };
-      ensureWalletConnected();
-      addSystemMessage("Opening sign-in…");
-      return;
-    }
-
-    if (!socket || !isConnected) {
-      addSystemMessage("Connecting…");
-      return;
-    }
-
-    // Wallet verification check.
-    // If the socket hasn't been verified yet, park the action and let the resume effect
-    // handle it once the background verification (via Privy JWT) completes.
-    // We no longer force an explicit signature request here to reduce friction.
-    if (!isVerified) {
-      pendingMatchActionRef.current = { type: "auto", params };
-      return;
-    }
-
-    const quips = config.gameType === "poker" ? POKER_SEARCHING_QUIPS : SEARCHING_QUIPS;
-    addLoading(quips[Math.floor(Math.random() * quips.length)]);
-    setConvState("searching");
-
-    await createCompetitiveGame(params);
-  }, [isAuthenticated, address, isVerified, requestSignature, ensureWalletConnected, socket, isConnected, createCompetitiveGame, config, addSystemMessage, addLoading]);
-
-  const handleGenerateInvite = useCallback(async (stakeOverride?: number) => {
-    const ruleType = config.gameType === "chess"
-      ? RuleType.CHESS_STANDARD
-      : config.gameType === "poker"
-      ? (config.ruleType || RuleType.TEXAS_HOLDEM)
-      : (config.ruleType || RuleType.INTERNATIONAL);
-    const params = {
-      stakeUSDC: stakeOverride ?? config.stake,
-      isPrivate: true,
-      ruleType,
-      matchmakingType: MatchmakingType.INVITE,
-      ...(config.gameType === "poker" ? { bettingLimit: config.bettingLimit, maxPlayers: config.maxPlayers } : {}),
-    };
-
-    if (!isAuthenticated || !address) {
-      pendingMatchActionRef.current = { type: "invite", params };
-      ensureWalletConnected();
-      addSystemMessage("Opening sign-in…");
-      return;
-    }
-
-    if (!socket || !isConnected) {
-      addSystemMessage("Connecting…");
-      return;
-    }
-
-    if (!isVerified) {
-      pendingMatchActionRef.current = { type: "invite", params };
-      return;
-    }
-
-    addLoading(INVITE_QUIPS[Math.floor(Math.random() * INVITE_QUIPS.length)]);
-    setConvState("searching");
-
-    await createCompetitiveGame(params);
-  }, [isAuthenticated, address, isVerified, requestSignature, ensureWalletConnected, socket, isConnected, createCompetitiveGame, config, addSystemMessage, addLoading]);
-
-  const handleStartPractice = useCallback(
-    (difficulty: AIDifficulty) => {
-      if (!socket || !isConnected) {
-        addSystemMessage("Connecting…");
-        return;
-      }
-
-      const ruleType = config.gameType === "chess"
-        ? RuleType.CHESS_STANDARD
-        : config.gameType === "poker"
-        ? (config.ruleType || RuleType.TEXAS_HOLDEM)
-        : (config.ruleType || RuleType.AMERICAN);
-
-      addLoading("Setting up your practice match…");
-
-      socket.emit("create_game", {
-        rule_type: ruleType,
-        stake: "0",
-        matchmaking_type: MatchmakingType.AUTO,
-        game_mode: GameMode.FREE_PLAY,
-        ai_difficulty: difficulty,
-        ...(config.gameType === "poker" ? {
-          betting_limit: config.bettingLimit || PokerBettingLimit.NO_LIMIT,
-          max_players: config.maxPlayers || 2,
-        } : {}),
-      });
-
-      socket.once("game_created", (game: any) => {
-        onGameCreated(game.id);
-      });
-    },
-    [socket, isConnected, config, onGameCreated, addSystemMessage, addLoading]
-  );
-
-  const handleJoinWithCode = useCallback(async () => {
-    if (inviteCode.length !== 8) return;
-
-    if (!isAuthenticated || !address) {
-      ensureWalletConnected();
-      return;
-    }
-
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
-    const response = await fetch(`${apiUrl}/api/games/by-invite/${inviteCode}`);
-
-    if (!response.ok) return;
-
-    const data = await response.json();
-    const gameDetails = data.data;
-
-    if (!gameDetails?.contract_game_id) return;
-
-    const stakeUSDC =
-      typeof gameDetails.stakeUSDC === "number"
-        ? gameDetails.stakeUSDC
-        : Number(gameDetails.stakeUSDC ?? Number(gameDetails.stake) / 1_000_000);
-
-    await joinCompetitiveGame({
-      backendGameId: gameDetails.id,
-      contractGameId: gameDetails.contract_game_id,
-      stakeUSDC,
-      inviteCode,
-    });
-  }, [inviteCode, isAuthenticated, ensureWalletConnected, joinCompetitiveGame]);
-
-  const handleConfirmCustomStake = useCallback(() => {
-    if (!config.stake || config.stake <= 0) return;
-    const snap = { messages: messages.map(m => ({ ...m })), convState, config: { ...config } };
-    setHistory(prev => [...prev, snap]);
-    setConfig(prev => ({ ...prev, customStake: "" }));
-    if (config.isInviteMode) {
-      handleGenerateInvite(config.stake);
-    } else {
-      const sid = ++sessionIdRef.current;
-      setTimeout(() => {
-        if (sessionIdRef.current !== sid) return;
-        addChoices("Matchmaking or invite?", [
-          { label: "Auto Match", value: "auto", variant: "primary" },
-          { label: "Invite Friend", value: "invite" },
-        ]);
-      }, 300);
-    }
-  }, [config, convState, messages, addChoices, handleGenerateInvite]);
+  }, [
+    convState,
+    messages,
+    config,
+    createdGame,
+    trackActivity,
+    selectChoice,
+    addSystemMessage,
+    addChoices,
+    updatePreferences,
+    onNavigate,
+    lastGameType,
+    lastRuleType,
+    lastStake,
+    handleGenerateInvite,
+    handleFindOpponent,
+    handleStartPractice,
+    handleUndo,
+    handleConfirmCustomStake,
+  ]);
 
   const isCreating = isCreatingOnChain || isApprovingCreate;
 
