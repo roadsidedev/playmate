@@ -924,23 +924,13 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
       return;
     }
 
-    // Inline wallet verification — mirrors Lobby.tsx exactly.
-    // If the socket hasn't been verified yet, request it now rather than passively
-    // waiting; this ensures we proceed in the same call frame rather than relying
-    // on the resume effect (which would require a full re-render cycle).
+    // Wallet verification check.
+    // If the socket hasn't been verified yet, park the action and let the resume effect
+    // handle it once the background verification (via Privy JWT) completes.
+    // We no longer force an explicit signature request here to reduce friction.
     if (!isVerified) {
-      if (requestSignature) {
-        try {
-          await requestSignature();
-        } catch {
-          addSystemMessage("Wallet verification failed. Please try again.");
-          return;
-        }
-      } else {
-        // Socket not yet ready; park the action and let the resume effect handle it.
-        pendingMatchActionRef.current = { type: "auto", params };
-        return;
-      }
+      pendingMatchActionRef.current = { type: "auto", params };
+      return;
     }
 
     const quips = config.gameType === "poker" ? POKER_SEARCHING_QUIPS : SEARCHING_QUIPS;
@@ -977,17 +967,8 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
     }
 
     if (!isVerified) {
-      if (requestSignature) {
-        try {
-          await requestSignature();
-        } catch {
-          addSystemMessage("Wallet verification failed. Please try again.");
-          return;
-        }
-      } else {
-        pendingMatchActionRef.current = { type: "invite", params };
-        return;
-      }
+      pendingMatchActionRef.current = { type: "invite", params };
+      return;
     }
 
     addLoading(INVITE_QUIPS[Math.floor(Math.random() * INVITE_QUIPS.length)]);

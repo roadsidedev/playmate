@@ -49,45 +49,8 @@ export class AiWorkerPool {
   }
 
   private initialize(): void {
-    const isTsEnv = __filename.endsWith(".ts") || process.execArgv.some(a => a.includes("tsx"));
-    const workerFile = isTsEnv
-      ? path.resolve(__dirname, "aiWorker.ts")
-      : path.resolve(__dirname, "aiWorker.js");
-
     for (let i = 0; i < this.poolSize; i++) {
-      try {
-        const worker = new Worker(workerFile, {
-          workerData: { workerId: i },
-          execArgv: isTsEnv ? ["--import", "tsx"] : [],
-        });
-
-        const pw: PoolWorker = { worker, busy: false, taskId: 0 };
-
-        worker.on("message", (result: AiResult) => {
-          pw.busy = false;
-          this.dispatch();
-        });
-
-        worker.on("error", (err) => {
-          logger.error(`Worker ${i} error:`, err);
-          pw.busy = false;
-          this.dispatch();
-          this.replaceWorker(i);
-        });
-
-        worker.on("exit", (code) => {
-          if (code !== 0) {
-            logger.warn(`Worker ${i} exited with code ${code}, replacing...`);
-          }
-          pw.busy = false;
-          this.replaceWorker(i);
-        });
-
-        this.workers.push(pw);
-        logger.info(`AI worker ${i}/${this.poolSize} started`);
-      } catch (err) {
-        logger.error(`Failed to start AI worker ${i}:`, err);
-      }
+      this.createWorker(i);
     }
 
     if (this.workers.length === 0) {
@@ -95,24 +58,87 @@ export class AiWorkerPool {
     }
   }
 
-  private replaceWorker(index: number): void {
-    if (index >= this.workers.length) return;
-    const old = this.workers[index];
-    try { old.worker.terminate(); } catch {}
+  private createWorker(index: number): void {
     const isTsEnv = __filename.endsWith(".ts") || process.execArgv.some(a => a.includes("tsx"));
     const workerFile = isTsEnv
       ? path.resolve(__dirname, "aiWorker.ts")
       : path.resolve(__dirname, "aiWorker.js");
+
     try {
       const worker = new Worker(workerFile, {
         workerData: { workerId: index },
         execArgv: isTsEnv ? ["--import", "tsx"] : [],
       });
-      this.workers[index] = { worker, busy: false, taskId: 0 };
-      this.dispatch();
+
+      const pw: PoolWorker = { worker, busy: false, taskId: -1 };
+      let currentResolve: ((result: AiResult) => void) | null = null;
+      let currentReject: ((err: Error) => void) | null = null;
+
+      worker.on("message", (result: AiResult) => {
+        if (currentResolve) {
+          currentResolve(result);
+          currentResolve = null;
+          currentReject = null;
+        }
+        pw.busy = false;
+        pw.taskId = -1;
+        this.dispatch();
+      });
+
+      worker.on("error", (err) => {
+        logger.error(`Worker ${index} error:`, err);
+        if (currentReject) {
+          currentReject(err);
+          currentResolve = null;
+          currentReject = null;
+        }
+        pw.busy = false;
+        pw.taskId = -1;
+        this.replaceWorker(index);
+      });
+
+      worker.on("exit", (code) => {
+        if (code !== 0) {
+          logger.warn(`Worker ${index} exited with code ${code}`);
+        }
+        if (currentReject) {
+          currentReject(new Error(`Worker exited with code ${code}`));
+          currentResolve = null;
+          currentReject = null;
+        }
+        pw.busy = false;
+        pw.taskId = -1;
+        this.replaceWorker(index);
+      });
+
+      // Override postMessage to capture the promise callbacks
+      const originalPostMessage = worker.postMessage.bind(worker);
+      (worker as any).postWithCallbacks = (task: AiTask, resolve: any, reject: any) => {
+        currentResolve = resolve;
+        currentReject = reject;
+        originalPostMessage(task);
+      };
+
+      if (this.workers[index]) {
+        this.workers[index] = pw;
+      } else {
+        this.workers.push(pw);
+      }
+      logger.info(`AI worker ${index}/${this.poolSize} started`);
     } catch (err) {
-      logger.error(`Failed to replace worker ${index}:`, err);
+      logger.error(`Failed to start AI worker ${index}:`, err);
     }
+  }
+
+  private replaceWorker(index: number): void {
+    if (index >= this.workers.length) return;
+    const old = this.workers[index];
+    try {
+      old.worker.removeAllListeners();
+      old.worker.terminate();
+    } catch {}
+    this.createWorker(index);
+    this.dispatch();
   }
 
   /**
@@ -140,7 +166,7 @@ export class AiWorkerPool {
 
       idleWorker.busy = true;
       idleWorker.taskId = this.nextTaskId++;
-      idleWorker.worker.postMessage(entry.task);
+      (idleWorker.worker as any).postWithCallbacks(entry.task, entry.resolve, entry.reject);
     }
   }
 
