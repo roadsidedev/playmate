@@ -94,8 +94,8 @@ The backend is optimized to handle high concurrency for smooth gameplay:
 
 - Node.js >= 18.0.0
 - pnpm >= 8.0.0
-- A Neon Postgres database
-- An RPC provider for Base network
+- Postgres database
+- rpc
 
 ### Installation
 
