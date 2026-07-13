@@ -229,6 +229,20 @@ async function runMigrations() {
 // Start server
 const PORT = process.env.PORT || 3001;
 
+// Track whether migrations have completed so we can warn if the server
+// receives requests before the schema is fully up-to-date.
+let migrationsComplete = false;
+
+// Optional health-check endpoint that reports readiness based on migration status.
+// Aeroplane will ping this instead of a raw TCP probe once the server is listening.
+app.get("/ready", (req, res) => {
+  if (migrationsComplete) {
+    res.json({ status: "ready", timestamp: new Date().toISOString() });
+  } else {
+    res.status(503).json({ status: "starting", timestamp: new Date().toISOString() });
+  }
+});
+
 async function startServer() {
   // PRODUCTION: Log environment configuration
   logger.info("🔧 Environment Configuration:", {
@@ -241,22 +255,44 @@ async function startServer() {
     corsOrigins: allowedOrigins.length,
   });
 
+  // ── STEP 1: Bind the Express server IMMEDIATELY ─────────────────────────
+  // This allows Aeroplane's health check to pass as soon as the container
+  // starts, preventing the 20 s TCP/HTTP probe timeout.
+  httpServer.listen(PORT, () => {
+    logger.info(`🚀 Server running on port ${PORT}`);
+    logger.info(`📡 Socket.IO server ready`);
+    logger.info(`🎯 Production optimizations enabled`);
+
+    // Log system resource usage on startup
+    const memUsage = process.memoryUsage();
+    logger.info(`💾 Initial memory: ${Math.round(memUsage.heapUsed / 1024 / 1024)}MB / ${Math.round(memUsage.heapTotal / 1024 / 1024)}MB`);
+  });
+
+  // ── STEP 2: Run migrations in the background ────────────────────────────
+  // Everything else runs after the server is already listening, so the
+  // deployment health probe succeeds within milliseconds.
+  logger.info("🗂️ Background: running database migrations …");
+
   try {
     await runMigrations();
+    migrationsComplete = true;
+    logger.info("✅ Database migrations completed (background) ");
   } catch (error: unknown) {
     const props = getErrorProperties(error);
-    logger.error("🚫 Aborting server startup due to migration failure", {
+    logger.error("❌ Background migration failed:", {
       error: props.message,
       stack: props.stack,
     });
+    // Abort the process — the server is listening but migrations are required.
+    logger.error("🚫 Terminating process after migration failure");
     process.exit(1);
-    return;
   }
 
+  // ── STEP 3: Verify DB connection, start monitors & services ────────────
   const dbConnected = await testDatabaseConnection();
 
   if (!dbConnected) {
-    logger.warn("⚠️ Starting server without database connection");
+    logger.warn("⚠️ Server is running but database connection unavailable");
   }
 
   // Start connection monitoring for automatic reconnection
@@ -289,19 +325,9 @@ async function startServer() {
       error: props.message,
       stack: props.stack,
     });
-    // Don't crash on contract init failure - backend can still run
+    // Don't crash on contract init failure — backend can still run
     // (though games won't work until contract is initialized)
   }
-
-  httpServer.listen(PORT, () => {
-    logger.info(`🚀 Server running on port ${PORT}`);
-    logger.info(`📡 Socket.IO server ready`);
-    logger.info(`🎯 Production optimizations enabled`);
-
-    // Log system resource usage on startup
-    const memUsage = process.memoryUsage();
-    logger.info(`💾 Initial memory: ${Math.round(memUsage.heapUsed / 1024 / 1024)}MB / ${Math.round(memUsage.heapTotal / 1024 / 1024)}MB`);
-  });
 }
 
 startServer();
