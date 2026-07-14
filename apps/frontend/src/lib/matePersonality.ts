@@ -39,7 +39,7 @@ export function formatGameSummary(
   const gameLabels: Record<string, string> = {
     checkers: "Checkers",
     chess: "Chess",
-    poker: "Poker",
+
   };
   const ruleLabels: Record<string, string> = {
     international: "International",
@@ -54,9 +54,7 @@ export function formatGameSummary(
   };
   const game = gameLabels[gameType] ?? capitalize(gameType);
   const rule = ruleType && ruleLabels[ruleType] ? `${ruleLabels[ruleType]} ` : "";
-  const isPoker = gameType === "poker";
-  const moneyLabel = isPoker ? `$${stake} buy-in` : `$${stake}`;
-  return `${rule}${game} · ${moneyLabel}`;
+  return `${rule}${game} · $${stake}`;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -77,7 +75,7 @@ export function getPersonalizedGreeting(
     return [
       n ? `Hey ${n} — welcome. Really glad you're here.` : "Hey — welcome. Really glad you're here.",
       "PlayMate is a skill-based P2P competition platform. You stake USDC, compete head-to-head, and get paid automatically based on performance.",
-      "Chess, checkers, poker — and more games on the way.",
+      "Chess and checkers — and more games on the way.",
       "I'm Mate. I'll guide you through everything. Let's get you started.",
     ];
   }
@@ -180,18 +178,9 @@ export function getTournamentFormatExplainer(format: string): string | null {
 export function getMateStakeReaction(
   stake: number,
   ctx: MateContext,
-  gameType?: string
+  gameType?: string // kept for future game types
 ): string | null {
   const { winStreak, totalGames, winRate, timeOfDay } = ctx;
-  const isPoker = gameType === "poker";
-
-  if (isPoker) {
-    if (stake >= 50) return "Big table. Let's see who shows up.";
-    if (stake >= 25) return "Solid buy-in. Enough to keep people honest.";
-    if (stake <= 5 && totalGames <= 2) return "Low buy-in — good way to learn the ropes.";
-    if (stake <= 5) return "Micro stakes. Low risk, pure reads.";
-    return null;
-  }
 
   if (stake >= 50) {
     if (winStreak < -2) return "Bold after a rough run.";

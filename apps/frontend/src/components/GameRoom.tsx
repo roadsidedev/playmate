@@ -5,8 +5,6 @@ import { useAccount } from "wagmi";
 import {
   BoardState,
   ChessBoardState,
-  PokerBoardState,
-  PokerAction,
   ChessMove,
   GameMode,
   GameStatus,
@@ -30,7 +28,7 @@ const CheckersGame3D = dynamic(
   () => import("./game3d/CheckersGame3D").then(m => ({ default: m.CheckersGame3D })),
   { ssr: false }
 );
-import { PokerBoard } from "./PokerBoard";
+
 import { ChatPanel } from "./ChatPanel";
 import { DrawOfferDialog } from "./DrawOfferDialog";
 import { BrutalistButton } from "@/components/ui/neo/BrutalistButton";
@@ -64,7 +62,7 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
   const { recordGameResult } = useSessionStore();
   const recordedForGameRef = useRef<string | null>(null);
 
-  // Checkers engine instance — recreated only when rule type changes (not used for chess/poker)
+  // Checkers engine instance — recreated only when rule type changes
   const engineRef = useRef<GameEngine | null>(null);
   useEffect(() => {
     if (game?.rule_type) {
@@ -92,22 +90,7 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
     [game?.rule_type]
   );
   const isChessGame = gameType === GameType.CHESS;
-  const isPokerGame = gameType === GameType.POKER;
 
-  // Derive my player ID for poker (used by PokerBoard to identify "me")
-  const myPlayerId = useMemo(() => {
-    if (!game) return '';
-    if (playerColor === PlayerColor.RED) return game.player1_id;
-    return game.player2_id ?? '';
-  }, [game, playerColor]);
-
-  // Poker action handler — emits via the same make_move socket event
-  const handlePokerAction = useCallback((action: PokerAction, amount?: string) => {
-    emit("make_move", {
-      game_id: gameId,
-      move: { action, amount } as any,
-    });
-  }, [emit, gameId]);
 
   // Keep boardStateReceivedRef in sync with the live boardState so the async
   // fetchGame body can check it after its await without a stale closure.
@@ -415,13 +398,6 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
               lastMove={lastMove}
               moveSequence={moveSequence}
               onMoveSelected={handleMoveSelected as (m: ChessMove | null) => void}
-            />
-          ) : isPokerGame ? (
-            <PokerBoard
-              boardState={boardState as PokerBoardState | null}
-              myPlayerId={myPlayerId}
-              disabled={gameStatus !== GameStatus.PLAYING || !isMyTurn || !!pendingMove || !colorConfirmed}
-              onAction={handlePokerAction}
             />
           ) : (
             <CheckersGame3D

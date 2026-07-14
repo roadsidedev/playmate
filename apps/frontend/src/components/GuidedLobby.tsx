@@ -4,7 +4,7 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { MatchmakingType, PokerBettingLimit, RuleType, AIDifficulty, GameMode } from "@playmate/shared-types";
+import { MatchmakingType, RuleType, AIDifficulty, GameMode } from "@playmate/shared-types";
 import { cn } from "@/lib/utils";
 import { useAccount } from "wagmi";
 import { useSessionStore } from "@/stores/sessionStore";
@@ -54,13 +54,6 @@ const SEARCHING_QUIPS = [
   "The arena awaits.",
 ];
 
-const POKER_SEARCHING_QUIPS = [
-  "Opening the table…",
-  "Shuffling up and dealing soon.",
-  "Finding players for your table…",
-  "Setting up the felt…",
-];
-
 const INVITE_QUIPS = [
   "Generating your invite code…",
   "Building the portal…",
@@ -80,12 +73,6 @@ type ConversationState =
   | "practice-game-choice"
   | "practice-rules-choice"
   | "practice-difficulty"
-  | "poker-variant-choice"
-  | "poker-table-size-choice"
-  | "poker-limit-choice"
-  | "practice-poker-variant"
-  | "practice-poker-table-size"
-  | "practice-poker-limit"
   | "searching"
   | "confirm-match"
   | "complete";
@@ -104,12 +91,6 @@ const STEP_LABELS: Partial<Record<ConversationState, string>> = {
   "practice-game-choice": "Game",
   "practice-rules-choice": "Rules",
   "practice-difficulty": "Difficulty",
-  "poker-variant-choice": "Variant",
-  "poker-table-size-choice": "Table",
-  "poker-limit-choice": "Limit",
-  "practice-poker-variant": "Variant",
-  "practice-poker-table-size": "Table",
-  "practice-poker-limit": "Limit",
 };
 
 interface ConversationMessage {
@@ -131,15 +112,13 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
   const [convState, setConvState] = useState<ConversationState>("greeting");
   const [config, setConfig] = useState({
     mode: "" as "pvp" | "practice",
-    gameType: "" as "checkers" | "chess" | "poker",
+    gameType: "" as "checkers" | "chess",
     ruleType: "" as RuleType,
     stake: 10,
     matchmakingType: MatchmakingType.AUTO,
     difficulty: "" as AIDifficulty,
     customStake: "",
     isInviteMode: false,
-    bettingLimit: PokerBettingLimit.NO_LIMIT,
-    maxPlayers: 6,
   });
   const [createdGame, setCreatedGame] = useState<{ id: string; invite_code?: string } | null>(null);
   const [inviteCode, setInviteCode] = useState("");
@@ -260,15 +239,13 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
     setConvState("greeting");
     setConfig({
       mode: "" as "pvp" | "practice",
-      gameType: "" as "checkers" | "chess" | "poker",
+      gameType: "" as "checkers" | "chess",
       ruleType: "" as RuleType,
       stake: 10,
       matchmakingType: MatchmakingType.AUTO,
       difficulty: "" as AIDifficulty,
       customStake: "",
       isInviteMode: false,
-      bettingLimit: PokerBettingLimit.NO_LIMIT,
-      maxPlayers: 6,
     });
     setCreatedGame(null);
     setInviteCode("");
@@ -291,15 +268,12 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
   const handleFindOpponent = useCallback(async () => {
     const ruleType = config.gameType === "checkers"
       ? (config.ruleType || RuleType.INTERNATIONAL)
-      : config.gameType === "poker"
-      ? (config.ruleType || RuleType.TEXAS_HOLDEM)
       : RuleType.CHESS_STANDARD;
     const params = {
       stakeUSDC: config.stake,
       isPrivate: false,
       ruleType,
       matchmakingType: MatchmakingType.AUTO,
-      ...(config.gameType === "poker" ? { bettingLimit: config.bettingLimit, maxPlayers: config.maxPlayers } : {}),
     };
 
     if (!isAuthenticated || !address) {
@@ -316,14 +290,12 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
 
     if (!isVerified) {
       pendingMatchActionRef.current = { type: "auto", params };
-      const quips = config.gameType === "poker" ? POKER_SEARCHING_QUIPS : SEARCHING_QUIPS;
-      addLoading(quips[Math.floor(Math.random() * quips.length)]);
+      addLoading(SEARCHING_QUIPS[Math.floor(Math.random() * SEARCHING_QUIPS.length)]);
       setConvState("searching");
       return;
     }
 
-    const quips = config.gameType === "poker" ? POKER_SEARCHING_QUIPS : SEARCHING_QUIPS;
-    addLoading(quips[Math.floor(Math.random() * quips.length)]);
+    addLoading(SEARCHING_QUIPS[Math.floor(Math.random() * SEARCHING_QUIPS.length)]);
     setConvState("searching");
 
     await createCompetitiveGame(params);
@@ -332,15 +304,12 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
   const handleGenerateInvite = useCallback(async (stakeOverride?: number) => {
     const ruleType = config.gameType === "chess"
       ? RuleType.CHESS_STANDARD
-      : config.gameType === "poker"
-      ? (config.ruleType || RuleType.TEXAS_HOLDEM)
       : (config.ruleType || RuleType.INTERNATIONAL);
     const params = {
       stakeUSDC: stakeOverride ?? config.stake,
       isPrivate: true,
       ruleType,
       matchmakingType: MatchmakingType.INVITE,
-      ...(config.gameType === "poker" ? { bettingLimit: config.bettingLimit, maxPlayers: config.maxPlayers } : {}),
     };
 
     if (!isAuthenticated || !address) {
@@ -377,8 +346,6 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
 
       const ruleType = config.gameType === "chess"
         ? RuleType.CHESS_STANDARD
-        : config.gameType === "poker"
-        ? (config.ruleType || RuleType.TEXAS_HOLDEM)
         : (config.ruleType || RuleType.AMERICAN);
 
       addLoading("Setting up your practice match…");
@@ -389,10 +356,6 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
         matchmaking_type: MatchmakingType.AUTO,
         game_mode: GameMode.FREE_PLAY,
         ai_difficulty: difficulty,
-        ...(config.gameType === "poker" ? {
-          betting_limit: config.bettingLimit || PokerBettingLimit.NO_LIMIT,
-          max_players: config.maxPlayers || 2,
-        } : {}),
       });
 
       socket.once("game_created", (game: any) => {
@@ -479,12 +442,6 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
         return "← Back to Stake";
       case "confirm-match":
         return "← Cancel";
-      case "poker-variant-choice":
-        return "← Back to Game";
-      case "poker-table-size-choice":
-        return "← Back to Variant";
-      case "poker-limit-choice":
-        return "← Back to Table Size";
       default:
         return "← Back";
     }
@@ -592,12 +549,11 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
     const lastActivity = getLastActivity();
     const sid = sessionIdRef.current;
 
-    // Quick-resume: returning user with full pvp preferences saved (not poker — too many options)
+    // Quick-resume: returning user with full pvp preferences saved
     const hasQuickResume =
       !isFirstVisit &&
       lastMode === "pvp" &&
       lastGameType &&
-      lastGameType !== "poker" &&
       lastRuleType &&
       lastStake;
 
@@ -672,7 +628,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
           setConfig((prev) => ({
             ...prev,
             mode: "pvp",
-            gameType: (lastGameType ?? "checkers") as "checkers" | "chess" | "poker",
+            gameType: (lastGameType ?? "checkers") as "checkers" | "chess",
             ruleType: (lastRuleType ?? RuleType.INTERNATIONAL) as RuleType,
             stake: Number(lastStake) || 10,
             matchmakingType: MatchmakingType.AUTO,
@@ -705,7 +661,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
               addSystemMessage("No middlemen. No waiting. The smart contract handles payouts the moment a match ends.");
               setTimeout(() => {
                 if (sessionIdRef.current !== sid) return;
-                addSystemMessage("Right now: Chess, Checkers, Poker. More games coming.");
+                addSystemMessage("Right now: Chess and Checkers. More games coming.");
                 setTimeout(() => {
                   if (sessionIdRef.current !== sid) return;
                   addChoices("Ready to play?", [
@@ -752,14 +708,12 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
             addChoices("Practice mode. No pressure. Mostly.", [
               { label: "⚫ Checkers", value: "checkers" },
               { label: "♟️ Chess", value: "chess" },
-              { label: "🃏 Poker", value: "poker" },
             ]);
             setConvState("practice-game-choice");
           } else {
             addChoices("Which game?", [
               { label: "⚫ Checkers", value: "checkers" },
               { label: "♟️ Chess", value: "chess" },
-              { label: "🃏 Poker", value: "poker" },
             ]);
             setConvState("game-choice");
           }
@@ -774,7 +728,6 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
             addChoices("Which game?", [
               { label: "⚫ Checkers", value: "checkers" },
               { label: "♟️ Chess", value: "chess" },
-              { label: "🃏 Poker", value: "poker" },
             ]);
             setConvState("game-choice");
           }, 300);
@@ -788,7 +741,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
         break;
 
       case "game-choice":
-        setConfig((prev) => ({ ...prev, gameType: value as "checkers" | "chess" | "poker" }));
+        setConfig((prev) => ({ ...prev, gameType: value as "checkers" | "chess" }));
         updatePreferences({ gameType: value as any });
         setTimeout(() => {
           if (sessionIdRef.current !== sid) return;
@@ -798,13 +751,6 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
               value: r.value,
             })));
             setConvState("rules-choice");
-          } else if (value === "poker") {
-            addChoices("Which variant?", [
-              { label: "Texas Hold'em", value: RuleType.TEXAS_HOLDEM },
-              { label: "Omaha", value: RuleType.OMAHA },
-              { label: "Seven-Card Stud", value: RuleType.SEVEN_CARD_STUD },
-            ]);
-            setConvState("poker-variant-choice");
           } else {
             addChoices("How much are you playing for?", [
               ...QUICK_STAKES.map((a) => ({ label: `$${a}`, value: a.toString() })),
@@ -812,59 +758,6 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
             ]);
             setConvState("stake-choice");
           }
-        }, 300);
-        break;
-
-      case "poker-variant-choice":
-        setConfig((prev) => ({ ...prev, ruleType: value as RuleType }));
-        setTimeout(() => {
-          if (sessionIdRef.current !== sid) return;
-          const variantReactions: Record<string, string> = {
-            texas_holdem: "The classic. Two hole cards, five community. Most popular for a reason.",
-            omaha: "Four hole cards, must use exactly two. More action, bigger hands.",
-            seven_card_stud: "No community cards. Seven dealt per player — three down, four up. Old school.",
-          };
-          const reaction = variantReactions[value] || null;
-          if (reaction) addSystemMessage(reaction);
-          setTimeout(() => {
-            if (sessionIdRef.current !== sid) return;
-            addChoices("How many seats?", [
-              { label: "Heads-up (2)", value: "2" },
-              { label: "3-handed", value: "3" },
-              { label: "6-max", value: "6" },
-              { label: "Full ring (9)", value: "9" },
-            ]);
-            setConvState("poker-table-size-choice");
-          }, reaction ? 600 : 0);
-        }, 300);
-        break;
-
-      case "poker-table-size-choice":
-        setConfig((prev) => ({ ...prev, maxPlayers: Number(value) }));
-        setTimeout(() => {
-          if (sessionIdRef.current !== sid) return;
-          addChoices("Betting structure?", [
-            { label: "No Limit", value: PokerBettingLimit.NO_LIMIT, variant: "primary" },
-            { label: "Pot Limit", value: PokerBettingLimit.POT_LIMIT },
-            { label: "Fixed Limit", value: PokerBettingLimit.FIXED_LIMIT },
-          ]);
-          setConvState("poker-limit-choice");
-        }, 300);
-        break;
-
-      case "poker-limit-choice":
-        setConfig((prev) => ({ ...prev, bettingLimit: value as PokerBettingLimit }));
-        setTimeout(() => {
-          if (sessionIdRef.current !== sid) return;
-          addSystemMessage("Buy-in sets your starting stack. Blinds are 1% of your buy-in.");
-          setTimeout(() => {
-            if (sessionIdRef.current !== sid) return;
-            addChoices("How much are you buying in for?", [
-              ...QUICK_STAKES.map((a) => ({ label: `$${a}`, value: a.toString() })),
-              { label: "Custom", value: "custom" },
-            ]);
-            setConvState("stake-choice");
-          }, 600);
         }, 300);
         break;
 
@@ -888,7 +781,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
       case "stake-choice": {
         if (value === "custom") {
           setConfig((prev) => ({ ...prev, customStake: "10" }));
-          addSystemMessage(config.gameType === "poker" ? "Enter your buy-in amount below." : "Enter your stake below.");
+          addSystemMessage("Enter your stake below.");
           setConvState("matchmaking-choice");
           return;
         }
@@ -946,7 +839,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
         break;
 
       case "practice-game-choice":
-        setConfig((prev) => ({ ...prev, gameType: value as "checkers" | "chess" | "poker" }));
+        setConfig((prev) => ({ ...prev, gameType: value as "checkers" | "chess" }));
         setTimeout(() => {
           if (sessionIdRef.current !== sid) return;
           if (value === "checkers") {
@@ -955,13 +848,6 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
               value: r.value,
             })));
             setConvState("practice-rules-choice");
-          } else if (value === "poker") {
-            addChoices("Which variant?", [
-              { label: "Texas Hold'em", value: RuleType.TEXAS_HOLDEM },
-              { label: "Omaha", value: RuleType.OMAHA },
-              { label: "Seven-Card Stud", value: RuleType.SEVEN_CARD_STUD },
-            ]);
-            setConvState("practice-poker-variant");
           } else {
             addChoices("Pick your difficulty:", [
               { label: "Easy", value: "easy", color: "#3B82F6" },
@@ -983,60 +869,6 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
             { label: "Hard", value: "hard", color: "#EF4444" },
           ]);
           setConvState("practice-difficulty");
-        }, 300);
-        break;
-
-      case "practice-poker-variant":
-        setConfig((prev) => ({ ...prev, ruleType: value as RuleType }));
-        setTimeout(() => {
-          if (sessionIdRef.current !== sid) return;
-          const variantReactions: Record<string, string> = {
-            texas_holdem: "The classic. Two hole cards, five community.",
-            omaha: "Four hole cards, must use exactly two.",
-            seven_card_stud: "No community cards. Old school.",
-          };
-          const reaction = variantReactions[value] || null;
-          if (reaction) addSystemMessage(reaction);
-          setTimeout(() => {
-            if (sessionIdRef.current !== sid) return;
-            addChoices("How many seats?", [
-              { label: "Heads-up (2)", value: "2" },
-              { label: "3-handed", value: "3" },
-              { label: "6-max", value: "6" },
-              { label: "Full ring (9)", value: "9" },
-            ]);
-            setConvState("practice-poker-table-size");
-          }, reaction ? 600 : 0);
-        }, 300);
-        break;
-
-      case "practice-poker-table-size":
-        setConfig((prev) => ({ ...prev, maxPlayers: Number(value) }));
-        setTimeout(() => {
-          if (sessionIdRef.current !== sid) return;
-          addChoices("Betting structure?", [
-            { label: "No Limit", value: PokerBettingLimit.NO_LIMIT, variant: "primary" },
-            { label: "Pot Limit", value: PokerBettingLimit.POT_LIMIT },
-            { label: "Fixed Limit", value: PokerBettingLimit.FIXED_LIMIT },
-          ]);
-          setConvState("practice-poker-limit");
-        }, 300);
-        break;
-
-      case "practice-poker-limit":
-        setConfig((prev) => ({ ...prev, bettingLimit: value as PokerBettingLimit }));
-        setTimeout(() => {
-          if (sessionIdRef.current !== sid) return;
-          addSystemMessage("You're playing with $1,000 play money. Blinds are $5/$10.");
-          setTimeout(() => {
-            if (sessionIdRef.current !== sid) return;
-            addChoices("Pick your difficulty:", [
-              { label: "Easy", value: "easy", color: "#3B82F6" },
-              { label: "Medium", value: "medium", color: "#EAB308" },
-              { label: "Hard", value: "hard", color: "#EF4444" },
-            ]);
-            setConvState("practice-difficulty");
-          }, 600);
         }, 300);
         break;
 

@@ -78,7 +78,7 @@ export function PhysicsWallpaper({ className, particleCount = 60 }: PhysicsWallp
       });
     }
     particlesRef.current = particles;
-    analyserDataRef.current = analyser ? new Uint8Array<ArrayBuffer>(analyser.frequencyBinCount) : null;
+    analyserDataRef.current = analyser ? new Uint8Array(analyser.frequencyBinCount) : null;
   }, [particleCount, analyser]);
 
   // Read the current average frequency energy from the analyser
@@ -87,7 +87,7 @@ export function PhysicsWallpaper({ className, particleCount = 60 }: PhysicsWallp
     if (!data || !analyser || !isPlaying) {
       return { bass: 0, mid: 0, high: 0 };
     }
-    analyser.getByteFrequencyData(data);
+    analyser.getByteFrequencyData(data as Uint8Array<ArrayBuffer>);
 
     // Split into bands: bass (0-20%), mid (20-60%), high (60-100%)
     const len = data.length;

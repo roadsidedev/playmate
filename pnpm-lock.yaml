@@ -44,9 +44,6 @@ importers:
       '@playmate/game-engine':
         specifier: workspace:*
         version: link:../../packages/game-engine
-      '@playmate/poker-engine':
-        specifier: workspace:*
-        version: link:../../packages/poker-engine
       '@playmate/shared-types':
         specifier: workspace:*
         version: link:../../packages/shared-types
@@ -382,28 +379,6 @@ importers:
       '@types/node':
         specifier: ^20.10.6
         version: 20.19.23
-      typescript:
-        specifier: ^5.3.3
-        version: 5.9.3
-
-  packages/poker-engine:
-    dependencies:
-      '@playmate/shared-types':
-        specifier: workspace:*
-        version: link:../shared-types
-    devDependencies:
-      '@types/jest':
-        specifier: ^29.5.11
-        version: 29.5.14
-      '@types/node':
-        specifier: ^20.10.6
-        version: 20.19.23
-      jest:
-        specifier: ^29.7.0
-        version: 29.7.0(@types/node@20.19.23)
-      ts-jest:
-        specifier: ^29.1.1
-        version: 29.4.5(@babel/core@7.28.5)(jest@29.7.0)(typescript@5.9.3)
       typescript:
         specifier: ^5.3.3
         version: 5.9.3

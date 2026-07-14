@@ -7,7 +7,7 @@
     "node": ">=22.11.0"
   },
   "scripts": {
-    "build": "pnpm --filter @playmate/game-engine build && pnpm --filter @playmate/chess-engine build && pnpm --filter @playmate/poker-engine build && tsc",
+    "build": "pnpm --filter @playmate/game-engine build && pnpm --filter @playmate/chess-engine build && tsc",
     "dev": "tsx watch src/index.ts",
     "start": "node --max-old-space-size=7168 --expose-gc --optimize-for-size --gc-interval=100 dist/index.js",
     "clean": "rm -rf dist",
@@ -20,7 +20,6 @@
     "@privy-io/server-auth": "^1.32.5",
     "@playmate/chess-engine": "workspace:*",
     "@playmate/game-engine": "workspace:*",
-    "@playmate/poker-engine": "workspace:*",
     "@playmate/shared-types": "workspace:*",
     "@upstash/redis": "^1.35.6",
     "cors": "^2.8.5",

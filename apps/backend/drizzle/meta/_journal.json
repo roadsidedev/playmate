@@ -40,13 +40,6 @@
     {
       "idx": 5,
       "version": "5",
-      "when": 1765690292262,
-      "tag": "0005_add_poker_support",
-      "breakpoints": true
-    },
-    {
-      "idx": 6,
-      "version": "5",
       "when": 1777804359558,
       "tag": "0006_rainy_turbo",
       "breakpoints": true

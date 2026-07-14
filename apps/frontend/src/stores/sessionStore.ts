@@ -3,7 +3,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-export type GameType = "checkers" | "chess" | "poker";
+export type GameType = "checkers" | "chess";
 export type PlayMode = "pvp" | "practice";
 
 interface SessionState {

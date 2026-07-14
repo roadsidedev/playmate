@@ -7,8 +7,7 @@ import {
 import { and, desc, eq, inArray, max, or, sql } from "drizzle-orm";
 import { GameEngine, getRuleConfig } from "@playmate/game-engine";
 import { ChessEngine } from "@playmate/chess-engine";
-import { PokerEngine } from "@playmate/poker-engine";
-import { GameMode, GameType, PokerAction, PokerPhase, getGameTypeFromRule } from "@playmate/shared-types";
+import { GameMode, GameType, getGameTypeFromRule } from "@playmate/shared-types";
 import type {
   Game,
   Move,
@@ -17,8 +16,6 @@ import type {
   JoinGameRequest,
   BoardState,
   ChessBoardState,
-  PokerBoardState,
-  PokerBettingLimit,
   PlayerColor,
   MoveData,
   RuleType,
@@ -58,7 +55,7 @@ interface OptimisticMoveResult extends MoveResult {
 
 // Track game engine usage for memory management
 interface EngineEntry {
-  engine: GameEngine | ChessEngine | PokerEngine;
+  engine: GameEngine | ChessEngine;
   lastAccessed: number;
   gameType: GameType;
 }
@@ -220,12 +217,10 @@ export class GameService {
   /**
    * Create a new game engine instance
    */
-  private createEngine(ruleType: RuleType): GameEngine | ChessEngine | PokerEngine {
+  private createEngine(ruleType: RuleType): GameEngine | ChessEngine {
     const gameType = getGameTypeFromRule(ruleType);
     if (gameType === GameType.CHESS) {
       return new ChessEngine();
-    } else if (gameType === GameType.POKER) {
-      return new PokerEngine();
     } else {
       const ruleConfig = getRuleConfig(ruleType);
       return new GameEngine(ruleConfig);
@@ -235,7 +230,7 @@ export class GameService {
   /**
    * Get or create a game engine with proper caching and memory management
    */
-  private getOrCreateEngine(gameId: string, ruleType: RuleType, gameMode: GameMode = GameMode.COMPETITIVE): GameEngine | ChessEngine | PokerEngine {
+  private getOrCreateEngine(gameId: string, ruleType: RuleType, gameMode: GameMode = GameMode.COMPETITIVE): GameEngine | ChessEngine {
     // Engine instances are stateless — they receive board state as a parameter on each
     // call and do not store game state internally.  Caching them for competitive games
     // avoids the allocation cost on every move while the existing LRU cap
@@ -285,10 +280,6 @@ export class GameService {
    */
   private isChessRuleType(ruleType: RuleType): boolean {
     return getGameTypeFromRule(ruleType) === GameType.CHESS;
-  }
-
-  private isPokerRuleType(ruleType: RuleType): boolean {
-    return getGameTypeFromRule(ruleType) === GameType.POKER;
   }
 
   /**
@@ -588,7 +579,7 @@ export class GameService {
             FROM information_schema.columns
             WHERE table_schema = 'public'
               AND table_name = 'games'
-              AND column_name IN ('game_mode', 'ai_difficulty', 'max_players', 'poker_phase', 'betting_limit', 'community_cards', 'side_pots')
+              AND column_name IN ('game_mode', 'ai_difficulty')
           `
         );
 
@@ -601,9 +592,8 @@ export class GameService {
         );
         const missingGameMode = !columnNames.has("game_mode");
         const missingAIDifficulty = !columnNames.has("ai_difficulty");
-        const missingPokerColumns = !columnNames.has("max_players");
 
-        if (!missingGameMode && !missingAIDifficulty && !missingPokerColumns) {
+        if (!missingGameMode && !missingAIDifficulty) {
           this.hasEnsuredFreePlayColumns = true;
           return;
         }
@@ -611,7 +601,6 @@ export class GameService {
         logger.warn("Detected missing columns - applying fallback migration", {
           missingGameMode,
           missingAIDifficulty,
-          missingPokerColumns,
         });
 
         const dollar = "$" + "$";
@@ -648,111 +637,6 @@ export class GameService {
           );
         }
 
-        if (missingPokerColumns) {
-          await db.execute(
-            sql.raw(`DO ${dollar} BEGIN
-              ALTER TYPE "game_type" ADD VALUE IF NOT EXISTS 'poker';
-            EXCEPTION
-              WHEN duplicate_object THEN null;
-            END ${dollar};`)
-          );
-
-          await db.execute(
-            sql.raw(`DO ${dollar} BEGIN
-              ALTER TYPE "rule_type" ADD VALUE IF NOT EXISTS 'texas_holdem';
-              ALTER TYPE "rule_type" ADD VALUE IF NOT EXISTS 'omaha';
-              ALTER TYPE "rule_type" ADD VALUE IF NOT EXISTS 'seven_card_stud';
-            EXCEPTION
-              WHEN duplicate_object THEN null;
-            END ${dollar};`)
-          );
-
-          await db.execute(
-            sql.raw(`DO ${dollar} BEGIN
-              CREATE TYPE "poker_phase" AS ENUM('waiting', 'pre_flop', 'flop', 'turn', 'river', 'showdown');
-            EXCEPTION
-              WHEN duplicate_object THEN null;
-            END ${dollar};`)
-          );
-
-          await db.execute(
-            sql.raw(`DO ${dollar} BEGIN
-              CREATE TYPE "poker_betting_limit" AS ENUM('no_limit', 'pot_limit', 'fixed_limit');
-            EXCEPTION
-              WHEN duplicate_object THEN null;
-            END ${dollar};`)
-          );
-
-          await db.execute(
-            sql.raw(`ALTER TABLE "games" ADD COLUMN IF NOT EXISTS "max_players" integer;`)
-          );
-          await db.execute(
-            sql.raw(`ALTER TABLE "games" ADD COLUMN IF NOT EXISTS "poker_phase" "poker_phase";`)
-          );
-          await db.execute(
-            sql.raw(`ALTER TABLE "games" ADD COLUMN IF NOT EXISTS "betting_limit" "poker_betting_limit";`)
-          );
-          await db.execute(
-            sql.raw(`ALTER TABLE "games" ADD COLUMN IF NOT EXISTS "community_cards" jsonb;`)
-          );
-          await db.execute(
-            sql.raw(`ALTER TABLE "games" ADD COLUMN IF NOT EXISTS "side_pots" jsonb;`)
-          );
-
-          await db.execute(
-            sql.raw(`CREATE TABLE IF NOT EXISTS "game_players" (
-              "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-              "game_id" uuid NOT NULL REFERENCES "games"("id") ON DELETE CASCADE,
-              "user_id" uuid NOT NULL REFERENCES "users"("id"),
-              "wallet_address" varchar(42) NOT NULL,
-              "seat_index" integer NOT NULL,
-              "has_deposited" boolean NOT NULL DEFAULT FALSE,
-              "has_folded" boolean NOT NULL DEFAULT FALSE,
-              "is_all_in" boolean NOT NULL DEFAULT FALSE,
-              "stack" bigint NOT NULL DEFAULT 0,
-              "total_bet" bigint NOT NULL DEFAULT 0,
-              "joined_at" timestamptz NOT NULL DEFAULT NOW(),
-              UNIQUE ("game_id", "user_id"),
-              UNIQUE ("game_id", "seat_index")
-            );`)
-          );
-
-          await db.execute(
-            sql.raw(`CREATE INDEX IF NOT EXISTS "game_players_game_id_idx" ON "game_players"("game_id");`)
-          );
-          await db.execute(
-            sql.raw(`CREATE INDEX IF NOT EXISTS "game_players_user_id_idx" ON "game_players"("user_id");`)
-          );
-
-          await db.execute(
-            sql.raw(`DO ${dollar} BEGIN
-              CREATE TYPE "poker_action_type" AS ENUM('fold', 'check', 'call', 'raise', 'all_in');
-            EXCEPTION
-              WHEN duplicate_object THEN null;
-            END ${dollar};`)
-          );
-
-          await db.execute(
-            sql.raw(`CREATE TABLE IF NOT EXISTS "poker_actions" (
-              "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-              "game_id" uuid NOT NULL REFERENCES "games"("id") ON DELETE CASCADE,
-              "user_id" uuid NOT NULL REFERENCES "users"("id"),
-              "phase" "poker_phase" NOT NULL,
-              "action" "poker_action_type" NOT NULL,
-              "amount" bigint,
-              "sequence" integer NOT NULL,
-              "created_at" timestamptz NOT NULL DEFAULT NOW()
-            );`)
-          );
-
-          await db.execute(
-            sql.raw(`CREATE INDEX IF NOT EXISTS "poker_actions_game_id_idx" ON "poker_actions"("game_id");`)
-          );
-          await db.execute(
-            sql.raw(`CREATE INDEX IF NOT EXISTS "poker_actions_game_id_sequence_idx" ON "poker_actions"("game_id","sequence");`)
-          );
-        }
-
         this.hasEnsuredFreePlayColumns = true;
         logger.info("Successfully ensured all columns exist");
       } catch (error: unknown) {
@@ -775,7 +659,6 @@ export class GameService {
 
     const schemaColumns = [
       "game_mode", "ai_difficulty",
-      "max_players", "poker_phase", "betting_limit", "community_cards", "side_pots",
     ];
 
     if (code === "42703" || code === "42704") {
@@ -819,64 +702,17 @@ export class GameService {
 
       logger.info(`Creating game for user ${userId}`, { data });
 
-      // Determine game mode before engine initialization (needed by poker)
       const gameMode = data.game_mode || "competitive";
       const isFreePlay = gameMode === "free_play";
 
       // Determine game type and create appropriate engine
       const gameType = getGameTypeFromRule(data.rule_type);
-      let engine: GameEngine | ChessEngine | PokerEngine;
-      let initialBoard: BoardState | ChessBoardState | PokerBoardState;
+      let engine: GameEngine | ChessEngine;
+      let initialBoard: BoardState | ChessBoardState;
 
       if (gameType === GameType.CHESS) {
         engine = new ChessEngine();
         initialBoard = engine.initializeGame();
-      } else if (gameType === GameType.POKER) {
-        const pokerEngine = new PokerEngine();
-        const bettingLimit = (data.betting_limit as PokerBettingLimit | undefined) ?? ('no_limit' as PokerBettingLimit);
-
-        if (isFreePlay) {
-          // Practice mode: use PokerEngine to initialize a full table
-          // with human + AI player, proper cards, blinds, and seating.
-          const defaultStack = "1000000000"; // $1000 play money (6 decimal places)
-          const seed = Date.now() + Math.floor(Math.random() * 10000);
-          initialBoard = pokerEngine.initializeGame(
-            [userId, "ai"],
-            defaultStack,
-            bettingLimit,
-            data.rule_type,
-            seed,
-          ) satisfies PokerBoardState;
-          engine = pokerEngine;
-        } else {
-          // Competitive mode: game starts in 'waiting' phase — the engine
-          // is initialized when the second player joins on-chain.
-          engine = pokerEngine;
-          initialBoard = {
-            phase: PokerPhase.WAITING,
-            rule_type: data.rule_type,
-            community_cards: [],
-            pot: '0',
-            side_pots: [],
-            current_bet: '0',
-            players: [{
-              player_id: userId,
-              seat_index: 0,
-              stack: data.stake ?? '0',
-              bet: '0',
-              has_folded: false,
-              is_all_in: false,
-              has_acted: false,
-            }],
-            dealer_seat: 0,
-            small_blind_seat: 0,
-            big_blind_seat: 1,
-            small_blind: '0',
-            big_blind: '0',
-            active_seat: -1,
-            betting_limit: bettingLimit,
-          } satisfies PokerBoardState;
-        }
       } else {
         const ruleConfig = getRuleConfig(data.rule_type);
         engine = new GameEngine(ruleConfig);
@@ -930,13 +766,6 @@ export class GameService {
           ai_difficulty: isFreePlay ? data.ai_difficulty : null,
           contract_game_id: contractGameId,
           started_at: startedAt,
-          ...(gameType === GameType.POKER ? {
-            max_players: data.max_players ?? null,
-            poker_phase: PokerPhase.WAITING,
-            betting_limit: (data.betting_limit as PokerBettingLimit | undefined) ?? null,
-            community_cards: [],
-            side_pots: [],
-          } : {}),
         })
         .returning();
 
@@ -1128,81 +957,6 @@ export class GameService {
     }
   }
 
-  /**
-   * Process a poker action (fold/check/call/raise/all-in).
-   * Returns the updated board state and any game-end result.
-   */
-  async makePokerAction(
-    gameId: string,
-    userId: string,
-    actionData: { action: string; amount?: string }
-  ): Promise<{
-    isValid: boolean;
-    reason?: string;
-    newBoardState?: PokerBoardState;
-    phaseChanged?: boolean;
-    gameEnded?: boolean;
-    gameResult?: { isGameOver: boolean; winners: { player_id: string; amount: string }[]; reason: string };
-  }> {
-    try {
-      const game = await this.fetchGameForMove(gameId);
-      if (!game) return { isValid: false, reason: "Game not found" };
-      if (game.status !== "playing") return { isValid: false, reason: "Game is not in playing state" };
-      if (!this.isPokerRuleType(game.rule_type as RuleType)) {
-        return { isValid: false, reason: "Not a poker game" };
-      }
-
-      const board = game.board_state as PokerBoardState;
-      const activeSeat = board.active_seat;
-      if (activeSeat < 0) return { isValid: false, reason: "No active seat" };
-
-      const activePlayer = board.players[activeSeat];
-      if (!activePlayer || activePlayer.player_id !== userId) {
-        return { isValid: false, reason: "Not your turn" };
-      }
-
-      const engine = new PokerEngine();
-      const action = actionData.action as PokerAction;
-      const result = engine.applyActionWithContinuation(board, action, activeSeat, actionData.amount);
-
-      if (!result.success) return { isValid: false, reason: result.error };
-
-      const newBoard = result.newBoardState;
-
-      await withTimeoutAndRetry(
-        async () =>
-          db
-            .update(games)
-            .set({ board_state: newBoard as unknown })
-            .where(eq(games.id, gameId)),
-        5000,
-        { maxAttempts: 2 },
-        "Save poker action"
-      );
-
-      const cached = this.hotGameCache.get(gameId);
-      if (cached) {
-        this.hotGameCache.set(gameId, {
-          game: { ...cached.game, board_state: newBoard },
-          cachedAt: Date.now(),
-        });
-      }
-
-      redisService.invalidateGame(gameId).catch(() => {});
-
-      return {
-        isValid: true,
-        newBoardState: newBoard,
-        phaseChanged: result.phaseChanged,
-        gameEnded: result.gameEnded,
-        gameResult: result.gameResult,
-      };
-    } catch (error) {
-      logger.error("Error processing poker action:", error);
-      return { isValid: false, reason: "An error occurred while processing the poker action" };
-    }
-  }
-
   private async fetchGameForMove(gameId: string) {
     // Serve from hot cache when available — eliminates the DB read round-trip for
     // every move in an active competitive game.
@@ -1273,7 +1027,7 @@ export class GameService {
 
   private calculateMoveOutcome(
     game: any,
-    engine: GameEngine | ChessEngine | PokerEngine,
+    engine: GameEngine | ChessEngine,
     move: Move,
     playerColor: PlayerColor,
     isChess: boolean
@@ -2092,7 +1846,7 @@ export class GameService {
   /**
    * Get game engine for a game
    */
-  getGameEngine(gameId: string, ruleType: RuleType, gameMode: GameMode = GameMode.COMPETITIVE): GameEngine | ChessEngine | PokerEngine {
+  getGameEngine(gameId: string, ruleType: RuleType, gameMode: GameMode = GameMode.COMPETITIVE): GameEngine | ChessEngine {
     return this.getOrCreateEngine(gameId, ruleType, gameMode);
   }
 

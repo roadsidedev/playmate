@@ -4,7 +4,7 @@ export const tournamentSchema = z.object({
     name: z.string().min(1, "Tournament name is required"),
     description: z.string().optional(),
     tournamentType: z.enum(["0", "1"]),
-    gameType: z.enum(["checkers", "chess", "poker"]),
+    gameType: z.enum(["checkers", "chess"]),
     maxPlayers: z.string(),
     minPlayers: z.string(),
     registrationMode: z.enum(["0", "1"]),

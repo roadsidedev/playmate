@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   BoardState,
   ChessBoardState,
-  PokerBoardState,
   Game,
   GameMode,
   GameStatus,
@@ -47,7 +46,7 @@ export function useGameSocket(gameId: string) {
 
   // Batched move state — all 4 fields update together in one render cycle
   const [moveState, setMoveState] = useState<{
-    boardState: BoardState | ChessBoardState | PokerBoardState | null;
+    boardState: BoardState | ChessBoardState | null;
     currentTurn: PlayerColor | null;
     lastMove: Move | null;
     moveSequence: number;
@@ -90,7 +89,7 @@ export function useGameSocket(gameId: string) {
   const hasJoinedGameRef = useRef(false);
   // Stores state before an optimistic move so we can fully rollback on invalid_move
   const preMoveStateRef = useRef<{
-    boardState: BoardState | ChessBoardState | PokerBoardState | null;
+    boardState: BoardState | ChessBoardState | null;
     currentTurn: PlayerColor | null;
     lastMove: Move | null;
     moveSequence: number;
@@ -156,7 +155,7 @@ export function useGameSocket(gameId: string) {
   // previously occurred when the server confirm triggered those highlights 150ms later.
   // On invalid_move, all three fields roll back atomically.
   const applyOptimisticMove = useCallback((
-    newBoardState: BoardState | ChessBoardState | PokerBoardState,
+    newBoardState: BoardState | ChessBoardState,
     nextTurn: PlayerColor,
     move: Move,
     capturePosition: Position | null = null,
@@ -219,16 +218,6 @@ export function useGameSocket(gameId: string) {
         setSnapshotState(prev => ({
           ...prev,
           activeCapturePosition: moveData.active_capture_position ?? null,
-        }));
-      },
-      // Poker-specific: server broadcasts board state after each action
-      poker_action_applied: (data: { game_id: string; board_state: PokerBoardState; last_action: any }) => {
-        preMoveStateRef.current = null;
-        setMoveState(prev => ({
-          boardState: data.board_state as any,
-          currentTurn: prev.currentTurn,
-          lastMove: prev.lastMove,
-          moveSequence: prev.moveSequence + 1,
         }));
       },
       invalid_move: (reason: string) => {

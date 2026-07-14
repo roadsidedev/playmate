@@ -20,38 +20,9 @@ export const ruleTypeEnum = pgEnum("rule_type", [
   "turkish",
   "russian",
   "chess_standard",
-  // Poker variants
-  "texas_holdem",
-  "omaha",
-  "seven_card_stud",
 ]);
 
-export const gameTypeEnum = pgEnum("game_type", ["checkers", "chess", "poker"]);
-
-// ── Poker-specific enums ──────────────────────────────────────────────────────
-
-export const pokerPhaseEnum = pgEnum("poker_phase", [
-  "waiting",
-  "pre_flop",
-  "flop",
-  "turn",
-  "river",
-  "showdown",
-]);
-
-export const pokerBettingLimitEnum = pgEnum("poker_betting_limit", [
-  "no_limit",
-  "pot_limit",
-  "fixed_limit",
-]);
-
-export const pokerActionTypeEnum = pgEnum("poker_action_type", [
-  "fold",
-  "check",
-  "call",
-  "raise",
-  "all_in",
-]);
+export const gameTypeEnum = pgEnum("game_type", ["checkers", "chess"]);
 
 export const playerColorEnum = pgEnum("player_color", ["red", "black"]);
 
@@ -143,12 +114,6 @@ export const games = pgTable("games", {
   // Private game support for CheckersEscrowV4
   allowed_opponent: varchar("allowed_opponent", { length: 42 }), // null for public games, wallet address for private
   is_private: integer("is_private").default(0).notNull(), // 0 = public, 1 = private
-  // Poker-specific columns — NULL for checkers/chess rows
-  max_players: integer("max_players"),
-  poker_phase: pokerPhaseEnum("poker_phase"),
-  betting_limit: pokerBettingLimitEnum("betting_limit"),
-  community_cards: json("community_cards"),  // PokerCard[]
-  side_pots: json("side_pots"),              // PokerSidePot[]
   created_at: timestamp("created_at").defaultNow().notNull(),
   started_at: timestamp("started_at"),
   ended_at: timestamp("ended_at"),
@@ -218,42 +183,6 @@ export const settlementAudit = pgTable("settlement_audit", {
 }, (table) => ({
   gameIdIdx: index("settlement_audit_game_id_idx").on(table.game_id),
   signedAtIdx: index("settlement_audit_signed_at_idx").on(table.signed_at),
-}));
-
-// ── Poker-specific tables ─────────────────────────────────────────────────────
-
-// Per-seat player registry for poker tables (checkers/chess don't use this)
-export const game_players = pgTable("game_players", {
-  id:             uuid("id").primaryKey().defaultRandom(),
-  game_id:        uuid("game_id").notNull().references(() => games.id, { onDelete: "cascade" }),
-  user_id:        uuid("user_id").notNull().references(() => users.id),
-  wallet_address: varchar("wallet_address", { length: 42 }).notNull(),
-  seat_index:     integer("seat_index").notNull(),   // 0-based seat (0 = dealer/host)
-  has_deposited:  boolean("has_deposited").notNull().default(false),
-  has_folded:     boolean("has_folded").notNull().default(false),
-  is_all_in:      boolean("is_all_in").notNull().default(false),
-  stack:          bigint("stack", { mode: "bigint" }).notNull().default(sql`0`),
-  joined_at:      timestamp("joined_at").defaultNow().notNull(),
-}, (table) => ({
-  gameIdIdx: index("game_players_game_id_idx").on(table.game_id),
-  userIdIdx: index("game_players_user_id_idx").on(table.user_id),
-  gameUserUnique: uniqueIndex("game_players_game_user_unique").on(table.game_id, table.user_id),
-  gameSeatUnique: uniqueIndex("game_players_game_seat_unique").on(table.game_id, table.seat_index),
-}));
-
-// Per-action audit log — used to reconstruct game state and generate settlement proof
-export const poker_actions = pgTable("poker_actions", {
-  id:         uuid("id").primaryKey().defaultRandom(),
-  game_id:    uuid("game_id").notNull().references(() => games.id, { onDelete: "cascade" }),
-  user_id:    uuid("user_id").notNull().references(() => users.id),
-  phase:      pokerPhaseEnum("phase").notNull(),
-  action:     pokerActionTypeEnum("action").notNull(),
-  amount:     bigint("amount", { mode: "bigint" }),   // non-null for raise/call/all_in
-  sequence:   integer("sequence").notNull(),           // global action order within the game
-  created_at: timestamp("created_at").defaultNow().notNull(),
-}, (table) => ({
-  gameIdIdx:    index("poker_actions_game_id_idx").on(table.game_id),
-  gameSeqIdx:   index("poker_actions_game_seq_idx").on(table.game_id, table.sequence),
 }));
 
 export const leaderboard = pgTable("leaderboard", {
@@ -446,18 +375,6 @@ export const gamesRelations = relations(games, ({ one, many }) => ({
   }),
   moves: many(moves),
   transactions: many(transactions),
-  gamePlayers: many(game_players),
-  pokerActions: many(poker_actions),
-}));
-
-export const gamePlayersRelations = relations(game_players, ({ one }) => ({
-  game: one(games, { fields: [game_players.game_id], references: [games.id] }),
-  user: one(users, { fields: [game_players.user_id], references: [users.id] }),
-}));
-
-export const pokerActionsRelations = relations(poker_actions, ({ one }) => ({
-  game: one(games, { fields: [poker_actions.game_id], references: [games.id] }),
-  user: one(users, { fields: [poker_actions.user_id], references: [users.id] }),
 }));
 
 export const movesRelations = relations(moves, ({ one }) => ({
@@ -588,10 +505,3 @@ export type NewTournamentEvidence = typeof tournament_evidence.$inferInsert;
 
 export type TournamentNonce = typeof tournament_nonces.$inferSelect;
 export type NewTournamentNonce = typeof tournament_nonces.$inferInsert;
-
-// Poker Type Exports
-export type GamePlayer = typeof game_players.$inferSelect;
-export type NewGamePlayer = typeof game_players.$inferInsert;
-
-export type PokerActionRow = typeof poker_actions.$inferSelect;
-export type NewPokerActionRow = typeof poker_actions.$inferInsert;

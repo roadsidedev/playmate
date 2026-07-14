@@ -13,15 +13,12 @@ import {
   RuleType,
   MatchmakingType,
   Game,
-  GameType,
   GameState as OnChainGameState,
-  getGameTypeFromRule,
 } from "@playmate/shared-types";
-import { pokerAutoSettlementService } from "../services/PokerAutoSettlementService";
+
 import { checkMoveRateLimit } from "../middleware/socketRateLimiter";
-import { db, users, game_players } from "../db";
-import { eq, and } from "drizzle-orm";
-import { serializeBigInts } from "../utils/serialization";
+import { db, users } from "../db";
+import { eq } from "drizzle-orm";
 
 // Minimum game duration (ms) before a competitive forfeit can be auto-settled.
 // Games that end faster than this are flagged as suspected collusion / match-fixing.
@@ -73,68 +70,6 @@ async function verifyOnChainGameState(contractGameId: string): Promise<{
   } catch (error) {
     return {
       isPlaying: false,
-      error: error instanceof Error ? error.message : "Unknown error",
-    };
-  }
-}
-
-/**
- * Verify on-chain poker table state (PokerEscrowV1).
- * Returns ACTIVE status and seated player addresses when the table is live.
- */
-async function verifyOnChainPokerTable(contractGameId: string): Promise<{
-  isActive: boolean;
-  state?: number;
-  host?: string;
-  players?: string[];
-  error?: string;
-}> {
-  try {
-    const contractAddress = process.env.POKER_ESCROW_ADDRESS;
-    const rpcUrl = process.env.RPC_URL;
-    if (!contractAddress || !rpcUrl) {
-      return { isActive: false, error: "Poker escrow contract or RPC not configured" };
-    }
-
-    const { createPublicClient, http } = await import("viem");
-    const { baseSepolia } = await import("viem/chains");
-    const { POKER_ESCROW_V1_ABI } = await import("@playmate/shared-types");
-
-    const client = createPublicClient({
-      chain: baseSepolia,
-      transport: http(rpcUrl),
-    });
-
-    const onChainGame = (await client.readContract({
-      address: contractAddress as `0x${string}`,
-      abi: POKER_ESCROW_V1_ABI,
-      functionName: "getGame",
-      args: [BigInt(contractGameId)],
-    })) as any;
-
-    const state = Number(onChainGame.state);
-    const PokerGameState = { NON_EXISTENT: 0, WAITING: 1, ACTIVE: 2, COMPLETED: 3, CANCELLED: 4 };
-
-    if (state !== PokerGameState.ACTIVE && state !== PokerGameState.WAITING) {
-      return { isActive: state === PokerGameState.ACTIVE, state };
-    }
-
-    const players = (await client.readContract({
-      address: contractAddress as `0x${string}`,
-      abi: POKER_ESCROW_V1_ABI,
-      functionName: "getPlayers",
-      args: [BigInt(contractGameId)],
-    })) as string[];
-
-    return {
-      isActive: state === PokerGameState.ACTIVE,
-      state,
-      host: onChainGame.host?.toLowerCase(),
-      players: players.map((p: string) => p.toLowerCase()),
-    };
-  } catch (error) {
-    return {
-      isActive: false,
       error: error instanceof Error ? error.message : "Unknown error",
     };
   }
@@ -468,109 +403,6 @@ export function registerGameManagementHandlers(
     }
   });
 
-  // Emitted by the poker table host after calling startGame() on-chain.
-  // Verifies PokerEscrowV1 reports the table as ACTIVE before allowing
-  // the backend poker engine to begin dealing.
-  socket.on("poker_table_started_on_chain", async (data: { game_id: string; tx_hash: string; contract_game_id: string }) => {
-    try {
-      const userId = socket.userId;
-      if (!userId) return;
-
-      const game = await gameService.getGame(data.game_id);
-      if (!game) {
-        socket.emit("error", { code: "NOT_FOUND", message: "Game not found" });
-        return;
-      }
-
-      if (getGameTypeFromRule(game.rule_type as RuleType) !== GameType.POKER) {
-        logger.info("poker_table_started_on_chain ignored — not a poker game", { gameId: game.id });
-        return;
-      }
-
-      if (game.status === "completed") {
-        logger.info("poker_table_started_on_chain ignored — game already completed", { gameId: game.id });
-        return;
-      }
-
-      const contractId = game.contract_game_id || data.contract_game_id;
-      if (!contractId) {
-        logger.error("poker_table_started_on_chain — no contract_game_id", { gameId: game.id });
-        socket.emit("error", { code: "NO_CONTRACT_ID", message: "No on-chain table ID associated with this game." });
-        return;
-      }
-
-      const onChainCheck = await verifyOnChainPokerTable(contractId);
-
-      if (onChainCheck.error) {
-        logger.error("Failed to verify on-chain poker table state", {
-          gameId: game.id,
-          contractGameId: contractId,
-          error: onChainCheck.error,
-        });
-      } else if (!onChainCheck.isActive) {
-        logger.error("On-chain poker table not ACTIVE when poker_table_started_on_chain fired", {
-          gameId: game.id,
-          contractGameId: contractId,
-          onChainState: onChainCheck.state,
-        });
-        socket.emit("error", {
-          code: "ON_CHAIN_STATE_ERROR",
-          message: `Poker table is not in ACTIVE state on-chain (state: ${onChainCheck.state}). The host must call startGame() first.`,
-        });
-        return;
-      }
-
-      if (onChainCheck.isActive) {
-        logger.info("On-chain poker table state verified ACTIVE", {
-          gameId: game.id,
-          contractGameId: contractId,
-          players: onChainCheck.players,
-        });
-
-        // Verify on-chain players match DB game_players
-        if (onChainCheck.players && onChainCheck.players.length > 0) {
-          const dbPlayers = await db
-            .select({ wallet_address: game_players.wallet_address })
-            .from(game_players)
-            .where(eq(game_players.game_id, game.id));
-
-          const dbWallets = new Set(dbPlayers.map(p => p.wallet_address.toLowerCase()));
-          for (const onChainPlayer of onChainCheck.players) {
-            if (!dbWallets.has(onChainPlayer)) {
-              logger.warn("On-chain player not found in DB game_players", {
-                gameId: game.id,
-                onChainPlayer,
-              });
-            }
-          }
-        }
-
-        // Update game with contract_game_id if not already set
-        if (!game.contract_game_id) {
-          await gameService.updateContractGameId(data.game_id, data.contract_game_id);
-        }
-
-        // Mark all game_players as deposited
-        await db
-          .update(game_players)
-          .set({ has_deposited: true })
-          .where(eq(game_players.game_id, game.id));
-      }
-
-      // Transition game to playing if not already
-      if (game.status === "matched" || game.status === "waiting") {
-        const startedGame = await gameService.startGame(data.game_id);
-        io.to(`game:${data.game_id}`).emit("game_started", startedGame);
-        emitActiveGamesSnapshot().catch(() => {});
-        logger.info("Poker game started after on-chain startGame confirmation", { gameId: data.game_id });
-      } else if (game.status === "playing") {
-        logger.info("On-chain startGame confirmed for already-playing poker game", { gameId: data.game_id });
-      }
-    } catch (error: unknown) {
-      logger.error("Error handling poker_table_started_on_chain:", error);
-      socket.emit("error", { code: "POKER_START_ON_CHAIN_ERROR", message: getErrorMessage(error) });
-    }
-});
 }
 
 /**
@@ -597,83 +429,7 @@ export function registerGameplayHandlers(
         return;
       }
 
-      // Route poker actions separately — they use a different engine path.
-      const ruleType = cachedGame?.rule_type as RuleType | undefined;
-      if (ruleType && getGameTypeFromRule(ruleType) === GameType.POKER) {
-        const pokerMove = data.move as { action: string; amount?: string };
-        const result = await gameService.makePokerAction(data.game_id, userId, pokerMove);
-
-        if (!result.isValid) {
-          socket.emit("invalid_move", result.reason || "Invalid poker action");
-          return;
-        }
-
-        const actionData = { game_id: data.game_id, player_id: userId, action: pokerMove.action as any, amount: pokerMove.amount };
-
-        if (result.phaseChanged) {
-          io.to(`game:${data.game_id}`).emit("poker_phase_changed", {
-            game_id: data.game_id,
-            phase: result.newBoardState!.phase,
-            community_cards: result.newBoardState!.community_cards,
-          });
-        }
-
-        if (result.gameEnded && result.gameResult) {
-          io.to(`game:${data.game_id}`).emit("poker_showdown", {
-            game_id: data.game_id,
-            board_state: serializeBigInts(result.newBoardState!),
-            winners: result.gameResult.winners,
-          });
-
-          // End the game in DB and attempt on-chain settlement
-          const primaryWinnerId = result.gameResult.winners[0]?.player_id ?? "";
-          const endedGame = await gameService.endGame(data.game_id, primaryWinnerId);
-          io.to(`game:${data.game_id}`).emit("game_ended", endedGame);
-
-          if (endedGame.contract_game_id && pokerAutoSettlementService.isEnabled()) {
-            const winnerIds = result.gameResult.winners.map(w => w.player_id);
-            const winnerRows = await db
-              .select({ user_id: game_players.user_id, wallet_address: game_players.wallet_address })
-              .from(game_players)
-              .where(and(
-                eq(game_players.game_id, data.game_id),
-              ));
-
-            const winners = result.gameResult.winners.map(w => {
-              const row = winnerRows.find(r => r.user_id === w.player_id);
-              return {
-                walletAddress: row?.wallet_address ?? w.player_id,
-                grossAmount: BigInt(w.amount),
-              };
-            });
-            pokerAutoSettlementService
-              .settlePokerGameAutomatically(endedGame.contract_game_id, winners)
-              .then(settlement => {
-                io.to(`game:${data.game_id}`).emit("game_settled_automatically", settlement);
-              })
-              .catch(() => {});
-          }
-          return;
-        }
-
-        // Broadcast updated board state (deck stripped server-side by PokerEngine)
-        const publicBoard = serializeBigInts({ ...result.newBoardState!, deck: undefined });
-        io.to(`game:${data.game_id}`).emit("poker_action_applied", {
-          game_id: data.game_id,
-          board_state: publicBoard as any,
-          last_action: actionData,
-        });
-
-        // Trigger AI response in free-play mode
-        if (cachedGame?.game_mode === "free_play") {
-          makeAIMove(io, data.game_id).catch((err: unknown) => {
-            logger.error("Poker AI move error:", err);
-          });
-        }
-        return;
-      }
-
-      // ── Non-poker (checkers / chess) path ────────────────────────────────────
+      // ── Checkers / chess path ────────────────────────────────────────────────
       // Per-game mutex: serializes validate → emit → persist for each game,
       // preventing the race where concurrent moves read stale optimistic cache.
       const processResult = await gameService.withMoveLock(data.game_id, async () => {

@@ -12,11 +12,10 @@ export enum GameStatus {
   CANCELLED = 'cancelled'
 }
 
-// Game type to distinguish between checkers, chess, and poker
+// Game type to distinguish between checkers and chess
 export enum GameType {
   CHECKERS = 'checkers',
-  CHESS = 'chess',
-  POKER = 'poker'
+  CHESS = 'chess'
 }
 
 export enum RuleType {
@@ -28,49 +27,7 @@ export enum RuleType {
   TURKISH = 'turkish',
   RUSSIAN = 'russian',
   // Chess variant
-  CHESS_STANDARD = 'chess_standard',
-  // Poker variants
-  TEXAS_HOLDEM = 'texas_holdem',
-  OMAHA = 'omaha',
-  SEVEN_CARD_STUD = 'seven_card_stud'
-}
-
-// Poker-specific enums
-
-export enum PokerBettingLimit {
-  NO_LIMIT  = 'no_limit',
-  POT_LIMIT = 'pot_limit',
-  FIXED_LIMIT = 'fixed_limit'
-}
-
-export enum PokerPhase {
-  WAITING   = 'waiting',    // Table open, players joining
-  PRE_FLOP  = 'pre_flop',   // Hole cards dealt, first betting round
-  FLOP      = 'flop',       // 3 community cards, second betting round
-  TURN      = 'turn',       // 4th community card, third betting round
-  RIVER     = 'river',      // 5th community card, final betting round
-  SHOWDOWN  = 'showdown'    // Cards revealed, winner determined
-}
-
-export enum PokerHandRank {
-  HIGH_CARD       = 1,
-  ONE_PAIR        = 2,
-  TWO_PAIR        = 3,
-  THREE_OF_A_KIND = 4,
-  STRAIGHT        = 5,
-  FLUSH           = 6,
-  FULL_HOUSE      = 7,
-  FOUR_OF_A_KIND  = 8,
-  STRAIGHT_FLUSH  = 9,
-  ROYAL_FLUSH     = 10
-}
-
-export enum PokerAction {
-  FOLD  = 'fold',
-  CHECK = 'check',
-  CALL  = 'call',
-  RAISE = 'raise',
-  ALL_IN = 'all_in'
+  CHESS_STANDARD = 'chess_standard'
 }
 
 // Checkers piece types
@@ -163,7 +120,7 @@ export interface Game {
   player2_id: string | null;
   winner_id: string | null;
   current_turn: PlayerColor;
-  board_state: BoardState | ChessBoardState | PokerBoardState; // Union type for all games
+  board_state: BoardState | ChessBoardState;
   active_capture_position: Position | null;
   must_continue_capture: boolean;
   contract_game_id: string | null;
@@ -181,22 +138,11 @@ export interface Game {
   // Chess-specific fields
   chess_end_reason?: ChessEndReason | null;
   last_move?: Move | ChessMove | null;
-  // Poker-specific fields
-  max_players?: number | null;
-  poker_phase?: PokerPhase | null;
-  betting_limit?: PokerBettingLimit | null;
-  community_cards?: PokerCard[] | null;
-  side_pots?: PokerSidePot[] | null;
 }
 
 // Helper function to determine game type from rule type
 export function getGameTypeFromRule(ruleType: RuleType): GameType {
   if (ruleType === RuleType.CHESS_STANDARD) return GameType.CHESS;
-  if (
-    ruleType === RuleType.TEXAS_HOLDEM ||
-    ruleType === RuleType.OMAHA ||
-    ruleType === RuleType.SEVEN_CARD_STUD
-  ) return GameType.POKER;
   return GameType.CHECKERS;
 }
 
@@ -204,19 +150,9 @@ export function isChessGame(game: Game): boolean {
   return game.rule_type === RuleType.CHESS_STANDARD;
 }
 
-export function isPokerGame(game: Game): boolean {
-  return getGameTypeFromRule(game.rule_type) === GameType.POKER;
-}
-
 // Helper function to check if board state is chess
 export function isChessBoardState(board: BoardState | ChessBoardState): board is ChessBoardState {
   return 'castlingRights' in board;
-}
-
-export function isPokerBoardState(
-  board: BoardState | ChessBoardState | PokerBoardState
-): board is PokerBoardState {
-  return 'phase' in board && 'community_cards' in board;
 }
 
 export interface CreateGameRequest {
@@ -225,11 +161,8 @@ export interface CreateGameRequest {
   matchmaking_type: MatchmakingType;
   game_mode?: GameMode;
   ai_difficulty?: AIDifficulty;
-  contract_game_id?: string; // On-chain game ID from CheckersEscrowV4 or PokerEscrowV1
+  contract_game_id?: string; // On-chain game ID from CheckersEscrowV4
   allowed_opponent?: string | null; // Wallet address for private games
-  // Poker-specific
-  max_players?: number;          // 2–9; required when rule_type is a poker variant
-  betting_limit?: PokerBettingLimit;
 }
 
 export interface JoinGameRequest {
@@ -393,10 +326,6 @@ export interface ServerToClientEvents {
   game_settled_automatically: (data: { success: boolean; txHash?: string; error?: string }) => void;
   game_cancelled: (data: { game_id: string; contract_game_id: string; tx_hash?: string; refund_error?: string; reason: string }) => void;
   join_game_on_chain_required: (data: { game_id: string; contract_game_id: string; stake_usdc: number }) => void;
-  // Poker events
-  poker_action_applied: (data: { game_id: string; board_state: PokerBoardState; last_action: PokerActionData }) => void;
-  poker_phase_changed: (data: { game_id: string; phase: PokerPhase; community_cards: PokerCard[] }) => void;
-  poker_showdown: (data: { game_id: string; board_state: PokerBoardState; winners: Array<{ player_id: string; amount: string }> }) => void;
   // Tournament events
   tournament_match_timer_update: (data: { matchId: string; timeRemainingMs: number; timeRemainingSeconds: number }) => void;
   tournament_move_made: (data: { matchId: string; move: ChessMove; playerColor: PlayerColor; gameState: any }) => void;
@@ -422,7 +351,6 @@ export interface ClientToServerEvents {
   chat_message: (data: { game_id: string; message: string }) => void;
   game_created_on_chain: (data: { game_id: string; tx_hash: string; contract_game_id: string }) => void;
   game_joined_on_chain: (data: { game_id: string; tx_hash: string; contract_game_id: string }) => void;
-  poker_table_started_on_chain: (data: { game_id: string; tx_hash: string; contract_game_id: string }) => void;
   // Tournament events
   join_tournament: (data: { tournamentId: string }) => void;
   leave_tournament: (data: { tournamentId: string }) => void;
@@ -470,62 +398,6 @@ export interface DashboardData {
   stats: UserStats;
   recentGames: Game[];
   activeGames: Game[];
-}
-
-// ==========================================
-// POKER TYPES
-// ==========================================
-
-export interface PokerCard {
-  rank: '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | '10' | 'J' | 'Q' | 'K' | 'A';
-  suit: 'spades' | 'hearts' | 'diamonds' | 'clubs';
-}
-
-export interface PokerPlayerState {
-  player_id: string;
-  seat_index: number;
-  stack: string;         // Chips remaining (BigInt as string)
-  bet: string;           // Amount bet in the current round only
-  has_folded: boolean;
-  is_all_in: boolean;
-  has_acted: boolean;    // Whether player has voluntarily acted in the current round
-  hole_cards?: PokerCard[]; // Visible only to that player; all revealed at showdown
-}
-
-export interface PokerSidePot {
-  amount: string;        // BigInt as string
-  eligible_players: string[]; // player_ids eligible to win this pot
-}
-
-export interface PokerBoardState {
-  phase: PokerPhase;
-  rule_type: string;              // RuleType string (texas_holdem | omaha | seven_card_stud)
-  community_cards: PokerCard[];   // 0–5 cards depending on phase
-  pot: string;                    // Accumulated pot from completed rounds (BigInt as string)
-  side_pots: PokerSidePot[];
-  current_bet: string;            // Highest bet in the active round
-  players: PokerPlayerState[];
-  dealer_seat: number;
-  small_blind_seat: number;
-  big_blind_seat: number;
-  small_blind: string;            // Blind amount (BigInt as string)
-  big_blind: string;              // Blind amount (BigInt as string)
-  active_seat: number;            // Seat index whose turn it is (-1 when no action needed)
-  betting_limit: PokerBettingLimit;
-  deck?: PokerCard[];             // Remaining deck — server-side only, stripped before broadcast
-}
-
-export interface PokerActionData {
-  game_id: string;
-  player_id: string;
-  action: PokerAction;
-  amount?: string; // Required for RAISE; BigInt as string
-}
-
-// Payout entry used by backend when signing settlement
-export interface PokerPayoutEntry {
-  recipient: string; // wallet address
-  amount: string;    // gross payout in token base units (BigInt as string)
 }
 
 // ==========================================
