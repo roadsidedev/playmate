@@ -5,6 +5,7 @@ import { MessageCircle, X, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
+import { PhysicsWallpaper } from "@/components/PhysicsWallpaper";
 
 interface ChatMessage {
   id: string;
@@ -225,12 +226,14 @@ export function ChatPanel({
             </Button>
           </div>
 
-          <div className="flex-1 overflow-y-auto px-3 py-2 chat-stack no-scrollbar"
+          <div className="flex-1 overflow-y-auto px-3 py-2 chat-stack no-scrollbar relative"
             style={{
               backgroundImage: `radial-gradient(circle at 1px 1px, rgba(128,128,128,0.08) 1px, transparent 0)`,
               backgroundSize: "20px 20px",
             }}
           >
+            {/* Physics wallpaper layered behind chat messages */}
+            <PhysicsWallpaper className="opacity-60" />
             <AnimatePresence initial={false}>
               {messages.length === 0 ? (
                 <motion.div

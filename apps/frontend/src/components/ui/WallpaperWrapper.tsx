@@ -2,15 +2,21 @@
 
 import React from "react";
 import { cn } from "@/lib/utils";
+import { PhysicsWallpaper } from "@/components/PhysicsWallpaper";
 
 interface WallpaperWrapperProps {
   children: React.ReactNode;
   className?: string;
+  /** Enable the physics-based animated wallpaper layer. Defaults to false for backwards compatibility. */
+  enablePhysicsWallpaper?: boolean;
 }
 
-export function WallpaperWrapper({ children, className }: WallpaperWrapperProps) {
+export function WallpaperWrapper({ children, className, enablePhysicsWallpaper }: WallpaperWrapperProps) {
   return (
     <div className={cn("relative w-full h-full min-h-[inherit] flex flex-col overflow-hidden", className)}>
+      {/* Physics-based animated wallpaper — rendered behind the static layers */}
+      {enablePhysicsWallpaper && <PhysicsWallpaper />}
+
       {/* Animated warm gradient — very slow, non-distracting */}
       <div
         className="absolute inset-0 pointer-events-none z-0"
