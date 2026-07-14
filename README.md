@@ -30,7 +30,7 @@ Smart contracts handle all the heavy lifting: fund escrow and automated prize di
 
 Native livestreaming is supported, with prediction mechanics planned as a future layer.
 
-## 🕹️ Supported Games
+## Supported Games
 
 We're constantly expanding our library of skill-based games. Currently supported:
 
