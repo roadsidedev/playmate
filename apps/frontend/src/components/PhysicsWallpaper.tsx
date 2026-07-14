@@ -78,7 +78,7 @@ export function PhysicsWallpaper({ className, particleCount = 60 }: PhysicsWallp
       });
     }
     particlesRef.current = particles;
-    analyserDataRef.current = analyser ? new Uint8Array(analyser.frequencyBinCount) : null;
+    analyserDataRef.current = analyser ? new Uint8Array<ArrayBuffer>(analyser.frequencyBinCount) : null;
   }, [particleCount, analyser]);
 
   // Read the current average frequency energy from the analyser
