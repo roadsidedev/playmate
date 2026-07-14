@@ -5,7 +5,6 @@ import { useAccount } from "wagmi";
 import { usePrivyAuth } from "@/lib/usePrivyAuth";
 import { useUserProfile, AvatarDisplay } from "@/lib/useUserProfile";
 import { Volume2, VolumeX, Moon, Sun, LogOut } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { useMusicControls } from "@/components/BackgroundMusic";
 import { useThemeStore } from "@/stores/themeStore";
@@ -25,14 +24,7 @@ export const MacMenuBar: React.FC = () => {
     <div className="fixed top-0 left-0 right-0 z-50 flex h-14 w-full items-center justify-between bg-neo-platinum/80 backdrop-blur-xl px-4 md:px-6 font-sans text-sm shadow-[0_4px_20px_rgba(0,0,0,0.04)]">
       {/* Left: Logo */}
       <div className="flex items-center gap-6">
-        <Link href="/" className="flex items-center gap-2 group">
-          <motion.div
-            whileHover={{ rotate: [0, -8, 8, 0], scale: 1.08 }}
-            transition={{ duration: 0.4 }}
-            className="h-8 w-8 relative"
-          >
-            <Image src="/logo.png" alt="Logo" fill className="object-contain" />
-          </motion.div>
+        <Link href="/" className="flex items-center group">
           <span className="inline-block text-xl font-black tracking-tight text-neo-black group-hover:opacity-70 transition-opacity duration-200">
             PLAYMATE
           </span>
