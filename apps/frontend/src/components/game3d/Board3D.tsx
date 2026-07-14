@@ -19,16 +19,16 @@ const PALETTES = {
   light: {
     tileLight: "#dce5f0",
     tileDark: "#3d5573",
-    frame: "#1e2d40",
-    frameTrim: "#2a3f58",
+    frame: "#6b4226",
+    frameTrim: "#8b5e3c",
     lastMoveDark: "#5c4010",
     lastMoveLight: "#b8860b",
   },
   dark: {
     tileLight: "#4a5e75",
     tileDark: "#182436",
-    frame: "#080f1a",
-    frameTrim: "#152030",
+    frame: "#4a2e14",
+    frameTrim: "#5c3a1e",
     lastMoveDark: "#3d2a08",
     lastMoveLight: "#8a6208",
   },
@@ -100,9 +100,9 @@ export const Board3D = memo(function Board3D({
         <boxGeometry args={[frameW, 0.28, frameD]} />
         <meshStandardMaterial
           color={pal.frame}
-          metalness={0.65}
-          roughness={0.45}
-          envMapIntensity={0.8}
+          metalness={0.1}
+          roughness={0.75}
+          envMapIntensity={0.6}
         />
       </mesh>
 
@@ -111,20 +111,20 @@ export const Board3D = memo(function Board3D({
         <boxGeometry args={[frameW - 0.12, 0.04, frameD - 0.12]} />
         <meshStandardMaterial
           color={pal.frameTrim}
-          metalness={0.85}
-          roughness={0.2}
-          envMapIntensity={1.2}
+          metalness={0.1}
+          roughness={0.7}
+          envMapIntensity={0.6}
         />
       </mesh>
 
-      {/* Frame metallic trim strip */}
+      {/* Frame trim strip */}
       <mesh position={[0, -0.03, 0]}>
         <boxGeometry args={[frameW - 0.02, 0.025, frameD - 0.02]} />
         <meshStandardMaterial
           color={pal.frameTrim}
-          metalness={0.85}
-          roughness={0.2}
-          envMapIntensity={1.2}
+          metalness={0.1}
+          roughness={0.65}
+          envMapIntensity={0.5}
         />
       </mesh>
 

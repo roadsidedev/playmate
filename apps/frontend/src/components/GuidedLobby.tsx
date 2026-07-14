@@ -24,6 +24,7 @@ import {
   type MateContext,
 } from "@/lib/matePersonality";
 import { WallpaperWrapper } from "./ui/WallpaperWrapper";
+import { JoinTournamentModal } from "./JoinTournamentModal";
 import {
   ConversationBubble,
   UserResponseBubble,
@@ -148,6 +149,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
     convState: ConversationState;
     config: typeof config;
   }>>([]);
+  const [showJoinTournamentModal, setShowJoinTournamentModal] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const sessionIdRef = useRef(0);
@@ -720,11 +722,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
           break;
         }
         if (value === "register-tournament") {
-          addSystemMessage("Let's find you a tournament to join.");
-          setTimeout(() => {
-            if (sessionIdRef.current !== sid) return;
-            onNavigate("tournaments");
-          }, 700);
+          setShowJoinTournamentModal(true);
           return;
         }
         if (value === "tournament") {
@@ -1189,6 +1187,11 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
           </div>
         )}
       </WallpaperWrapper>
+
+      <JoinTournamentModal
+        open={showJoinTournamentModal}
+        onOpenChange={setShowJoinTournamentModal}
+      />
     </div>
   );
 }

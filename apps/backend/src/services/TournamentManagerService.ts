@@ -20,6 +20,7 @@ import {
 } from "../db/schema";
 import { SwissPairingEngine, type Player, type Pairing } from "./SwissPairingEngine";
 import { TournamentSignatureService } from "./TournamentSignatureService";
+import { randomBytes } from "crypto";
 import { createLogger } from "../utils/logger";
 import {
     CreateTournamentParams,
@@ -354,6 +355,23 @@ export class TournamentManagerService {
                 logger.info(`Updated existing tournament ${contractTournamentId} with fresh chain data: entryFee=${entryFee.toString()}, prizePool=${prizePool.toString()}, startTime=${startTime?.toISOString()}`);
                 return updated;
             } else {
+                // Generate a unique short code
+                const prefix = gameType === "chess" ? "CH" : "CK";
+                let shortCode: string;
+                let isUnique = false;
+                let attempts = 0;
+                do {
+                    const rand = randomBytes(3).toString("hex").toUpperCase();
+                    shortCode = `${prefix}-${rand}`;
+                    const existing = await db
+                        .select({ id: tournaments.id })
+                        .from(tournaments)
+                        .where(eq(tournaments.short_code, shortCode))
+                        .limit(1);
+                    isUnique = existing.length === 0;
+                    attempts++;
+                } while (!isUnique && attempts < 10);
+
                 // INSERT new tournament
                 const [tournament] = await db
                     .insert(tournaments)
@@ -377,10 +395,11 @@ export class TournamentManagerService {
                         pairing_submitter: creatorAddress, // Host is the default submitter
                         backend_oracle: this.signatureService.getBackendOracleAddress(),
                         passcode_hash: passcodeHash,
+                        short_code: shortCode,
                     })
                     .returning();
 
-                logger.info(`Synced new tournament ${contractTournamentId} to DB: ${tournament.id}, prizePool=${prizePool.toString()}`);
+                logger.info(`Synced new tournament ${contractTournamentId} to DB: ${tournament.id}, shortCode=${shortCode}, prizePool=${prizePool.toString()}`);
                 return tournament;
             }
 

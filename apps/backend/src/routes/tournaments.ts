@@ -56,6 +56,8 @@ function transformTournamentForFrontend(tournament: any): any {
         // Computed field: tournament is private if passcode_hash is set and non-zero
         is_private: tournament.passcode_hash &&
             tournament.passcode_hash !== "0x0000000000000000000000000000000000000000000000000000000000000000",
+        // Include short_code for invite code lookups
+        shortCode: tournament.short_code,
     };
 }
 
@@ -132,6 +134,34 @@ tournamentRouter.get("/my", async (req: Request, res: Response, next: NextFuncti
         res.json({
             success: true,
             data: serializeBigInts(results),
+        });
+    } catch (error) {
+        next(error);
+    }
+});
+
+/**
+ * GET /api/tournaments/lookup/:code
+ * Look up a tournament by its short invite code
+ */
+tournamentRouter.get("/lookup/:code", async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const { code } = req.params;
+        const normalizedCode = code.toUpperCase().trim();
+
+        const [tournament] = await db
+            .select()
+            .from(tournaments)
+            .where(eq(tournaments.short_code, normalizedCode))
+            .limit(1);
+
+        if (!tournament) {
+            throw new AppError(404, "Tournament not found with that invite code");
+        }
+
+        res.json({
+            success: true,
+            data: transformTournamentForFrontend(serializeBigInts(tournament)),
         });
     } catch (error) {
         next(error);

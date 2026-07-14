@@ -297,6 +297,7 @@ export const tournaments = pgTable("tournaments", {
   backend_oracle: varchar("backend_oracle", { length: 42 }).notNull(),
   whitelist: json("whitelist"), // Array of addresses
   passcode_hash: varchar("passcode_hash", { length: 66 }),
+  short_code: varchar("short_code", { length: 10 }).unique(),
   created_at: timestamp("created_at").defaultNow().notNull(),
   started_at: timestamp("started_at"),
   finalized_at: timestamp("finalized_at"),
