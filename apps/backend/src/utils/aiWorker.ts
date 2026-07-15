@@ -58,5 +58,11 @@ if (parentPort) {
       const result: AiResult = { move: null, error: error instanceof Error ? error.message : String(error) };
       parentPort!.postMessage(result);
     }
+    // Schedule heap cleanup after the response is sent — prevents memory creep
+    // across many AI moves in a long practice game. Runs off the hot path via
+    // setImmediate so it doesn't delay the result posting to the parent.
+    if (global.gc) {
+      setImmediate(() => global.gc!());
+    }
   });
 }

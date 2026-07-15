@@ -132,8 +132,11 @@ async function makeAIMove(io: Server, gameId: string) {
 
       // Delegate AI computation to the worker pool when available —
       // keeps the main event loop responsive for socket I/O and DB queries.
+      // Free-play gets a shorter timeout (2s) since the player is actively waiting;
+      // competitive gets 8s because there's no human waiting on the other end.
       // Falls back to main-thread synchronous execution if workers are unavailable.
       try {
+        const workerTimeoutMs = isFreePlay ? 2000 : 8000;
         const poolResult = await getAiWorkerPool().execute({
           engineType: isChess ? "chess" : "checkers",
           ruleType: game.rule_type,
@@ -141,14 +144,17 @@ async function makeAIMove(io: Server, gameId: string) {
           aiColor: "black" as "red" | "black",
           aiDifficulty,
           isFreePlay,
-        });
+        }, workerTimeoutMs);
         if (poolResult.error) {
           logger.warn(`AI worker error for ${gameId}, falling back to main thread: ${poolResult.error}`);
           throw new Error(poolResult.error);
         }
         aiMove = poolResult.move as Move | ChessMove | null;
       } catch {
-        // Fallback: run synchronously on the main thread
+        // Fallback: run on main thread. The AI service uses a tight deadline
+        // internally (AI_TIME_LIMIT_FREE_PLAY_MS = 200ms / AI_TIME_LIMIT_MS = 800ms)
+        // so this is bounded even though it blocks the event loop briefly.
+        logger.warn(`AI worker fallback (main thread) for ${gameId}`);
         const engine = gameService.getGameEngine(gameId, game.rule_type as RuleType, game.game_mode as GameMode);
         if (isChess) {
           aiMove = chessAIService.getAIMove(engine as ChessEngine, game.board_state as ChessBoardState, "black" as PlayerColor, aiDifficulty, isFreePlay);
@@ -173,6 +179,18 @@ async function makeAIMove(io: Server, gameId: string) {
       }
     } catch (error) {
       logger.error(`❌ AI move error for ${gameId}:`, error);
+      // End the game as a draw so it doesn't stay stuck in "AI THINKING..."
+      try {
+        const humanPlayerId = gameHint?.player1_id ?? "";
+        const endedGame = await gameService.endGame(gameId, humanPlayerId);
+        io.to(`game:${gameId}`).emit("game_ended", {
+          ...endedGame,
+          winner_id: null,
+          status: "completed",
+        });
+      } catch (endError) {
+        logger.error(`Failed to end stuck game ${gameId}:`, endError);
+      }
     } finally {
       aiMoveQueue.complete(gameId);
       activeAIMoves.delete(gameId);

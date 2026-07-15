@@ -70,6 +70,8 @@ const lightTokens: ThemeTokens = {
     "--piece-blue-end": "#2563eb",
     "--piece-blue-border": "rgba(29, 78, 216, 0.5)",
     "--piece-blue-shadow": "rgba(59, 130, 246, 0.5)",
+    "--bg-overlay-opacity": "0.25",
+    "--bg-blur": "10px",
   },
 };
 
@@ -138,6 +140,8 @@ const darkTokens: ThemeTokens = {
     "--piece-blue-end": "#2563eb",
     "--piece-blue-border": "rgba(29, 78, 216, 0.5)",
     "--piece-blue-shadow": "rgba(59, 130, 246, 0.5)",
+    "--bg-overlay-opacity": "0.30",
+    "--bg-blur": "10px",
   },
 };
 

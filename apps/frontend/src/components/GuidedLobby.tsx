@@ -895,12 +895,12 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
   // === RENDER ===
   return (
     <div className="w-full max-w-5xl mx-auto flex flex-col" style={{ height: 'calc(100dvh - 10rem)' }}>
-      <WallpaperWrapper className="bg-white/[0.02] backdrop-blur-3xl rounded-[3rem] border border-white/5 shadow-[0_30px_100px_rgba(0,0,0,0.5)] overflow-hidden flex flex-col flex-1 transition-all duration-700" enablePhysicsWallpaper>
+      <WallpaperWrapper className="bg-[color:var(--surface-elevated)]/60 backdrop-blur-sm rounded-3xl border border-[color:var(--divider)] shadow-[0_20px_80px_rgba(0,0,0,0.12)] dark:shadow-[0_20px_80px_rgba(0,0,0,0.4)] overflow-hidden flex flex-col flex-1 transition-all duration-700" enablePhysicsWallpaper>
         {/* Back button + breadcrumb trail - HIDDEN, now inline with choices */}
         {/* Kept for reference but no longer rendered */}
 
-        {/* Messages area */}
-        <div className="flex-1 overflow-y-auto px-5 py-6 space-y-5">
+        {/* Messages area — generous spacing for elegant card layout */}
+        <div className="flex-1 overflow-y-auto px-5 py-8 space-y-6">
           <AnimatePresence>
             {messages.map((msg) => {
               if (msg.type === "system") {
@@ -920,11 +920,11 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
               }
               if (msg.type === "choices" && msg.choices) {
                 return (
-                  <div key={msg.id} className="space-y-4">
+                  <div key={msg.id} className="space-y-5">
                     {msg.content && (
                       <SystemMessageBubble text={msg.content} />
                     )}
-                    <div className="flex flex-wrap gap-2.5 justify-end">
+                    <div className="flex flex-wrap gap-3 justify-end">
                       {msg.choices.map((choice) => (
                         <ChoiceChip
                           key={choice.value}
@@ -943,7 +943,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
                         initial={{ opacity: 0, y: 4 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ type: "spring", stiffness: 300, damping: 25, delay: 0.1 }}
-                        className="flex justify-end pt-2"
+                        className="flex justify-end pt-3"
                       >
                         <ChoiceChip
                           label={getBackLabel()}
@@ -964,19 +964,19 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
 
         {/* Bottom input area for custom stake */}
         {config.customStake !== "" && (
-          <div className="border-t border-neo-black-solid/5 p-4 flex gap-2 bg-neo-black-solid/[0.02]">
+          <div className="border-t border-[color:var(--divider)] p-4 flex gap-2 bg-[color:var(--surface-base)]/40">
             <input
               type="number"
               placeholder="Stake amount..."
               defaultValue={config.customStake}
-              className="flex-1 h-12 px-4 border border-neo-black-solid/10 bg-neo-white/50 text-sm font-sans rounded-xl focus:border-brand-brown focus:ring-2 focus:ring-brand-brown/20 focus:outline-none transition-all"
+              className="flex-1 h-12 px-4 border border-[color:var(--divider)] bg-[color:var(--surface-elevated)]/60 text-sm font-sans rounded-xl focus:border-[var(--brown-primary)] focus:ring-2 focus:ring-[var(--brown-primary)]/20 focus:outline-none transition-all"
               onChange={(e) => setConfig((prev) => ({ ...prev, stake: Number(e.target.value) || 0 }))}
               onKeyDown={(e) => e.key === "Enter" && handleConfirmCustomStake()}
             />
             <button
               onClick={handleConfirmCustomStake}
               disabled={!config.stake || config.stake <= 0}
-              className="h-12 px-4 bg-neo-black-solid text-neo-white rounded-xl disabled:opacity-30 transition-all hover:bg-neo-black-solid/90 hover:shadow-glow active:scale-95"
+              className="h-12 px-4 bg-[var(--brown-primary)] text-white rounded-xl disabled:opacity-30 transition-all hover:bg-[var(--brown-hover)] active:scale-95"
             >
               <ArrowRight className="w-4 h-4" />
             </button>
@@ -984,12 +984,12 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
         )}
 
         {convState === "invite-action" && createdGame?.invite_code && (
-          <div className="border-t border-neo-black-solid/5 p-4 space-y-2 bg-neo-black-solid/[0.02]">
-            <div className="flex items-center justify-between bg-neo-white/80 p-4 rounded-xl border border-neo-black-solid/5 shadow-sm">
+          <div className="border-t border-[color:var(--divider)] p-4 space-y-2 bg-[color:var(--surface-base)]/40">
+            <div className="flex items-center justify-between bg-[color:var(--surface-elevated)]/80 p-4 rounded-xl border border-[color:var(--divider)] shadow-sm">
               <span className="font-mono text-lg font-bold tracking-widest">{createdGame.invite_code}</span>
               <button
                 onClick={() => navigator.clipboard.writeText(createdGame.invite_code!)}
-                className="text-xs font-mono font-bold uppercase text-neo-black/60 hover:text-neo-black"
+                className="text-xs font-mono font-bold uppercase text-[color:var(--text-muted)] hover:text-[color:var(--text-primary)]"
               >
                 Copy
               </button>
@@ -998,7 +998,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
         )}
 
         {(convState === "join-code-entry" || (convState === "invite-action" && createdGame?.invite_code)) && (
-          <div className={convState === "join-code-entry" ? "border-t border-neo-black-solid/5 p-4 bg-neo-black-solid/[0.02]" : "px-4 pb-4"}>
+          <div className={convState === "join-code-entry" ? "border-t border-[color:var(--divider)] p-4 bg-[color:var(--surface-base)]/40" : "px-4 pb-4"}>
             <div className="flex gap-2">
               <input
                 type="text"
@@ -1006,12 +1006,12 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
                 onChange={(e) => setInviteCode(e.target.value.toUpperCase().slice(0, 8))}
                 placeholder="ENTER CODE TO JOIN"
                 maxLength={8}
-                className="flex-1 h-12 px-4 border border-neo-black-solid/10 bg-neo-white/50 text-sm font-sans text-center tracking-[0.2em] uppercase rounded-xl focus:border-brand-brown focus:ring-2 focus:ring-brand-brown/20 focus:outline-none transition-all"
+                className="flex-1 h-12 px-4 border border-[color:var(--divider)] bg-[color:var(--surface-elevated)]/60 text-sm font-sans text-center tracking-[0.2em] uppercase rounded-xl focus:border-[var(--brown-primary)] focus:ring-2 focus:ring-[var(--brown-primary)]/20 focus:outline-none transition-all"
               />
               <button
                 onClick={handleJoinWithCode}
                 disabled={inviteCode.length !== 8}
-                className="h-12 px-8 bg-neo-black-solid text-neo-white text-xs font-sans font-bold uppercase rounded-xl disabled:opacity-30 transition-all hover:bg-neo-black-solid/90 hover:shadow-glow active:scale-95"
+                className="h-12 px-8 bg-[var(--brown-primary)] text-white text-xs font-sans font-bold uppercase rounded-xl disabled:opacity-30 transition-all hover:bg-[var(--brown-hover)] active:scale-95"
               >
                 Join
               </button>

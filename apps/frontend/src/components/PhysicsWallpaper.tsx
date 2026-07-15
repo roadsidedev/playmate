@@ -32,12 +32,12 @@ interface PhysicsWallpaperProps {
 const BASE_HUE = 28; // brownish
 const HUE_VARIANCE = 18; // ±18 degrees for warm variation
 
-// Physics parameters
-const FRICTION = 0.995; // slight drag so particles slow over time
+// Physics parameters — tuned for ambient, calming motion
+const FRICTION = 0.998; // gentle drag — particles coast longer for smooth drift
 const BOUNCE = 0.85; // wall collision elasticity
-const MIN_SPEED = 0.15; // minimum drift speed (idle movement)
-const MAX_SPEED = 3.5; // max speed without audio boost
-const AUDIO_BOOST_MULTIPLIER = 4.0; // how much audio can amplify velocity
+const MIN_SPEED = 0.06; // barely-perceptible idle drift
+const MAX_SPEED = 1.5; // slow, ambient top speed (was 3.5)
+const AUDIO_BOOST_MULTIPLIER = 2.0; // restrained audio reactivity (was 4.0)
 const AUDIO_SMOOTHING = 0.3; // lerp factor for audio→velocity mapping
 
 /* ── Component ─────────────────────────────────────────────────────────── */
@@ -70,11 +70,11 @@ export function PhysicsWallpaper({ className, particleCount = 60 }: PhysicsWallp
         radius,
         mass,
         hue: BASE_HUE + (Math.random() - 0.5) * HUE_VARIANCE,
-        saturation: 50 + Math.random() * 30,
+        saturation: 40 + Math.random() * 25,
         lightness: 50 + Math.random() * 20,
-        opacity: 0.06 + Math.random() * 0.12,
+        opacity: 0.03 + Math.random() * 0.07,
         pulsePhase: Math.random() * Math.PI * 2,
-        pulseSpeed: 0.5 + Math.random() * 1.5,
+        pulseSpeed: 0.3 + Math.random() * 0.8,
       });
     }
     particlesRef.current = particles;
@@ -127,8 +127,8 @@ export function PhysicsWallpaper({ className, particleCount = 60 }: PhysicsWallp
     const intensity = audio.bass * 0.5 + audio.mid * 0.3 + audio.high * 0.2;
     const speedFactor = 1 + intensity * AUDIO_BOOST_MULTIPLIER;
 
-    // Clear with a warm translucent background
-    ctx.fillStyle = "rgba(139, 69, 19, 0.03)"; // very subtle warm brown
+    // Clear with a very subtle warm translucent background
+    ctx.fillStyle = "rgba(139, 69, 19, 0.02)"; // barely-there warm brown tint
     ctx.fillRect(0, 0, w, h);
 
     const particles = particlesRef.current;
@@ -144,25 +144,25 @@ export function PhysicsWallpaper({ className, particleCount = 60 }: PhysicsWallp
       const dy = p.y - cy;
       const dist = Math.sqrt(dx * dx + dy * dy) || 1;
 
-      // Radial push from bass
-      const bassForce = audio.bass * 0.8 * speedFactor;
+      // Radial push from bass — gentle outward drift
+      const bassForce = audio.bass * 0.4 * speedFactor;
       p.vx += (dx / dist) * bassForce * dt * p.radius;
       p.vy += (dy / dist) * bassForce * dt * p.radius;
 
-      // Swirl from mid frequencies (tangential force)
-      const swirlForce = audio.mid * 0.5 * speedFactor;
-      p.vx += (-dy / dist) * swirlForce * dt * 0.6;
-      p.vy += (dx / dist) * swirlForce * dt * 0.6;
+      // Swirl from mid frequencies — slow orbital motion
+      const swirlForce = audio.mid * 0.25 * speedFactor;
+      p.vx += (-dy / dist) * swirlForce * dt * 0.4;
+      p.vy += (dx / dist) * swirlForce * dt * 0.4;
 
-      // Micro-jitter from high frequencies
-      const jitterForce = audio.high * 0.3 * speedFactor;
-      p.vx += (Math.random() - 0.5) * jitterForce * dt * 2;
-      p.vy += (Math.random() - 0.5) * jitterForce * dt * 2;
+      // Micro-jitter from high frequencies — barely perceptible
+      const jitterForce = audio.high * 0.15 * speedFactor;
+      p.vx += (Math.random() - 0.5) * jitterForce * dt * 1.5;
+      p.vy += (Math.random() - 0.5) * jitterForce * dt * 1.5;
 
-      // ── 2. Natural drift (always on, gives idle life) ──
-      const driftAngle = p.pulsePhase + time * 0.0003;
-      p.vx += Math.cos(driftAngle) * 0.02 * dt;
-      p.vy += Math.sin(driftAngle) * 0.02 * dt;
+      // ── 2. Natural drift (always on, gives idle life — slow, ambient) ──
+      const driftAngle = p.pulsePhase + time * 0.00015;
+      p.vx += Math.cos(driftAngle) * 0.01 * dt;
+      p.vy += Math.sin(driftAngle) * 0.01 * dt;
 
       // ── 3. Friction ──
       p.vx *= FRICTION;

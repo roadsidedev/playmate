@@ -67,7 +67,7 @@ export class AiWorkerPool {
     try {
       const worker = new Worker(workerFile, {
         workerData: { workerId: index },
-        execArgv: isTsEnv ? ["--import", "tsx"] : [],
+        execArgv: isTsEnv ? ["--import", "tsx", "--expose-gc"] : ["--expose-gc"],
       });
 
       const pw: PoolWorker = { worker, busy: false, taskId: -1 };
@@ -144,14 +144,44 @@ export class AiWorkerPool {
   /**
    * Execute an AI move computation on a worker thread.
    * Falls back to main-thread synchronous execution if no workers are available.
+   * TIMEOUT: If no worker responds within timeoutMs, the promise rejects with
+   * a timeout error — prevents indefinite hangs when workers are busy or crashed.
    */
-  async execute(task: AiTask): Promise<AiResult> {
+  async execute(task: AiTask, timeoutMs = 5000): Promise<AiResult> {
     if (this.workers.length === 0) {
-      return this.executeFallback(task);
+      const timeoutPromise = new Promise<AiResult>((_, reject) =>
+        setTimeout(() => reject(new Error(`AI fallback timeout after ${timeoutMs}ms`)), timeoutMs)
+      );
+      return Promise.race([this.executeFallback(task), timeoutPromise]);
     }
 
     return new Promise((resolve, reject) => {
-      this.taskQueue.push({ task, resolve, reject });
+      let settled = false;
+      const timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        // Remove from queue if still pending
+        const idx = this.taskQueue.findIndex(e => e.reject === wrappedReject);
+        if (idx !== -1) {
+          this.taskQueue.splice(idx, 1);
+        }
+        reject(new Error(`AI worker timeout after ${timeoutMs}ms`));
+      }, timeoutMs);
+
+      const wrappedResolve = (result: AiResult) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(result);
+      };
+      const wrappedReject = (err: Error) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        reject(err);
+      };
+
+      this.taskQueue.push({ task, resolve: wrappedResolve, reject: wrappedReject });
       this.dispatch();
     });
   }

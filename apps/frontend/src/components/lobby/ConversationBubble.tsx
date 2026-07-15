@@ -1,39 +1,14 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
-
-import Image from "next/image";
-
-// Mate avatar using the app logo
-function MateAvatar({ isTyping = false }: { isTyping?: boolean }) {
-  return (
-    <motion.div
-      className="shrink-0 w-7 h-7 rounded-full overflow-hidden flex items-center justify-center border border-white/20 shadow-sm"
-      animate={
-        isTyping
-          ? { scale: [1, 1.08, 1], transition: { duration: 0.6, repeat: Infinity } }
-          : { y: [0, -2, 0], transition: { duration: 4, repeat: Infinity, ease: "easeInOut" } }
-      }
-    >
-      <Image 
-        src="/logo.png" 
-        alt="Mate" 
-        width={28} 
-        height={28} 
-        className="object-cover"
-      />
-    </motion.div>
-  );
-}
 
 interface ConversationBubbleProps {
   sender: "system" | "user";
   children: React.ReactNode;
   className?: string;
   delay?: number;
-  showAvatar?: boolean;
   isTyping?: boolean;
 }
 
@@ -42,17 +17,16 @@ export function ConversationBubble({
   children,
   className,
   delay = 0,
-  showAvatar = false,
   isTyping = false,
 }: ConversationBubbleProps) {
   return (
     <motion.div
-      initial={{ opacity: 0, scale: 0.9, y: 20 }}
+      initial={{ opacity: 0, scale: 0.95, y: 16 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
       transition={{
         type: "spring",
         stiffness: 260,
-        damping: 20,
+        damping: 24,
         delay,
       }}
       className={cn(
@@ -60,18 +34,12 @@ export function ConversationBubble({
         sender === "system" ? "justify-start" : "justify-end"
       )}
     >
-      {sender === "system" && showAvatar && (
-        <MateAvatar isTyping={isTyping} />
-      )}
-      {sender === "system" && !showAvatar && (
-        <div className="w-7 shrink-0" />
-      )}
       <div
         className={cn(
-          "max-w-[58%] md:max-w-[50%] px-4 py-3 md:px-6 md:py-4 text-base md:text-xl shadow-lg transition-all duration-300",
+          "max-w-[60%] md:max-w-[52%] px-5 py-4 md:px-7 md:py-5 text-base md:text-lg leading-relaxed transition-all duration-300",
           sender === "system"
-            ? "bg-white/95 backdrop-blur-md border-[3px] border-[#8B4513]/20 text-[#3d1f0a] rounded-[2rem] rounded-bl-[0.5rem]"
-            : "bg-gradient-to-br from-[var(--brown-primary)] to-[#5D2E0A] text-white rounded-[2rem] rounded-br-[0.5rem] shadow-[0_10px_30px_rgba(139,69,19,0.3)]",
+            ? "bg-[color:var(--surface-elevated)]/90 backdrop-blur-sm text-[color:var(--text-primary)] rounded-2xl rounded-bl-md shadow-[0_4px_24px_rgba(0,0,0,0.06)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.2)]"
+            : "bg-gradient-to-br from-[var(--brown-primary)] to-[#5D2E0A] text-white rounded-2xl rounded-br-md shadow-[0_4px_20px_rgba(139,69,19,0.25)]",
           className
         )}
       >
@@ -101,9 +69,9 @@ export function ChoiceChip({
   className,
 }: ChoiceChipProps) {
   const variantStyles = {
-    primary: "bg-gradient-to-br from-[var(--brown-primary)] to-[#5D2E0A] text-white border-[#8B4513]/30 hover:shadow-lg",
-    secondary: "bg-white text-[#3d1f0a] border-[#8B4513]/20 hover:bg-[#fff9f5]",
-    chip: "bg-white/80 backdrop-blur-sm text-[#3d1f0a] border-[#8B4513]/10 hover:border-[#8B4513]/40 hover:bg-white",
+    primary: "bg-gradient-to-br from-[var(--brown-primary)] to-[#5D2E0A] text-white border-transparent hover:shadow-lg",
+    secondary: "bg-[color:var(--surface-elevated)] text-[color:var(--text-primary)] border-[color:var(--divider)] hover:bg-[color:var(--surface-muted)]",
+    chip: "bg-[color:var(--surface-elevated)]/80 backdrop-blur-sm text-[color:var(--text-primary)] border-[color:var(--divider)] hover:border-[color:var(--brown-primary)]/30 hover:bg-[color:var(--surface-elevated)]",
   };
 
   const colorStyle = color
@@ -111,22 +79,22 @@ export function ChoiceChip({
     : undefined;
 
   const selectedColorStyle = color && selected
-    ? { backgroundColor: color, borderColor: color, boxShadow: `0 5px 15px ${color}66` }
+    ? { backgroundColor: color, borderColor: color, boxShadow: `0 4px 12px ${color}55` }
     : undefined;
 
   return (
     <motion.button
-      whileHover={{ scale: 1.05, translateY: -2 }}
-      whileTap={{ scale: 0.95 }}
+      whileHover={{ scale: 1.03, translateY: -1 }}
+      whileTap={{ scale: 0.97 }}
       onClick={onClick}
       disabled={disabled}
       style={selected ? selectedColorStyle : colorStyle}
       className={cn(
-        "h-10 md:h-14 px-4 md:px-8 border-[3px] text-sm md:text-lg font-bold transition-all duration-300 rounded-xl md:rounded-2xl shadow-sm",
+        "h-10 md:h-13 px-5 md:px-7 border text-sm md:text-base font-semibold transition-all duration-200 rounded-xl md:rounded-2xl",
         color
           ? "text-white"
           : selected
-            ? "bg-[var(--brown-primary)] text-white border-[#8B4513] shadow-[0_5px_15px_rgba(139,69,19,0.4)]"
+            ? "bg-[var(--brown-primary)] text-white border-transparent shadow-[0_4px_12px_rgba(139,69,19,0.3)]"
             : variantStyles[variant],
         disabled && !selected && "opacity-30 pointer-events-none",
         className
@@ -145,7 +113,7 @@ interface UserResponseBubbleProps {
 export function UserResponseBubble({ text, delay = 0 }: UserResponseBubbleProps) {
   return (
     <ConversationBubble sender="user" delay={delay}>
-      <span className="font-bold tracking-tight">{text}</span>
+      <span className="font-semibold tracking-tight">{text}</span>
     </ConversationBubble>
   );
 }
@@ -196,15 +164,14 @@ function TypingText({
 interface SystemMessageBubbleProps {
   text: string;
   delay?: number;
-  showAvatar?: boolean;
 }
 
-export function SystemMessageBubble({ text, delay = 0, showAvatar = true }: SystemMessageBubbleProps) {
+export function SystemMessageBubble({ text, delay = 0 }: SystemMessageBubbleProps) {
   const [isTyping, setIsTyping] = useState(true);
 
   return (
-    <ConversationBubble sender="system" delay={delay} showAvatar={showAvatar} isTyping={isTyping}>
-      <span className="font-bold tracking-tight">
+    <ConversationBubble sender="system" delay={delay} isTyping={isTyping}>
+      <span className="font-semibold tracking-tight">
         <TypingText text={text} delay={delay} onTypingChange={setIsTyping} />
       </span>
     </ConversationBubble>
@@ -218,14 +185,13 @@ interface LoadingBubbleProps {
 
 export function LoadingBubble({ text = "Loading...", delay = 0 }: LoadingBubbleProps) {
   return (
-    <ConversationBubble sender="system" delay={delay} showAvatar isTyping>
+    <ConversationBubble sender="system" delay={delay} isTyping>
       <div className="flex items-center gap-2.5">
         <div className="flex gap-1">
           {[0, 1, 2].map((i) => (
             <motion.div
               key={i}
-              className="w-1.5 h-1.5 rounded-full"
-              style={{ background: "rgba(61,31,10,0.4)" }}
+              className="w-1.5 h-1.5 rounded-full bg-[color:var(--text-muted)]/40"
               animate={{ y: [0, -4, 0] }}
               transition={{
                 duration: 0.7,
@@ -236,7 +202,7 @@ export function LoadingBubble({ text = "Loading...", delay = 0 }: LoadingBubbleP
             />
           ))}
         </div>
-        {text && <span className="font-mono text-xs text-[#3d1f0a]/60">{text}</span>}
+        {text && <span className="font-mono text-xs text-[color:var(--text-muted)]/60">{text}</span>}
       </div>
     </ConversationBubble>
   );

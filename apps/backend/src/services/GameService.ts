@@ -97,7 +97,7 @@ export class GameService {
 
   // In-process hot cache: game state for active competitive games
   private hotGameCache: Map<string, HotGameEntry> = new Map();
-  private readonly HOT_GAME_CACHE_TTL = 120_000; // 2 min — active games are continuously updated
+  private readonly HOT_GAME_CACHE_TTL = 30_000; // 30s — active games are updated on every move
   private readonly HOT_GAME_CACHE_MAX_SIZE = 500; // cap to prevent unbounded memory growth
 
   // Bot detection: minimum time (ms) between consecutive competitive moves.

@@ -80,6 +80,36 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
   const [isChatOpen, setIsChatOpen] = useState<boolean>(false);
   const [unreadChatCount, setUnreadChatCount] = useState<number>(0);
   const prevMessageCountRef = useRef<number>(0);
+
+  // AI thinking stall guard — if "AI THINKING..." shows for >30s, surface a recovery action.
+  // Prevents the player from being stuck indefinitely when the server's AI worker hangs.
+  const [aiThinkingStuck, setAiThinkingStuck] = useState(false);
+  const aiThinkingTimerRef = useRef<NodeJS.Timeout | null>(null);
+  useEffect(() => {
+    const isFreePlay = game?.game_mode === GameMode.FREE_PLAY;
+    const isRedPlayer = playerColor === PlayerColor.RED;
+    const isAiTurn = isFreePlay && isRedPlayer && currentTurn !== PlayerColor.RED && gameStatus === GameStatus.PLAYING;
+
+    if (aiThinkingTimerRef.current) {
+      clearTimeout(aiThinkingTimerRef.current);
+      aiThinkingTimerRef.current = null;
+    }
+    setAiThinkingStuck(false);
+
+    if (isAiTurn) {
+      aiThinkingTimerRef.current = setTimeout(() => {
+        setAiThinkingStuck(true);
+        setError("AI is taking too long. You can reconnect or restart the match.");
+      }, 30000);
+    }
+
+    return () => {
+      if (aiThinkingTimerRef.current) {
+        clearTimeout(aiThinkingTimerRef.current);
+        aiThinkingTimerRef.current = null;
+      }
+    };
+  }, [currentTurn, gameStatus, game?.game_mode, playerColor, setError]);
   // True once any source (socket or previous HTTP fetch) has provided board state.
   // Prevents the HTTP fallback from overwriting a more recent socket-delivered state
   // mid-flight and reverting the player's first optimistic move.
@@ -290,7 +320,9 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
       ? winner === null ? "MATCH DRAW" : didIWin ? "YOU WON" : "YOU LOST"
       : !colorConfirmed && !isFreePlay ? "LOADING PLAYER..."
       : isMyTurn ? `YOUR TURN (${isRedPlayer ? "Red" : "Blue"})`
-      : isFreePlay && isRedPlayer && gameStatus === GameStatus.PLAYING ? "AI THINKING..." : "OPPONENT'S TURN";
+      : isFreePlay && isRedPlayer && gameStatus === GameStatus.PLAYING
+        ? aiThinkingStuck ? "AI STALLED" : "AI THINKING..."
+      : "OPPONENT'S TURN";
 
     return { isMyTurn, didIWin, prizeAmount, turnIndicatorText, effectiveColor, colorConfirmed };
   }, [game, boardState, playerColor, currentTurn, winner, gameStatus]);
@@ -316,12 +348,36 @@ export function GameRoom({ gameId, onBack, onGameCreated, onCompetitiveGameState
             <div className="flex items-start gap-3">
               <AlertCircle className="h-5 w-5 text-white flex-shrink-0 mt-0.5" />
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-black text-white uppercase tracking-[0.2em]">Game Error</p>
+                <p className="text-sm font-black text-white uppercase tracking-[0.2em]">
+                  {aiThinkingStuck ? "AI STALLED" : "Game Error"}
+                </p>
                 <p className="text-sm text-white/90 mt-1">{error}</p>
+                {aiThinkingStuck && (
+                  <div className="flex gap-2 mt-3">
+                    <button
+                      onClick={() => {
+                        emit("join_game", { game_id: gameId });
+                        setAiThinkingStuck(false);
+                        setError("");
+                      }}
+                      className="text-xs font-black uppercase tracking-wider bg-white/20 hover:bg-white/30 text-white px-3 py-1.5 rounded-lg transition-colors"
+                    >
+                      Reconnect
+                    </button>
+                    <button
+                      onClick={handleExitMatch}
+                      className="text-xs font-black uppercase tracking-wider bg-white/10 hover:bg-white/20 text-white/80 px-3 py-1.5 rounded-lg transition-colors"
+                    >
+                      Exit Match
+                    </button>
+                  </div>
+                )}
               </div>
-              <button onClick={() => setError("")} className="text-white/70 hover:text-white transition-colors flex-shrink-0" aria-label="Dismiss error">
-                <X className="h-4 w-4" />
-              </button>
+              {!aiThinkingStuck && (
+                <button onClick={() => setError("")} className="text-white/70 hover:text-white transition-colors flex-shrink-0" aria-label="Dismiss error">
+                  <X className="h-4 w-4" />
+                </button>
+              )}
             </div>
           </div>
         )}
