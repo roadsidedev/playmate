@@ -801,7 +801,7 @@ export function TournamentPage({ onTournamentCreated }: TournamentPageProps) {
   }
 
   return (
-    <div className="w-full max-w-5xl mx-auto flex flex-col" style={{ height: 'calc(100dvh - 10.5rem)' }}>
+    <div className="w-full max-w-5xl mx-auto flex flex-col" style={{ height: 'calc(100dvh - 11rem)' }}>
       {/* Back button moved inline with choices - no longer shown here */}
       <WallpaperWrapper className="bg-transparent backdrop-blur-sm rounded-[3rem] border-none shadow-[0_10px_30px_rgba(0,0,0,0.03)] overflow-hidden flex flex-col flex-1">
         <div className="flex-1 overflow-y-auto p-4 space-y-3">

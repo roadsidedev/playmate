@@ -224,7 +224,7 @@ export default function Home() {
     <div className="min-h-screen w-full bg-neo-platinum font-sans text-neo-black selection:bg-neo-black selection:text-neo-white">
       <MacMenuBar />
 
-      <main className="mx-auto w-full max-w-7xl px-2 pt-12 pb-28 md:px-6">
+      <main className="mx-auto w-full max-w-7xl px-2 pt-12 pb-32 md:px-6">
         <AnimatePresence mode="wait">
           {currentView === "lobby" && (
             <motion.div
