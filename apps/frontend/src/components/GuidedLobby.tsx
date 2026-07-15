@@ -895,7 +895,7 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
   // === RENDER ===
   return (
     <div className="w-full max-w-5xl mx-auto flex flex-col" style={{ height: 'calc(100dvh - 10rem)' }}>
-      <WallpaperWrapper className="bg-[color:var(--surface-elevated)]/60 backdrop-blur-sm rounded-3xl border border-[color:var(--divider)] shadow-[0_20px_80px_rgba(0,0,0,0.12)] dark:shadow-[0_20px_80px_rgba(0,0,0,0.4)] overflow-hidden flex flex-col flex-1 transition-all duration-700" enablePhysicsWallpaper>
+      <WallpaperWrapper className="bg-[color:var(--surface-elevated)]/60 backdrop-blur-sm rounded-3xl border border-[color:var(--divider)] shadow-[0_20px_80px_rgba(0,0,0,0.12)] dark:shadow-[0_20px_80px_rgba(0,0,0,0.4)] overflow-hidden flex flex-col flex-1 transition-all duration-700">
         {/* Back button + breadcrumb trail - HIDDEN, now inline with choices */}
         {/* Kept for reference but no longer rendered */}
 

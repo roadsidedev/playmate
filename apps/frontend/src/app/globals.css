@@ -175,10 +175,6 @@
   --tracking-wide: 0.04em;
   --tracking-label: 0.08em;    /* All-caps short labels */
   --tracking-badge: 0.12em;    /* All-caps header strips */
-
-  /* Background overlay & blur — theme-aware ambient dimming */
-  --bg-overlay-opacity: 0.25;
-  --bg-blur: 10px;
 }
 
 [data-theme="dark"] {
@@ -268,10 +264,6 @@
   --piece-blue-end: #2563eb;
   --piece-blue-border: rgba(29, 78, 216, 0.5);
   --piece-blue-shadow: rgba(59, 130, 246, 0.5);
-
-  /* Background overlay & blur — dark mode uses heavier tint */
-  --bg-overlay-opacity: 0.30;
-  --bg-blur: 10px;
 }
 
 * {

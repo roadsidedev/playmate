@@ -25,7 +25,7 @@ export const MacMenuBar: React.FC = () => {
       {/* Left: Logo */}
       <div className="flex items-center gap-6">
         <Link href="/" className="flex items-center group">
-          <span className="inline-block text-xl font-black tracking-tight text-neo-black group-hover:opacity-70 transition-opacity duration-200">
+          <span className="inline-block text-xl font-black tracking-tight text-[var(--brown-primary)] group-hover:opacity-70 transition-opacity duration-200">
             PLAYMATE
           </span>
         </Link>
