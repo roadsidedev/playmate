@@ -37,8 +37,7 @@ We're constantly expanding our library of skill-based games. Currently supported
 | Game | Details |
 | :--- | :--- |
 | **Chess** | Standard chess rules with a dedicated engine. |
-| **Checkers** | Multiple variants including American, International, French, Brazilian, Turkish, and Russian. |
-| **Poker** | Texas Hold'em and other popular variants. |
+| **Checkers** | Multiple variants including American, International, French, Brazilian, Turkish, and Russian. 
 
 *More games are being added regularly.*
 
