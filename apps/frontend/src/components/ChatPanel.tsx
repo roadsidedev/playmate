@@ -226,14 +226,17 @@ export function ChatPanel({
             </Button>
           </div>
 
-          <div className="flex-1 overflow-y-auto px-3 py-2 chat-stack no-scrollbar relative"
-            style={{
-              backgroundImage: `radial-gradient(circle at 1px 1px, rgba(128,128,128,0.08) 1px, transparent 0)`,
-              backgroundSize: "20px 20px",
-            }}
-          >
+          <div className="flex-1 overflow-y-auto px-3 py-2 chat-stack no-scrollbar relative">
+            {/* Chat wallpaper background - WhatsApp style */}
+            <div 
+              className="absolute inset-0 pointer-events-none z-0 bg-cover bg-center bg-no-repeat opacity-40"
+              style={{
+                backgroundImage: 'url(/chat-wallpaper.png)',
+              }}
+            />
+            
             {/* Physics wallpaper layered behind chat messages */}
-            <PhysicsWallpaper className="opacity-60" />
+            <PhysicsWallpaper className="opacity-30" />
             <AnimatePresence initial={false}>
               {messages.length === 0 ? (
                 <motion.div

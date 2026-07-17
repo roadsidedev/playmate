@@ -11,6 +11,7 @@ import { StandingsTable } from "./StandingsTable";
 import { PairingsView } from "./PairingsView";
 import { TournamentChessBoard } from "./TournamentChessBoard";
 import { HostDashboard } from "./HostDashboard";
+import { WallpaperWrapper } from "./ui/WallpaperWrapper";
 import { useTournamentRegistration } from "@/lib/contracts/useTournamentRegistration";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -204,18 +205,22 @@ export const TournamentDetails = memo(function TournamentDetails({ tournamentId,
     }
 
     return (
-        <div className="space-y-4 font-sans">
+        <div className="space-y-4 font-sans h-full flex flex-col">
             {/* Back Button */}
-            <button onClick={onBack} className="flex items-center gap-2 h-10 px-4 text-xs font-bold uppercase tracking-wider rounded-xl bg-white/50 text-neo-black hover:bg-white transition-colors shadow-sm">
-                <ArrowLeft className="h-4 w-4" />
-                BACK TO LIST
-            </button>
+            <div className="flex-shrink-0">
+                <button onClick={onBack} className="flex items-center gap-2 h-10 px-4 text-xs font-bold uppercase tracking-wider rounded-xl bg-white/50 text-neo-black hover:bg-white transition-colors shadow-sm">
+                    <ArrowLeft className="h-4 w-4" />
+                    BACK TO LIST
+                </button>
+            </div>
 
-            {/* Host Dashboard */}
-            <HostDashboard tournament={tournament} onRefresh={loadTournamentDetails} />
+            <WallpaperWrapper showChatWallpaper className="bg-[color:var(--surface-elevated)]/60 backdrop-blur-sm rounded-3xl border border-[color:var(--divider)] shadow-[0_20px_80px_rgba(0,0,0,0.12)] dark:shadow-[0_20px_80px_rgba(0,0,0,0.4)] overflow-hidden flex flex-col flex-1">
+                <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-6">
+                    {/* Host Dashboard */}
+                    <HostDashboard tournament={tournament} onRefresh={loadTournamentDetails} />
 
-            {/* Tournament Header */}
-            <div className="border border-neo-black/5 bg-white/40 backdrop-blur-sm p-6 rounded-3xl shadow-soft">
+                    {/* Tournament Header */}
+                    <div className="border border-neo-black/5 bg-white/40 backdrop-blur-sm p-6 rounded-3xl shadow-soft flex-shrink-0">
                 <div className="flex items-start justify-between border-b border-neo-black/10 pb-4 mb-4">
                     <div className="flex-1">
                         <div className="flex items-center gap-3 mb-1">
@@ -409,8 +414,9 @@ export const TournamentDetails = memo(function TournamentDetails({ tournamentId,
 
                 <TabsContent value="matches" className="mt-4">
                     <PairingsView tournamentId={tournamentId} onMatchSelected={setSelectedMatchId} />
-                </TabsContent>
-            </Tabs>
+                </Tabs>
+                </div>
+            </WallpaperWrapper>
         </div>
     );
 });
