@@ -415,6 +415,7 @@ export const TournamentDetails = memo(function TournamentDetails({ tournamentId,
                 <TabsContent value="matches" className="mt-4">
                     <PairingsView tournamentId={tournamentId} onMatchSelected={setSelectedMatchId} />
                 </TabsContent>
+                </Tabs>
                 </div>
             </WallpaperWrapper>
         </div>
