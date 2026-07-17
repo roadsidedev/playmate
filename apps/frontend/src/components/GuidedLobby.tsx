@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
@@ -107,7 +107,7 @@ interface GuidedLobbyProps {
   onGameJoined: (gameId: string) => void;
 }
 
-export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedLobbyProps) {
+function GuidedLobbyInner({ onNavigate, onGameCreated, onGameJoined }: GuidedLobbyProps) {
   const [messages, setMessages] = useState<ConversationMessage[]>([]);
   const [convState, setConvState] = useState<ConversationState>("greeting");
   const [config, setConfig] = useState({
@@ -892,72 +892,74 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
 
   const isCreating = isCreatingOnChain || isApprovingCreate;
 
+  const renderedMessages = useMemo(() => messages.map((msg) => {
+    if (msg.type === "system") {
+      return (
+        <SystemMessageBubble key={msg.id} text={msg.content || ""} />
+      );
+    }
+    if (msg.type === "user") {
+      return (
+        <UserResponseBubble key={msg.id} text={msg.content || ""} />
+      );
+    }
+    if (msg.type === "loading") {
+      return (
+        <LoadingBubble key={msg.id} text={msg.content} />
+      );
+    }
+    if (msg.type === "choices" && msg.choices) {
+      return (
+        <div key={msg.id} className="space-y-5">
+          {msg.content && (
+            <SystemMessageBubble text={msg.content} />
+          )}
+          <div className="flex flex-wrap gap-3 justify-end">
+            {msg.choices.map((choice) => (
+              <ChoiceChip
+                key={choice.value}
+                label={choice.label}
+                onClick={() => handleChoice(choice.value)}
+                variant={choice.variant}
+                color={choice.color}
+                selected={msg.selectedValue === choice.value}
+                disabled={!!msg.selectedValue && msg.selectedValue !== choice.value}
+              />
+            ))}
+          </div>
+          {/* Contextual inline back chip */}
+          {history.length > 0 && convState !== "searching" && convState !== "complete" && (
+            <motion.div
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ type: "spring", stiffness: 300, damping: 25, delay: 0.1 }}
+              className="flex justify-end pt-3"
+            >
+              <ChoiceChip
+                label={getBackLabel()}
+                onClick={handleUndo}
+                variant="chip"
+                className="text-xs md:text-sm opacity-75 hover:opacity-100"
+              />
+            </motion.div>
+          )}
+        </div>
+      );
+    }
+    return null;
+  }), [messages, handleChoice, getBackLabel, handleUndo, convState, history.length]);
+
   // === RENDER ===
   return (
-    <div className="w-full max-w-5xl mx-auto flex flex-col" style={{ height: 'calc(100dvh - 11rem)' }}>
-      <WallpaperWrapper showChatWallpaper className="bg-[color:var(--surface-elevated)]/60 backdrop-blur-sm rounded-3xl border border-[color:var(--divider)] shadow-[0_20px_80px_rgba(0,0,0,0.12)] dark:shadow-[0_20px_80px_rgba(0,0,0,0.4)] overflow-hidden flex flex-col flex-1 transition-all duration-700">
+    <div className="w-full max-w-5xl mx-auto flex flex-col" style={{ height: 'calc(100dvh - 10rem)' }}>
+      <WallpaperWrapper showChatWallpaper className="bg-[color:var(--surface-elevated)]/60 rounded-3xl border border-[color:var(--divider)] shadow-[0_20px_80px_rgba(0,0,0,0.12)] dark:shadow-[0_20px_80px_rgba(0,0,0,0.4)] overflow-hidden flex flex-col flex-1">
         {/* Back button + breadcrumb trail - HIDDEN, now inline with choices */}
         {/* Kept for reference but no longer rendered */}
 
         {/* Messages area — generous spacing for elegant card layout */}
         <div className="flex-1 overflow-y-auto px-5 py-8 space-y-6">
           <AnimatePresence>
-            {messages.map((msg) => {
-              if (msg.type === "system") {
-                return (
-                  <SystemMessageBubble key={msg.id} text={msg.content || ""} />
-                );
-              }
-              if (msg.type === "user") {
-                return (
-                  <UserResponseBubble key={msg.id} text={msg.content || ""} />
-                );
-              }
-              if (msg.type === "loading") {
-                return (
-                  <LoadingBubble key={msg.id} text={msg.content} />
-                );
-              }
-              if (msg.type === "choices" && msg.choices) {
-                return (
-                  <div key={msg.id} className="space-y-5">
-                    {msg.content && (
-                      <SystemMessageBubble text={msg.content} />
-                    )}
-                    <div className="flex flex-wrap gap-3 justify-end">
-                      {msg.choices.map((choice) => (
-                        <ChoiceChip
-                          key={choice.value}
-                          label={choice.label}
-                          onClick={() => handleChoice(choice.value)}
-                          variant={choice.variant}
-                          color={choice.color}
-                          selected={msg.selectedValue === choice.value}
-                          disabled={!!msg.selectedValue && msg.selectedValue !== choice.value}
-                        />
-                      ))}
-                    </div>
-                    {/* Contextual inline back chip */}
-                    {history.length > 0 && convState !== "searching" && convState !== "complete" && (
-                      <motion.div
-                        initial={{ opacity: 0, y: 4 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ type: "spring", stiffness: 300, damping: 25, delay: 0.1 }}
-                        className="flex justify-end pt-3"
-                      >
-                        <ChoiceChip
-                          label={getBackLabel()}
-                          onClick={handleUndo}
-                          variant="chip"
-                          className="text-xs md:text-sm opacity-75 hover:opacity-100"
-                        />
-                      </motion.div>
-                    )}
-                  </div>
-                );
-              }
-              return null;
-            })}
+            {renderedMessages}
           </AnimatePresence>
           <div ref={messagesEndRef} />
         </div>
@@ -1027,3 +1029,5 @@ export function GuidedLobby({ onNavigate, onGameCreated, onGameJoined }: GuidedL
     </div>
   );
 }
+
+export const GuidedLobby = React.memo(GuidedLobbyInner);

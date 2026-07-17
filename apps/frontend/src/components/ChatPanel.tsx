@@ -5,7 +5,7 @@ import { MessageCircle, X, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
-import { PhysicsWallpaper } from "@/components/PhysicsWallpaper";
+
 
 interface ChatMessage {
   id: string;
@@ -231,12 +231,10 @@ export function ChatPanel({
             <div 
               className="absolute inset-0 pointer-events-none z-0 bg-cover bg-center bg-no-repeat opacity-40"
               style={{
-                backgroundImage: 'url(/chat-wallpaper.png)',
+                backgroundImage: 'url(/chat-wallpaper.webp), url(/chat-wallpaper.png)',
               }}
             />
             
-            {/* Physics wallpaper layered behind chat messages */}
-            <PhysicsWallpaper className="opacity-30" />
             <AnimatePresence initial={false}>
               {messages.length === 0 ? (
                 <motion.div

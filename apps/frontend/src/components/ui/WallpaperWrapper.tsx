@@ -17,8 +17,7 @@ export function WallpaperWrapper({ children, className, showChatWallpaper = fals
         <div 
           className="absolute inset-0 pointer-events-none z-0 bg-cover bg-center bg-no-repeat"
           style={{
-            backgroundImage: 'url(/chat-wallpaper.png)',
-            backgroundAttachment: 'fixed',
+            backgroundImage: 'url(/chat-wallpaper.webp), url(/chat-wallpaper.png)',
           }}
         />
       )}

@@ -214,7 +214,7 @@ export const TournamentDetails = memo(function TournamentDetails({ tournamentId,
                 </button>
             </div>
 
-            <WallpaperWrapper showChatWallpaper className="bg-[color:var(--surface-elevated)]/60 backdrop-blur-sm rounded-3xl border border-[color:var(--divider)] shadow-[0_20px_80px_rgba(0,0,0,0.12)] dark:shadow-[0_20px_80px_rgba(0,0,0,0.4)] overflow-hidden flex flex-col flex-1">
+            <WallpaperWrapper showChatWallpaper className="bg-[color:var(--surface-elevated)]/60 rounded-3xl border border-[color:var(--divider)] shadow-[0_20px_80px_rgba(0,0,0,0.12)] dark:shadow-[0_20px_80px_rgba(0,0,0,0.4)] overflow-hidden flex flex-col flex-1">
                 <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-6">
                     {/* Host Dashboard */}
                     <HostDashboard tournament={tournament} onRefresh={loadTournamentDetails} />

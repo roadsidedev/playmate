@@ -60,11 +60,12 @@ export function FloatingNavBar<T extends string>({
       {show && (
         <motion.div
           key="nav"
-          initial={{ y: 24, opacity: 0 }}
+          initial={{ y: 100, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
-          exit={{ y: 24, opacity: 0 }}
+          exit={{ y: 100, opacity: 0 }}
           transition={{ duration: 0.3, ease: "backOut" }}
-          className="fixed bottom-0 left-0 right-0 z-40"
+          className="fixed bottom-6 left-1/2 z-40 px-4 w-full"
+          style={{ x: "-50%" }}
         >
           <NavPill items={items} activeItem={activeItem} onNavigate={onNavigate} layoutId="nav" />
         </motion.div>
@@ -80,9 +81,8 @@ function NavPill<T extends string>({
   layoutId,
 }: Omit<Props<T>, "isVisible"> & { layoutId: string }) {
   return (
-    <div className="px-4 pb-[env(safe-area-inset-bottom,0px)] pt-2">
-      <div className="rounded-t-2xl bg-white/10 backdrop-blur-xl border-t border-white/10 shadow-[0_-4px_24px_rgba(0,0,0,0.06)] max-w-2xl mx-auto sm:max-w-3xl md:max-w-4xl lg:max-w-5xl">
-        <div className="flex items-center gap-0 rounded-t-2xl bg-black/50 px-3 py-2 md:px-4 md:py-3 justify-between w-full">
+    <div className="rounded-full p-1 bg-white/20 backdrop-blur-md border-2 border-white shadow-[0_20px_50px_rgba(0,0,0,0.3)] transition-shadow duration-500 hover:shadow-[0_25px_60px_rgba(0,0,0,0.4)] max-w-2xl mx-auto sm:max-w-3xl md:max-w-4xl lg:max-w-5xl">
+      <div className="flex items-center gap-0 rounded-full bg-black/60 px-3 py-2 md:px-4 md:py-3 justify-between w-full">
         {items.map(({ value, label, icon: Icon }) => {
           const isActive = activeItem === value;
           return (
@@ -128,7 +128,6 @@ function NavPill<T extends string>({
             </motion.button>
           );
         })}
-        </div>
       </div>
     </div>
   );
